@@ -111,6 +111,16 @@ export const api = {
     return handleResponse<{ success: boolean; user: User; message: string }>(res);
   },
 
+  async deleteAccount() {
+    const res = await safeFetch(`${API_BASE}/auth/account`, {
+      method: 'DELETE',
+      headers: { ...getAuthHeader() },
+      credentials: 'include',
+    });
+    localStorage.removeItem('avanza_token');
+    return handleResponse<{ success: boolean; message: string }>(res);
+  },
+
   async forgotPassword(email: string) {
     const res = await safeFetch(`${API_BASE}/auth/forgot-password`, {
       method: 'POST',

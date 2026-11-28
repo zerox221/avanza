@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useDashboard } from '../context/DashboardContext';
 import { getPlanetAvatarUrl } from '../utils/avatar';
+import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
 import {
   User,
   Shield,
@@ -24,12 +25,14 @@ import {
 } from 'lucide-react';
 
 export const ProfilePage: React.FC = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, deleteAccount } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { dashboard, trackers } = useDashboard();
   const navigate = useNavigate();
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   const stats = {
     trackers: trackers.length,
@@ -67,6 +70,18 @@ export const ProfilePage: React.FC = () => {
   const handleLogout = async () => {
     await logout();
     navigate('/welcome');
+  };
+
+  const handleDeleteAccountConfirm = async () => {
+    setIsDeletingAccount(true);
+    try {
+      await deleteAccount();
+      navigate('/welcome');
+    } catch (err: any) {
+      showToast(err.message || 'Failed to delete account.');
+      setIsDeletingAccount(false);
+      setIsDeleteModalOpen(false);
+    }
   };
 
   return (
@@ -210,7 +225,7 @@ export const ProfilePage: React.FC = () => {
 
           {/* Delete Account */}
           <button
-            onClick={() => showToast('Account safety check confirmed.')}
+            onClick={() => setIsDeleteModalOpen(true)}
             className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-red-500/10 transition-colors text-red-400"
           >
             <span className="text-sm font-medium">Delete account</span>
@@ -227,6 +242,18 @@ export const ProfilePage: React.FC = () => {
           </button>
         </div>
       </main>
+
+      {/* Account Deletion Confirmation Modal */}
+      <ConfirmDeleteModal
+        isOpen={isDeleteModalOpen}
+        title="Delete Avanza Account"
+        itemName={user?.name || 'Account'}
+        itemType="account"
+        warningText="Permanently erase your account, all visual progress trackers, and all photographs from Cloudinary and our servers. This action is irreversible."
+        isDeleting={isDeletingAccount}
+        onClose={() => !isDeletingAccount && setIsDeleteModalOpen(false)}
+        onConfirm={handleDeleteAccountConfirm}
+      />
 
       {/* Toast Notification Pill */}
       {toastMessage && (

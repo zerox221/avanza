@@ -115,8 +115,36 @@ async function uploadToCloudinary(base64Data, publicId) {
   });
 }
 
+/**
+ * Delete an asset from Cloudinary using publicId or full secure_url
+ * @param {string} publicIdOrUrl
+ * @returns {Promise<boolean>}
+ */
+async function deleteFromCloudinary(publicIdOrUrl) {
+  if (!isCloudinaryConfigured() || !publicIdOrUrl) return false;
+  configureCloudinary();
+
+  let publicId = publicIdOrUrl;
+  if (publicId.includes('res.cloudinary.com')) {
+    const match = publicId.match(/\/upload\/(?:v\d+\/)?(.+?)(?:\.[a-zA-Z0-9]+)?$/);
+    publicId = match ? match[1] : null;
+  }
+
+  if (!publicId) return false;
+
+  try {
+    const result = await cloudinary.uploader.destroy(publicId);
+    console.log(`🗑️ Cloudinary asset deleted: ${publicId}`, result);
+    return true;
+  } catch (err) {
+    console.warn(`Failed to delete Cloudinary asset "${publicId}":`, err.message);
+    return false;
+  }
+}
+
 module.exports = {
   cloudinary,
   isCloudinaryConfigured,
   uploadToCloudinary,
+  deleteFromCloudinary,
 };

@@ -6,6 +6,7 @@
 
 const TrackerModel = require('../models/Tracker');
 const PhotoModel = require('../models/Photo');
+const { deleteFromCloudinary } = require('../config/cloudinary');
 const {
   getDateStringInTimezone,
   calculateStreaksAndConsistency,
@@ -288,6 +289,14 @@ exports.deleteTracker = async (req, res) => {
 
     if (tracker.userId.toString() !== req.user._id.toString()) {
       return res.status(403).json({ success: false, message: 'Not authorized.' });
+    }
+
+    // Delete all photo assets from Cloudinary and disk
+    const trackerPhotos = await PhotoModel.find({ trackerId: req.params.id });
+    for (const p of trackerPhotos) {
+      if (p.publicId || (p.imageUrl && p.imageUrl.includes('res.cloudinary.com'))) {
+        await deleteFromCloudinary(p.publicId || p.imageUrl);
+      }
     }
 
     // Delete all photos for this tracker

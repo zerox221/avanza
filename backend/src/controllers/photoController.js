@@ -16,7 +16,12 @@ const {
   formatHumanTime,
   calculateDayNumber,
 } = require('../utils/dateUtils');
-const { isCloudinaryConfigured, uploadToCloudinary, cloudinary } = require('../config/cloudinary');
+const {
+  isCloudinaryConfigured,
+  uploadToCloudinary,
+  deleteFromCloudinary,
+  cloudinary,
+} = require('../config/cloudinary');
 
 const UPLOADS_DIR = path.join(__dirname, '../../uploads/photos');
 
@@ -114,12 +119,14 @@ exports.capturePhoto = async (req, res) => {
     // 6. Write image to Cloudinary (or fallback to local disk storage)
     let imageUrl = null;
     let localFilePath = null;
+    let cloudinaryPublicId = '';
 
     if (isCloudinaryConfigured()) {
       try {
         const publicId = `avanza_${trackerId}_${captureDateStr}_${crypto.randomBytes(4).toString('hex')}`;
         const cloudResult = await uploadToCloudinary(imageBase64, publicId);
         imageUrl = cloudResult.secure_url;
+        cloudinaryPublicId = cloudResult.public_id || publicId;
       } catch (cloudErr) {
         console.warn('⚠️ Cloudinary upload failed (HTTP ' + (cloudErr.http_code || 'error') + ': ' + cloudErr.message + '), falling back to local & database storage.');
       }
@@ -143,6 +150,7 @@ exports.capturePhoto = async (req, res) => {
         trackerId,
         userId,
         imageUrl,
+        publicId: cloudinaryPublicId,
         imageDataUrl: imageUrl.startsWith('http') ? '' : imageBase64,
         source: req.body.source === 'gallery' ? 'gallery' : 'camera',
         capturedAt: req.body.capturedAt ? new Date(req.body.capturedAt) : serverTimestamp,
@@ -454,15 +462,8 @@ exports.deletePhoto = async (req, res) => {
     }
 
     // Delete Cloudinary asset if hosted on Cloudinary
-    if (photo.imageUrl && photo.imageUrl.includes('res.cloudinary.com')) {
-      try {
-        const matches = photo.imageUrl.match(/avanza_photos\/[^.]+/);
-        if (matches && isCloudinaryConfigured()) {
-          await cloudinary.uploader.destroy(matches[0]);
-        }
-      } catch (cErr) {
-        console.warn('Failed to delete Cloudinary asset:', cErr.message);
-      }
+    if (photo.publicId || (photo.imageUrl && photo.imageUrl.includes('res.cloudinary.com'))) {
+      await deleteFromCloudinary(photo.publicId || photo.imageUrl);
     }
     // Delete local disk file if exists
     else if (photo.imageUrl && photo.imageUrl.startsWith('/uploads/photos/')) {

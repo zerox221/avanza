@@ -145,6 +145,13 @@ const UserModel = {
     }
     return await MongooseUser.deleteMany(query).exec();
   },
+
+  async findByIdAndDelete(id) {
+    if (isUsingEmbedded()) {
+      return await embeddedCollections.users.findByIdAndDelete(id);
+    }
+    return await MongooseUser.findByIdAndDelete(id).exec();
+  },
 };
 
 module.exports = UserModel;

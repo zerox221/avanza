@@ -605,8 +605,10 @@ export const TrackerDetailPage: React.FC = () => {
       {selectedPhoto && (
         <PhotoDetailModal
           photo={selectedPhoto}
+          trackerId={id}
           onClose={() => setSelectedPhoto(null)}
           onNoteUpdated={() => setRefreshKey((k) => k + 1)}
+          onDeletePhoto={handleDeletePhoto}
         />
       )}
 

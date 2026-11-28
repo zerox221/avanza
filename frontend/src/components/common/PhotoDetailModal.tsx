@@ -5,7 +5,7 @@
  */
 
 import React, { useState } from 'react';
-import { X, Calendar, Clock, Edit3, Check, ShieldCheck, Tag } from 'lucide-react';
+import { X, Calendar, Clock, Edit3, Check, ShieldCheck, Tag, Trash2 } from 'lucide-react';
 import { Photo } from '../../types';
 import { api, getImageUrl } from '../../services/api';
 
@@ -15,6 +15,7 @@ interface PhotoDetailModalProps {
   isOpen?: boolean;
   onClose: () => void;
   onNoteUpdated?: (photoId?: string, newNote?: string) => void;
+  onDeletePhoto?: (photoId: string) => void;
 }
 
 export const PhotoDetailModal: React.FC<PhotoDetailModalProps> = ({
@@ -23,6 +24,7 @@ export const PhotoDetailModal: React.FC<PhotoDetailModalProps> = ({
   isOpen = true,
   onClose,
   onNoteUpdated,
+  onDeletePhoto,
 }) => {
   if (!isOpen || !photo) return null;
   const effectiveTrackerId = trackerId || photo.trackerId;
@@ -61,12 +63,28 @@ export const PhotoDetailModal: React.FC<PhotoDetailModalProps> = ({
             </span>
           </div>
 
-          <button
-            onClick={onClose}
-            className="p-1 text-[#55606D] hover:text-[#EEF0F2] rounded-lg transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            {onDeletePhoto && (
+              <button
+                onClick={() => {
+                  if (window.confirm(`Delete photo for Day ${photo.dayNumber} permanently? It will also be deleted from Cloudinary.`)) {
+                    onDeletePhoto(photo._id);
+                    onClose();
+                  }
+                }}
+                title="Delete Photo"
+                className="p-1.5 text-[#55606D] hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className="p-1 text-[#55606D] hover:text-[#EEF0F2] rounded-lg transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Image Display */}

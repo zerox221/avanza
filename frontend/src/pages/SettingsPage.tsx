@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Navbar } from '../components/layout/Navbar';
+import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
 import { getPlanetAvatarUrl } from '../utils/avatar';
 import {
   Settings,
@@ -18,10 +19,12 @@ import {
   LogOut,
   Check,
   Save,
+  Trash2,
+  AlertTriangle,
 } from 'lucide-react';
 
 export const SettingsPage: React.FC = () => {
-  const { user, updateUser, logout } = useAuth();
+  const { user, updateUser, logout, deleteAccount } = useAuth();
   const navigate = useNavigate();
 
   const [name, setName] = useState(user?.name || '');
@@ -34,6 +37,8 @@ export const SettingsPage: React.FC = () => {
   );
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,6 +78,18 @@ export const SettingsPage: React.FC = () => {
   const handleLogout = async () => {
     await logout();
     navigate('/login');
+  };
+
+  const handleDeleteAccountConfirm = async () => {
+    setIsDeletingAccount(true);
+    try {
+      await deleteAccount();
+      navigate('/welcome');
+    } catch (err: any) {
+      alert(err.message || 'Failed to delete account.');
+      setIsDeletingAccount(false);
+      setIsDeleteModalOpen(false);
+    }
   };
 
   return (
@@ -250,7 +267,7 @@ export const SettingsPage: React.FC = () => {
             <button
               type="button"
               onClick={handleLogout}
-              className="flex items-center gap-1.5 text-xs font-semibold text-red-400 hover:text-red-300 transition-colors"
+              className="flex items-center gap-1.5 text-xs font-semibold text-[var(--tx2)] hover:text-white transition-colors"
             >
               <LogOut className="w-4 h-4" />
               <span>Log Out of Avanza</span>
@@ -275,7 +292,41 @@ export const SettingsPage: React.FC = () => {
             </button>
           </div>
         </form>
+
+        {/* Danger Zone */}
+        <div className="mt-4 p-6 rounded-2xl bg-red-500/5 border border-red-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2 text-red-400 font-sora font-bold text-sm">
+              <AlertTriangle className="w-4 h-4" />
+              <span>Permanently Delete Account</span>
+            </div>
+            <p className="text-xs text-[#8E99A8]">
+              Permanently erase your account, all visual progress trackers, and all photographs from Cloudinary and our servers. This action is irreversible.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsDeleteModalOpen(true)}
+            className="shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/30 text-xs font-semibold transition-all active:scale-95"
+          >
+            <Trash2 className="w-4 h-4" />
+            <span>Delete Account</span>
+          </button>
+        </div>
       </div>
+
+      {/* Account Deletion Confirmation Modal */}
+      <ConfirmDeleteModal
+        isOpen={isDeleteModalOpen}
+        title="Delete Avanza Account"
+        itemName={user?.name || 'Account'}
+        itemType="account"
+        warningText="Permanently erase your account, all visual progress trackers, and all photographs from Cloudinary and our servers. This action is irreversible."
+        isDeleting={isDeletingAccount}
+        onClose={() => !isDeletingAccount && setIsDeleteModalOpen(false)}
+        onConfirm={handleDeleteAccountConfirm}
+      />
     </div>
   );
 };

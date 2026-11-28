@@ -127,6 +127,13 @@ const TrackerModel = {
     return await MongooseTracker.findByIdAndDelete(id).lean().exec();
   },
 
+  async deleteMany(query = {}) {
+    if (isUsingEmbedded()) {
+      return await embeddedCollections.trackers.deleteMany(query);
+    }
+    return await MongooseTracker.deleteMany(query).exec();
+  },
+
   async countDocuments(query = {}) {
     if (isUsingEmbedded()) {
       return await embeddedCollections.trackers.countDocuments(query);

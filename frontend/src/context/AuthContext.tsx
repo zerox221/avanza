@@ -13,6 +13,7 @@ interface AuthContextType {
   register: (name: string, email: string, password: string, timezone?: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (updates: Partial<User>) => Promise<void>;
+  deleteAccount: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -77,6 +78,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const deleteAccount = async () => {
+    try {
+      await api.deleteAccount();
+    } catch (e) {
+      console.warn('Backend deleteAccount error:', e);
+    } finally {
+      localStorage.removeItem('avanza_token');
+      setUser(null);
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -86,6 +98,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         register,
         logout,
         updateUser,
+        deleteAccount,
       }}
     >
       {children}

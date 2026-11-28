@@ -5,7 +5,12 @@
 
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const UserModel = require('../models/User');
+const TrackerModel = require('../models/Tracker');
+const PhotoModel = require('../models/Photo');
+const { deleteFromCloudinary } = require('../config/cloudinary');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'avanza_production_secret_key_2026_proofly';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '30d';
@@ -281,5 +286,54 @@ exports.resetPassword = async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to reset password.' });
+  }
+};
+
+// @desc    Permanently delete account, all trackers, photos and Cloudinary media
+// @route   DELETE /api/auth/account
+// @access  Private
+exports.deleteAccount = async (req, res) => {
+  try {
+    const userId = req.user._id;
+
+    // 1. Delete all user photos from Cloudinary and disk
+    const photos = await PhotoModel.find({ userId });
+    for (const p of photos) {
+      if (p.publicId || (p.imageUrl && p.imageUrl.includes('res.cloudinary.com'))) {
+        await deleteFromCloudinary(p.publicId || p.imageUrl);
+      }
+      if (p.imageUrl && p.imageUrl.startsWith('/uploads/photos/')) {
+        const diskPath = path.join(__dirname, '../../uploads/photos', path.basename(p.imageUrl));
+        if (fs.existsSync(diskPath)) {
+          try { fs.unlinkSync(diskPath); } catch (e) {}
+        }
+      }
+    }
+
+    // 2. Remove all photos from database
+    await PhotoModel.deleteMany({ userId });
+
+    // 3. Remove all trackers from database
+    await TrackerModel.deleteMany({ userId });
+
+    // 4. Remove user document
+    await UserModel.findByIdAndDelete(userId);
+
+    // 5. Clear auth cookie
+    res.cookie('token', 'none', {
+      expires: new Date(Date.now() + 5 * 1000),
+      httpOnly: true,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Your account and all progress data have been permanently deleted.',
+    });
+  } catch (err) {
+    console.error('Account deletion error:', err);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to delete account. Please try again.',
+    });
   }
 };
