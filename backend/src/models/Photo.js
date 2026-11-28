@@ -25,6 +25,10 @@ const photoSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Image URL or path is required'],
     },
+    imageDataUrl: {
+      type: String,
+      default: '',
+    },
     source: {
       type: String,
       enum: ['camera', 'gallery'],

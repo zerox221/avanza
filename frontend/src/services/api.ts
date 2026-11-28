@@ -21,11 +21,14 @@ export const SERVER_BASE =
 /**
  * Resolves full URL for static photo uploads
  */
-export function getImageUrl(path: string | undefined | null): string {
-  if (!path) return '';
-  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) {
+export function getImageUrl(path: string | undefined | null, fallbackDataUrl?: string): string {
+  if (path && (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:'))) {
     return path;
   }
+  if (fallbackDataUrl && fallbackDataUrl.startsWith('data:')) {
+    return fallbackDataUrl;
+  }
+  if (!path) return fallbackDataUrl || '';
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
   // If we have a server base, prefix it; otherwise rely on proxy
   return SERVER_BASE ? `${SERVER_BASE}${cleanPath}` : cleanPath;

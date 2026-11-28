@@ -1,13 +1,19 @@
 /**
  * Avanza Visual Progress Tracking SaaS - Cloudinary Integration
  * Handles image uploads to Cloudinary when configured,
- * with zero-downtime automatic fallback to local disk storage.
+ * with zero-downtime automatic fallback to local disk & resilient database storage.
  */
+
+const path = require('path');
+// Ensure environment variables are loaded
+require('dotenv').config({ path: path.join(__dirname, '../../.env') });
 
 const cloudinary = require('cloudinary').v2;
 
 // Check if Cloudinary is configured via environment variables
 function isCloudinaryConfigured() {
+  if (process.env.CLOUDINARY_URL) return true;
+
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;
   const apiSecret = process.env.CLOUDINARY_API_SECRET;
@@ -22,17 +28,28 @@ function isCloudinaryConfigured() {
   );
 }
 
-// Initialize Cloudinary if credentials exist
+function configureCloudinary() {
+  if (process.env.CLOUDINARY_URL) {
+    cloudinary.config({
+      cloudinary_url: process.env.CLOUDINARY_URL,
+      secure: true,
+    });
+  } else if (isCloudinaryConfigured()) {
+    cloudinary.config({
+      cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+      api_key: process.env.CLOUDINARY_API_KEY,
+      api_secret: process.env.CLOUDINARY_API_SECRET,
+      secure: true,
+    });
+  }
+}
+
+// Initial configuration
 if (isCloudinaryConfigured()) {
-  cloudinary.config({
-    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-    api_key: process.env.CLOUDINARY_API_KEY,
-    api_secret: process.env.CLOUDINARY_API_SECRET,
-    secure: true,
-  });
-  console.log('☁️ Cloudinary image storage configured and active.');
+  configureCloudinary();
+  console.log('☁️ Cloudinary image storage configured.');
 } else {
-  console.log('📁 Cloudinary credentials not set or using placeholders. Using local disk storage.');
+  console.log('📁 Cloudinary credentials not set or using placeholders. Using local disk & database storage.');
 }
 
 /**
@@ -46,34 +63,43 @@ async function uploadToCloudinary(base64Data, publicId) {
     throw new Error('Cloudinary is not configured. Please set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET.');
   }
 
-  // Ensure config is fresh in case env variables were reloaded
-  cloudinary.config({
-    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-    api_key: process.env.CLOUDINARY_API_KEY,
-    api_secret: process.env.CLOUDINARY_API_SECRET,
-    secure: true,
-  });
+  // Ensure fresh config
+  configureCloudinary();
+
+  // Ensure base64 string has proper Data URI header
+  let formattedData = base64Data;
+  if (!formattedData.startsWith('data:')) {
+    formattedData = `data:image/png;base64,${formattedData}`;
+  }
+
+  const uploadOptions = {
+    folder: 'avanza_photos',
+    public_id: publicId,
+    overwrite: true,
+    resource_type: 'image',
+    transformation: [
+      { quality: 'auto:good' },
+      { fetch_format: 'auto' },
+    ],
+  };
+
+  // Support upload preset if defined in environment
+  if (process.env.CLOUDINARY_UPLOAD_PRESET) {
+    uploadOptions.upload_preset = process.env.CLOUDINARY_UPLOAD_PRESET;
+  }
 
   return new Promise((resolve, reject) => {
-    cloudinary.uploader.upload(
-      base64Data,
-      {
-        folder: 'avanza_photos',
-        public_id: publicId,
-        overwrite: true,
-        resource_type: 'image',
-        transformation: [
-          { quality: 'auto:good' },
-          { fetch_format: 'auto' },
-        ],
-      },
-      (error, result) => {
-        if (error) {
-          return reject(error);
-        }
-        resolve(result);
+    cloudinary.uploader.upload(formattedData, uploadOptions, (error, result) => {
+      if (error) {
+        console.error('❌ Cloudinary Upload API Error:', {
+          message: error.message,
+          http_code: error.http_code,
+          name: error.name,
+        });
+        return reject(error);
       }
-    );
+      resolve(result);
+    });
   });
 }
 

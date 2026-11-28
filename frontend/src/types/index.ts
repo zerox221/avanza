@@ -36,6 +36,7 @@ export interface Photo {
   trackerId: string;
   userId: string;
   imageUrl: string;
+  imageDataUrl?: string;
   source?: 'camera' | 'gallery';
   capturedAt?: string;
   uploadedAt?: string;
