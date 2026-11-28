@@ -1,5 +1,6 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { Home, Compass, Camera, Clock, User } from 'lucide-react';
 
 export const FloatingNav: React.FC = () => {
@@ -27,7 +28,12 @@ export const FloatingNav: React.FC = () => {
       className="fixed bottom-[14px] left-0 right-0 z-40 px-3 max-w-[480px] mx-auto pointer-events-none"
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
-      <div className="pointer-events-auto h-[68px] rounded-[26px] bg-[var(--navbg)] backdrop-blur-xl border border-[var(--bd)] shadow-2xl px-2 flex items-center justify-around relative">
+      <motion.div
+        initial={{ y: 20, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.3, ease: 'easeOut' }}
+        className="pointer-events-auto h-[68px] rounded-[26px] bg-[var(--navbg)] backdrop-blur-xl border border-[var(--bd)] shadow-2xl px-2 flex items-center justify-around relative"
+      >
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive =
@@ -43,9 +49,13 @@ export const FloatingNav: React.FC = () => {
                 aria-label="Capture Daily Proof"
                 className="group relative -top-7 flex flex-col items-center focus:outline-none"
               >
-                <div className="w-14 h-14 rounded-full bg-[var(--pr)] text-white shadow-xl shadow-[var(--pr)]/30 flex items-center justify-center transition-all duration-200 group-hover:scale-105 active:scale-95 border-4 border-[var(--bg)]">
+                <motion.div
+                  whileHover={{ scale: 1.06 }}
+                  whileTap={{ scale: 0.94 }}
+                  className="w-14 h-14 rounded-full bg-[var(--pr)] text-white shadow-xl shadow-[var(--pr)]/30 flex items-center justify-center transition-colors border-4 border-[var(--bg)]"
+                >
                   <Camera size={24} strokeWidth={2.2} />
-                </div>
+                </motion.div>
                 <span className="text-[11px] font-medium tracking-tight mt-1 text-[var(--tx2)] group-hover:text-[var(--tx)]">
                   Capture
                 </span>
@@ -57,20 +67,26 @@ export const FloatingNav: React.FC = () => {
             <NavLink
               key={item.label}
               to={item.path}
-              className={`flex flex-col items-center justify-center flex-1 py-1 transition-all duration-150 active:scale-95 ${
+              className={`flex flex-col items-center justify-center flex-1 py-1 transition-colors select-none ${
                 isActive
                   ? 'text-[var(--pr)] font-semibold'
                   : 'text-[var(--tx2)] hover:text-[var(--tx)] font-normal'
               }`}
             >
-              <Icon size={22} strokeWidth={isActive ? 2.2 : 1.7} />
-              <span className="text-[11px] tracking-tight mt-1">
-                {item.label}
-              </span>
+              <motion.div
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.92 }}
+                className="flex flex-col items-center"
+              >
+                <Icon size={22} strokeWidth={isActive ? 2.2 : 1.7} />
+                <span className="text-[11px] tracking-tight mt-1">
+                  {item.label}
+                </span>
+              </motion.div>
             </NavLink>
           );
         })}
-      </div>
+      </motion.div>
     </nav>
   );
 };

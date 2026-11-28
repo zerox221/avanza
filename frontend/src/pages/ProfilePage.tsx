@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
@@ -18,6 +19,7 @@ import {
   Flame,
   Camera,
   Compass,
+  Smartphone,
 } from 'lucide-react';
 
 export const ProfilePage: React.FC = () => {
@@ -64,13 +66,27 @@ export const ProfilePage: React.FC = () => {
     showToast('Your data has been exported.');
   };
 
+  const handleInstallPwa = () => {
+    // If standalone already
+    if (window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone) {
+      showToast('Avanza is already installed as an app.');
+      return;
+    }
+    showToast('To install, tap browser menu (or share on iOS) → "Add to Home Screen".');
+  };
+
   const handleLogout = async () => {
     await logout();
     navigate('/login');
   };
 
   return (
-    <div className="app-container flex flex-col pb-[110px] min-h-screen">
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: 'easeOut' }}
+      className="app-container flex flex-col pb-[110px] min-h-screen"
+    >
       {/* Top Header */}
       <header className="px-5 pt-6 pb-3 sticky top-0 z-30 bg-[var(--bg)]/90 backdrop-blur-md border-b border-[var(--bd)]">
         <h1 className="font-sora font-bold text-2xl text-[var(--tx)]">Profile</h1>
@@ -159,6 +175,18 @@ export const ProfilePage: React.FC = () => {
             <ChevronRight size={16} className="text-[var(--tx2)]" />
           </button>
 
+          {/* Install App (PWA) */}
+          <button
+            onClick={handleInstallPwa}
+            className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[var(--chip)]/50 transition-colors"
+          >
+            <div className="flex items-center gap-2">
+              <Smartphone size={16} className="text-[var(--pr)]" />
+              <span className="text-sm font-medium text-[var(--tx)]">Install Avanza app</span>
+            </div>
+            <span className="text-[11px] text-[#C6F04A] font-bold">PWA</span>
+          </button>
+
           {/* Theme Toggle */}
           <button
             onClick={toggleTheme}
@@ -214,6 +242,6 @@ export const ProfilePage: React.FC = () => {
           <span>{toastMessage}</span>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 };

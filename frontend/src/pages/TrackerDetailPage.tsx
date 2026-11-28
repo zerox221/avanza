@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { api, getImageUrl } from '../services/api';
 import { Tracker, Photo } from '../types';
 import { MonthlyHeatmap } from '../components/heatmap/MonthlyHeatmap';
@@ -165,7 +166,12 @@ export const TrackerDetailPage: React.FC = () => {
   const isCapturedToday = tracker.todayCaptured;
 
   return (
-    <div className="app-container flex flex-col pb-[110px] min-h-screen">
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: 'easeOut' }}
+      className="app-container flex flex-col pb-[110px] min-h-screen"
+    >
       {/* 2. Sticky Tracker Bar pinned to top on scroll */}
       {showStickyBar && (
         <div className="fixed top-0 left-0 right-0 z-50 max-w-[480px] mx-auto h-14 bg-[var(--navbg)] backdrop-blur-xl border-b border-[var(--bd)] px-4 flex items-center justify-between shadow-md animate-fade-in">
@@ -602,6 +608,6 @@ export const TrackerDetailPage: React.FC = () => {
           onNoteUpdated={() => setRefreshKey((k) => k + 1)}
         />
       )}
-    </div>
+    </motion.div>
   );
 };

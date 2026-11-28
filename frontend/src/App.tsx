@@ -20,6 +20,7 @@ import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { FloatingNav } from './components/layout/FloatingNav';
+import { PwaInstallPrompt } from './components/common/PwaInstallPrompt';
 
 // Protected Route Guard
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -196,6 +197,9 @@ export const App: React.FC = () => {
               {/* Catch-all */}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+
+            {/* Global PWA Install Prompt Banner */}
+            <PwaInstallPrompt />
 
             {/* Global Floating Navigation Bar */}
             <FloatingNav />

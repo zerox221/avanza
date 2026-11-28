@@ -26,18 +26,11 @@ export const AvanzaBrand: React.FC<AvanzaBrandProps> = ({
   return (
     <div className={`flex items-center gap-2 font-heading font-extrabold tracking-tight ${className}`}>
       {showSymbol && (
-        <svg
-          viewBox="0 0 48 48"
-          className={`${symbolSizes[size]} shrink-0`}
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <rect x="3" y="3" width="42" height="42" rx="12" fill="#17191E" stroke="#2547E8" strokeWidth="1.5" />
-          <circle cx="24" cy="24" r="14" stroke="#2547E8" strokeWidth="2.5" strokeDasharray="70 20" strokeLinecap="round" />
-          <path d="M24 13L15 31H20L22 27H26L28 31H33L24 13Z" fill="#2547E8" />
-          <polygon points="24,19 22.5,23 25.5,23" fill="#101114" />
-          <circle cx="24" cy="24" r="3" fill="#C6F04A" />
-        </svg>
+        <img
+          src="/pwa-192x192.png"
+          alt="Avanza"
+          className={`${symbolSizes[size]} rounded-xl object-contain shadow-sm shrink-0`}
+        />
       )}
       <span className={`${textSizes[size]} font-sora font-bold text-[var(--tx)] flex items-baseline leading-none`}>
         avanza<span className="text-[var(--pr)]">.</span>

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { api, getImageUrl } from '../services/api';
@@ -64,7 +65,12 @@ export const HomePage: React.FC = () => {
   const activeCount = activeTrackers.length;
 
   return (
-    <div className="app-container flex flex-col pb-[110px] min-h-screen">
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: 'easeOut' }}
+      className="app-container flex flex-col pb-[110px] min-h-screen"
+    >
       {/* Top Bar */}
       <header className="px-5 pt-4 pb-3 flex items-center justify-between sticky top-0 z-30 bg-[var(--bg)]/90 backdrop-blur-md">
         <AvanzaBrand size="md" showSymbol={true} />
@@ -312,6 +318,6 @@ export const HomePage: React.FC = () => {
 
       {/* Notifications Bottom Sheet */}
       <NotificationSheet isOpen={isNotificationOpen} onClose={() => setIsNotificationOpen(false)} />
-    </div>
+    </motion.div>
   );
 };

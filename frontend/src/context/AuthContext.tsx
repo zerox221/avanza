@@ -13,7 +13,6 @@ interface AuthContextType {
   register: (name: string, email: string, password: string, timezone?: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (updates: Partial<User>) => Promise<void>;
-  loginDemo: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -78,21 +77,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // One-click demo login for easy testing
-  const loginDemo = async () => {
-    try {
-      await login('alex@avanza.app', 'avanza2026');
-    } catch (err) {
-      // If demo user does not exist yet, register it
-      await register(
-        'Alex Mercer',
-        'alex@avanza.app',
-        'avanza2026',
-        Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-      );
-    }
-  };
-
   return (
     <AuthContext.Provider
       value={{
@@ -102,7 +86,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         register,
         logout,
         updateUser,
-        loginDemo,
       }}
     >
       {children}

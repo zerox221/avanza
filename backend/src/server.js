@@ -17,6 +17,7 @@ const { seedInitialData } = require('./utils/seedData');
 const authRoutes = require('./routes/authRoutes');
 const trackerRoutes = require('./routes/trackerRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
+const activityRoutes = require('./routes/activityRoutes');
 
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
 const app = express();
@@ -65,7 +66,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/trackers', trackerRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/analytics', dashboardRoutes);
-app.use('/api/activity', dashboardRoutes);
+app.use('/api/activity', activityRoutes);
 
 // Serve compiled frontend files if available (MERN production mode)
 const frontendDistPath = path.join(__dirname, '../../frontend/dist');

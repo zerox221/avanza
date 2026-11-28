@@ -9,7 +9,7 @@ import { AvanzaBrand } from '../components/common/AvanzaBrand';
 import { Lock, Mail, ArrowRight, Sparkles, ShieldCheck } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
-  const { login, loginDemo } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -32,19 +32,6 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleDemo = async () => {
-    setError(null);
-    setIsSubmitting(true);
-    try {
-      await loginDemo();
-      navigate('/');
-    } catch (err: any) {
-      setError(err.message || 'Failed to sign into demo account.');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   return (
     <div className="min-h-screen bg-[#101114] text-[#EEF0F2] flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-[#16181D] border border-[#23262D] rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col gap-6">
@@ -57,22 +44,6 @@ export const LoginPage: React.FC = () => {
           <p className="text-xs text-[var(--tx2)]">
             Sign in to document today's visible proof of progress.
           </p>
-        </div>
-
-        {/* Demo Account Quick Pill */}
-        <button
-          onClick={handleDemo}
-          disabled={isSubmitting}
-          className="flex items-center justify-center gap-2 bg-[#101114] hover:bg-[#1D2027] border border-[#23262D] p-3 rounded-xl text-xs font-semibold text-[#EEF0F2] transition-colors"
-        >
-          <Sparkles className="w-4 h-4 text-[#C6F04A]" />
-          <span>One-Click Instant Demo Login</span>
-        </button>
-
-        <div className="flex items-center gap-2 text-xs text-[#55606D]">
-          <div className="flex-1 h-[1px] bg-[#23262D]" />
-          <span>or sign in with email</span>
-          <div className="flex-1 h-[1px] bg-[#23262D]" />
         </div>
 
         {error && (
