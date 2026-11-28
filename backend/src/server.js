@@ -9,6 +9,7 @@ const path = require('path');
 const fs = require('fs');
 const cookieParser = require('cookie-parser');
 const morgan = require('morgan');
+const dns = require("dns");
 require('dotenv').config();
 
 const { connectDB } = require('./config/db');
@@ -17,6 +18,7 @@ const authRoutes = require('./routes/authRoutes');
 const trackerRoutes = require('./routes/trackerRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
 const app = express();
 const PORT = process.env.PORT || 5050;
 
