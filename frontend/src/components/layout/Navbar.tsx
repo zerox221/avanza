@@ -6,6 +6,7 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { getPlanetAvatarUrl } from '../../utils/avatar';
 import {
   LayoutDashboard,
   BarChart3,
@@ -108,19 +109,15 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenCreateTracker, activeStrea
                 {/* User Avatar & Logout */}
                 <div className="flex items-center gap-2 pl-2 border-l border-[#23262D]">
                   <Link
-                    to="/settings"
-                    className="w-8 h-8 rounded-full bg-[#1D2027] border border-[#23262D] flex items-center justify-center text-xs font-bold text-[#EEF0F2] hover:border-[#2547E8] transition-colors"
+                    to="/profile"
+                    className="w-8 h-8 rounded-full bg-[#1D2027] border border-[#23262D] overflow-hidden flex items-center justify-center hover:border-[#2547E8] transition-colors"
                     title={user.name}
                   >
-                    {user.avatar ? (
-                      <img
-                        src={user.avatar}
-                        alt={user.name}
-                        className="w-full h-full rounded-full object-cover"
-                      />
-                    ) : (
-                      user.name.charAt(0).toUpperCase()
-                    )}
+                    <img
+                      src={user.avatar || getPlanetAvatarUrl(user.name)}
+                      alt={user.name}
+                      className="w-full h-full rounded-full object-cover"
+                    />
                   </Link>
                   <button
                     onClick={handleLogout}

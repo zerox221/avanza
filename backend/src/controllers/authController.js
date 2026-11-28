@@ -67,11 +67,15 @@ exports.register = async (req, res) => {
       });
     }
 
+    const cleanName = name.trim();
+    const planetAvatar = `https://api.dicebear.com/11.x/planets/svg?seed=${encodeURIComponent(cleanName)}`;
+
     const user = await UserModel.create({
-      name: name.trim(),
+      name: cleanName,
       email: email.toLowerCase().trim(),
       password,
       timezone: timezone || 'UTC',
+      avatar: planetAvatar,
     });
 
     sendTokenResponse(user, 201, res);
@@ -175,7 +179,12 @@ exports.updateProfile = async (req, res) => {
     const { name, bio, timezone, theme, notifications, avatar } = req.body;
 
     const updateFields = {};
-    if (name) updateFields.name = name.trim();
+    if (name) {
+      updateFields.name = name.trim();
+      if (!avatar) {
+        updateFields.avatar = `https://api.dicebear.com/11.x/planets/svg?seed=${encodeURIComponent(name.trim())}`;
+      }
+    }
     if (bio !== undefined) updateFields.bio = bio;
     if (timezone) updateFields.timezone = timezone;
     if (theme && ['dark', 'light'].includes(theme)) updateFields.theme = theme;

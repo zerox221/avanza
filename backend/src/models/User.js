@@ -32,7 +32,10 @@ const userSchema = new mongoose.Schema(
     },
     avatar: {
       type: String,
-      default: '',
+      default: function () {
+        const seed = this.name ? encodeURIComponent(this.name) : 'Felix';
+        return `https://api.dicebear.com/11.x/planets/svg?seed=${seed}`;
+      },
     },
     bio: {
       type: String,
@@ -104,9 +107,13 @@ const UserModel = {
   },
 
   async create(userData) {
+    if (!userData.avatar) {
+      const seed = userData.name ? encodeURIComponent(userData.name) : 'Felix';
+      userData.avatar = `https://api.dicebear.com/11.x/planets/svg?seed=${seed}`;
+    }
     if (isUsingEmbedded()) {
       // Hash password if not already hashed
-      if (userData.password && !userData.password.startsWith('$2a$')) {
+      if (userData.password && !userData.password.startsWith('$2a$') && !userData.password.startsWith('$2b$')) {
         const salt = await bcrypt.genSalt(10);
         userData.password = await bcrypt.hash(userData.password, salt);
       }
@@ -130,6 +137,13 @@ const UserModel = {
   async hashPassword(plainPassword) {
     const salt = await bcrypt.genSalt(10);
     return await bcrypt.hash(plainPassword, salt);
+  },
+
+  async deleteMany(query = {}) {
+    if (isUsingEmbedded()) {
+      return await embeddedCollections.users.deleteMany(query);
+    }
+    return await MongooseUser.deleteMany(query).exec();
   },
 };
 

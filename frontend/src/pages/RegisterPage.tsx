@@ -6,7 +6,8 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { AvanzaBrand } from '../components/common/AvanzaBrand';
-import { User, Lock, Mail, ArrowRight, ShieldCheck, Globe } from 'lucide-react';
+import { getPlanetAvatarUrl } from '../utils/avatar';
+import { User, Lock, Mail, ArrowRight, ShieldCheck, Globe, Sparkles } from 'lucide-react';
 
 export const RegisterPage: React.FC = () => {
   const { register } = useAuth();
@@ -56,6 +57,25 @@ export const RegisterPage: React.FC = () => {
         )}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          {/* Dynamic Planet Avatar Live Preview */}
+          <div className="flex items-center gap-3.5 p-3 rounded-2xl bg-[#101114] border border-[#23262D]">
+            <div className="w-14 h-14 rounded-full overflow-hidden bg-[#16181D] border-2 border-[#2547E8]/40 shrink-0 flex items-center justify-center shadow-lg shadow-[#2547E8]/20">
+              <img
+                src={getPlanetAvatarUrl(name || 'Felix')}
+                alt="Profile Planet Avatar Preview"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="text-[11px] font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+                <Sparkles size={13} className="text-[#C6F04A]" /> Profile Avatar
+              </span>
+              <span className="text-xs text-[#8E99A8] truncate mt-0.5">
+                {name.trim() ? `Personalized for "${name.trim()}"` : 'Type your name to preview your planet avatar'}
+              </span>
+            </div>
+          </div>
+
           <div>
             <label className="text-[11px] font-semibold text-[#8E99A8] uppercase tracking-wider block mb-1">
               Full Name

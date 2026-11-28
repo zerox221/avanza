@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useDashboard } from '../context/DashboardContext';
+import { getPlanetAvatarUrl } from '../utils/avatar';
 import {
   User,
   Shield,
@@ -84,14 +85,18 @@ export const ProfilePage: React.FC = () => {
       <main className="px-5 py-6 flex flex-col gap-6">
         {/* User Card */}
         <div className="flex flex-col items-center text-center gap-2">
-          <div className="w-20 h-20 rounded-full bg-[var(--tint)] border-2 border-[var(--bd)] text-[var(--pt)] font-sora font-bold text-2xl flex items-center justify-center shadow-md">
-            {user?.name ? user.name.charAt(0).toUpperCase() : 'A'}
+          <div className="w-20 h-20 rounded-full border-2 border-[#2547E8]/40 shadow-xl shadow-[#2547E8]/20 overflow-hidden bg-[#16181D] flex items-center justify-center p-0.5">
+            <img
+              src={user?.avatar || getPlanetAvatarUrl(user?.name)}
+              alt={user?.name || 'User Profile Avatar'}
+              className="w-full h-full object-cover rounded-full"
+            />
           </div>
           <h2 className="font-sora font-bold text-xl text-[var(--tx)] mt-1">
             {user?.name || 'Avanza User'}
           </h2>
           <span className="text-xs text-[var(--tx2)] font-mono -mt-1">
-            {user?.email || 'alex@avanza.app'}
+            {user?.email || 'user@avanza.app'}
           </span>
         </div>
 

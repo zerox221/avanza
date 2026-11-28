@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Navbar } from '../components/layout/Navbar';
+import { getPlanetAvatarUrl } from '../utils/avatar';
 import {
   Settings,
   User,
@@ -100,8 +101,12 @@ export const SettingsPage: React.FC = () => {
             </div>
 
             <div className="flex flex-col sm:flex-row items-center gap-4 mb-2">
-              <div className="w-16 h-16 rounded-full bg-[#1D2027] border-2 border-[#2547E8] flex items-center justify-center font-heading font-bold text-xl text-white shadow-md">
-                {user?.name.charAt(0).toUpperCase()}
+              <div className="w-16 h-16 rounded-full bg-[#1D2027] border-2 border-[#2547E8]/40 overflow-hidden flex items-center justify-center shadow-lg shadow-[#2547E8]/20">
+                <img
+                  src={user?.avatar || getPlanetAvatarUrl(user?.name)}
+                  alt={user?.name || 'Profile Avatar'}
+                  className="w-full h-full object-cover"
+                />
               </div>
               <div className="text-center sm:text-left">
                 <span className="text-sm font-bold text-white block">{user?.name}</span>

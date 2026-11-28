@@ -9,6 +9,7 @@ import { AvanzaBrand } from '../components/common/AvanzaBrand';
 import { IllustratedPlaceholder } from '../components/common/IllustratedPlaceholder';
 import { NotificationSheet } from '../components/layout/NotificationSheet';
 import { DashboardSkeleton } from '../components/common/AvanzaLoadingScreen';
+import { getPlanetAvatarUrl } from '../utils/avatar';
 import {
   Sun,
   Moon,
@@ -83,9 +84,14 @@ export const HomePage: React.FC = () => {
           <Link
             to="/profile"
             aria-label="My Profile"
-            className="w-10 h-10 rounded-full bg-[var(--tint)] border border-[var(--bd)] flex items-center justify-center text-[var(--pt)] font-bold text-sm hover:scale-105 transition-transform"
+            className="w-10 h-10 rounded-full border border-[var(--bd)] overflow-hidden bg-[#16181D] flex items-center justify-center hover:scale-105 transition-transform shadow-sm"
           >
-            {user?.name ? user.name.charAt(0).toUpperCase() : 'A'}
+            <img
+              src={user?.avatar || getPlanetAvatarUrl(user?.name)}
+              alt={user?.name || 'Profile'}
+              className="w-full h-full object-cover"
+              loading="lazy"
+            />
           </Link>
         </div>
       </header>
