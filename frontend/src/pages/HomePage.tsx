@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useDashboard } from '../context/DashboardContext';
@@ -26,13 +26,24 @@ export const HomePage: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
   const { dashboard, trackers, loading, refreshDashboard } = useDashboard();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(
+    (location.state as any)?.toastMessage || null
+  );
 
   useEffect(() => {
     // Silent background sync when visiting home
     refreshDashboard(true);
-  }, [refreshDashboard]);
+
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage(null);
+      }, 2200);
+      return () => clearTimeout(timer);
+    }
+  }, [refreshDashboard, toastMessage]);
 
   // Time-aware greeting
   const getGreeting = () => {
@@ -312,6 +323,22 @@ export const HomePage: React.FC = () => {
 
       {/* Notifications Bottom Sheet */}
       <NotificationSheet isOpen={isNotificationOpen} onClose={() => setIsNotificationOpen(false)} />
+
+      {/* Auth Toast Notification (clears after 2.2s per spec) */}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            transition={{ duration: 0.25 }}
+            className="fixed bottom-[88px] left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full bg-[#16181D] border border-[#2547E8]/40 text-white text-xs font-semibold shadow-2xl shadow-black/80 flex items-center gap-2 pointer-events-none"
+          >
+            <span className="w-2 h-2 rounded-full bg-[#C6F04A] animate-pulse" />
+            <span>{toastMessage}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 };

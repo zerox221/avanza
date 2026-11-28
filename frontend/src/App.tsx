@@ -18,6 +18,7 @@ import { CapturePage } from './pages/CapturePage';
 import { CreateTrackerPage } from './pages/CreateTrackerPage';
 import { ActivityPage } from './pages/ActivityPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { WelcomePage } from './pages/WelcomePage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
@@ -33,7 +34,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/welcome" replace />;
   }
 
   return <>{children}</>;
@@ -170,7 +171,16 @@ export const App: React.FC = () => {
               />
               <Route path="/settings" element={<Navigate to="/profile" replace />} />
 
-              {/* Authentication Routes */}
+              {/* Authentication & Welcome Routes */}
+              <Route
+                path="/welcome"
+                element={
+                  <PublicRoute>
+                    <WelcomePage />
+                  </PublicRoute>
+                }
+              />
+              <Route path="/getting-started" element={<Navigate to="/welcome" replace />} />
               <Route
                 path="/login"
                 element={

@@ -1,12 +1,9 @@
-/**
- * Avanza Visual Progress Tracking SaaS - Login Page
- */
-
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
-import { AvanzaBrand } from '../components/common/AvanzaBrand';
-import { Lock, Mail, ArrowRight, Sparkles, ShieldCheck } from 'lucide-react';
+import { AuthBanner } from '../components/auth/AuthBanner';
+import { Check } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
@@ -14,105 +11,200 @@ export const LoginPage: React.FC = () => {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Error states
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [credentialError, setCredentialError] = useState<string | null>(null);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
+
+  const isValidEmail = (val: string) => /^\S+@\S+\.\S+$/.test(val);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    setCredentialError(null);
+
+    let hasError = false;
+
+    // Validate email
+    if (!email.trim() || !isValidEmail(email.trim())) {
+      setEmailError('Enter a valid email address.');
+      hasError = true;
+    } else {
+      setEmailError(null);
+    }
+
+    // Validate password
+    if (!password) {
+      setPasswordError('Enter your password.');
+      hasError = true;
+    } else {
+      setPasswordError(null);
+    }
+
+    if (hasError) return;
+
     setIsSubmitting(true);
 
     try {
-      await login(email.trim(), password);
-      navigate('/');
+      const loggedUser = await login(email.trim(), password);
+
+      // Flash check on success
+      setIsSuccess(true);
+      setTimeout(() => {
+        const namePart = (loggedUser as any)?.name ? `Welcome back, ${(loggedUser as any).name.split(' ')[0]}!` : 'Welcome back!';
+        navigate('/', { state: { toastMessage: namePart } });
+      }, 350);
     } catch (err: any) {
-      setError(err.message || 'Invalid email or password');
-    } finally {
+      setCredentialError('Email or password is incorrect.');
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#101114] text-[#EEF0F2] flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-[#16181D] border border-[#23262D] rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col gap-6">
-        {/* Brand Header */}
-        <div className="text-center flex flex-col items-center gap-1">
-          <Link to="/" className="mb-2 transition-transform hover:scale-105">
-            <AvanzaBrand size="lg" showSymbol={true} />
-          </Link>
-          <h1 className="font-sora font-bold text-xl text-[var(--tx)]">Welcome Back</h1>
-          <p className="text-xs text-[var(--tx2)]">
-            Sign in to document today's visible proof of progress.
+    <motion.div
+      initial={{ opacity: 0, x: 24 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -24 }}
+      transition={{ duration: 0.3, ease: 'easeOut' }}
+      className="app-container flex flex-col min-h-screen pb-8 bg-[var(--bg)] text-[var(--tx)] select-none"
+    >
+      {/* 168px Illustrated Banner with Back Button & Wordmark */}
+      <AuthBanner onBack={() => navigate('/welcome')} />
+
+      {/* Main Content Area */}
+      <main className="px-5 pt-6 flex flex-col">
+        {/* Heading & Subtext */}
+        <div className="flex flex-col gap-2 mb-6">
+          <h1 className="font-sora font-bold text-[30px] leading-[1.1] tracking-[-0.03em] text-[var(--tx)]">
+            Welcome
+            <br />
+            back
+          </h1>
+          <p className="text-[14px] leading-[1.5] text-[var(--tx2)] font-sans">
+            Log in to keep your streak going.
           </p>
         </div>
 
-        {error && (
-          <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300">
-            {error}
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+          {/* Email Field */}
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="email"
+              className="text-[11px] font-semibold text-[var(--tx2)] uppercase tracking-wider block"
+            >
+              EMAIL
+            </label>
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@email.com"
+              value={email}
+              aria-invalid={Boolean(emailError)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (emailError) setEmailError(null);
+                if (credentialError) setCredentialError(null);
+              }}
+              className="inp w-full h-[50px] px-3.5 bg-[var(--card)] border border-[var(--bd)] rounded-[12px] text-[15px] text-[var(--tx)] placeholder-[var(--tx2)]/60 transition-all"
+            />
+            {emailError && (
+              <span className="text-[12.5px] text-[#FF8F7F] mt-0.5 animate-fade-in font-medium">
+                {emailError}
+              </span>
+            )}
           </div>
-        )}
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div>
-            <label className="text-[11px] font-semibold text-[#8E99A8] uppercase tracking-wider block mb-1">
-              Email Address
+          {/* Password Field with Show/Hide toggle */}
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="password"
+              className="text-[11px] font-semibold text-[var(--tx2)] uppercase tracking-wider block"
+            >
+              PASSWORD
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-[#55606D] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
-                className="w-full bg-[#101114] border border-[#23262D] rounded-xl pl-10 pr-3.5 py-2.5 text-xs text-white placeholder-[#55606D] focus:outline-none focus:border-[#2547E8]"
-              />
-            </div>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-[11px] font-semibold text-[#8E99A8] uppercase tracking-wider">
-                Password
-              </label>
-              <Link
-                to="/forgot-password"
-                className="text-[11px] text-[#2547E8] hover:text-[#5F31C4] transition-colors"
-              >
-                Forgot Password?
-              </Link>
-            </div>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-[#55606D] absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="password"
-                required
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                placeholder="Your password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full bg-[#101114] border border-[#23262D] rounded-xl pl-10 pr-3.5 py-2.5 text-xs text-white placeholder-[#55606D] focus:outline-none focus:border-[#2547E8]"
+                aria-invalid={Boolean(passwordError || credentialError)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (passwordError) setPasswordError(null);
+                  if (credentialError) setCredentialError(null);
+                }}
+                className="inp w-full h-[50px] pl-3.5 pr-16 bg-[var(--card)] border border-[var(--bd)] rounded-[12px] text-[15px] text-[var(--tx)] placeholder-[var(--tx2)]/60 transition-all"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 h-9 px-2 text-xs font-semibold text-[#8FA3FF] hover:text-[#C6F04A] transition-colors"
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
             </div>
+            {passwordError && (
+              <span className="text-[12.5px] text-[#FF8F7F] mt-0.5 animate-fade-in font-medium">
+                {passwordError}
+              </span>
+            )}
+            {credentialError && (
+              <span className="text-[12.5px] text-[#FF8F7F] mt-0.5 animate-fade-in font-medium">
+                {credentialError}
+              </span>
+            )}
           </div>
 
-          <button
+          {/* Helper Row: Forgot Password */}
+          <div className="flex items-center justify-end pt-1">
+            <Link
+              to="/forgot-password"
+              className="text-[13px] font-semibold text-[#8FA3FF] hover:underline py-2"
+            >
+              Forgot password?
+            </Link>
+          </div>
+
+          {/* Primary Button "Log in" (height 52, Electric, 20px below helper row) */}
+          <motion.button
+            whileTap={{ scale: 0.96 }}
             type="submit"
             disabled={isSubmitting}
-            className="mt-2 flex items-center justify-center gap-2 bg-[#2547E8] hover:bg-[#1f3bc9] text-white py-3 rounded-xl text-xs font-bold tracking-wide shadow-md shadow-[#2547E8]/20 transition-all active:scale-95 disabled:opacity-50"
+            className="w-full h-[52px] rounded-[12px] bg-[#2547E8] hover:bg-[#1e3cd4] text-white text-[15px] font-semibold flex items-center justify-center gap-2 shadow-lg shadow-[#2547E8]/25 transition-all mt-2 disabled:opacity-85"
           >
-            <span>{isSubmitting ? 'Signing In...' : 'Sign In to Avanza'}</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </form>
+            {isSuccess ? (
+              <div className="flex items-center gap-2 animate-fade-in">
+                <Check size={18} className="text-[#C6F04A] stroke-[3]" />
+                <span>Logged in!</span>
+              </div>
+            ) : isSubmitting ? (
+              <div className="flex items-center gap-2.5">
+                <div className="auth-spinner" />
+                <span>Logging in...</span>
+              </div>
+            ) : (
+              'Log in'
+            )}
+          </motion.button>
 
-        <p className="text-center text-xs text-[#8E99A8]">
-          Don't have an account?{' '}
-          <Link to="/register" className="text-[#2547E8] font-bold hover:underline">
-            Create an Account
-          </Link>
-        </p>
-      </div>
-    </div>
+          {/* Footer (Centered, 14px, link --pt 600) */}
+          <div className="text-center pt-4">
+            <span className="text-sm text-[var(--tx2)]">
+              New to Avanza?{' '}
+              <Link to="/register" className="text-[#8FA3FF] font-semibold hover:underline">
+                Create an account
+              </Link>
+            </span>
+          </div>
+        </form>
+      </main>
+    </motion.div>
   );
 };

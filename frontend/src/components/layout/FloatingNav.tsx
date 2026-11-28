@@ -6,8 +6,12 @@ import { Home, Compass, Camera, Clock, User } from 'lucide-react';
 export const FloatingNav: React.FC = () => {
   const location = useLocation();
 
-  // Hide nav on Capture and Create / Edit screens
+  // Hide nav on Auth screens, Capture and Create / Edit screens
   const isHidden =
+    location.pathname === '/welcome' ||
+    location.pathname === '/login' ||
+    location.pathname === '/register' ||
+    location.pathname === '/forgot-password' ||
     location.pathname === '/capture' ||
     location.pathname === '/create' ||
     location.pathname.startsWith('/edit/');

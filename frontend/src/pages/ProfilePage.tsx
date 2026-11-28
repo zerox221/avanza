@@ -66,7 +66,7 @@ export const ProfilePage: React.FC = () => {
 
   const handleLogout = async () => {
     await logout();
-    navigate('/login');
+    navigate('/welcome');
   };
 
   return (
