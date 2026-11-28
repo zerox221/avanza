@@ -240,7 +240,7 @@ export const HomePage: React.FC = () => {
           )}
         </section>
 
-        {/* My Progress Carousel */}
+        {/* My Progress Section - Perfectly Aligned 2-Column Grid */}
         <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <h2 className="font-sora font-bold text-xl text-[var(--tx)]">My Progress</h2>
@@ -252,7 +252,7 @@ export const HomePage: React.FC = () => {
             </Link>
           </div>
 
-          <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-none snap-x snap-mandatory -mx-5 px-5">
+          <div className="grid grid-cols-2 gap-3">
             {trackers.map((tracker, idx) => {
               const photoUrl = tracker.latestPhoto ? getImageUrl(tracker.latestPhoto.imageUrl) : null;
               const completedCount = tracker.totalPhotos || 0;
@@ -261,7 +261,7 @@ export const HomePage: React.FC = () => {
                 <Link
                   key={tracker._id}
                   to={`/tracker/${tracker._id}`}
-                  className="w-[176px] h-[236px] rounded-[24px] relative overflow-hidden shrink-0 snap-start border border-[var(--bd)] shadow-md group transition-transform active:scale-95"
+                  className="w-full aspect-[3/4.2] rounded-[24px] relative overflow-hidden border border-[var(--bd)] shadow-md group transition-all duration-200 active:scale-95"
                 >
                   {/* Photo or Landscape Placeholder */}
                   {photoUrl ? (
@@ -280,11 +280,11 @@ export const HomePage: React.FC = () => {
                   </div>
 
                   {/* Bottom Gradient Overlay */}
-                  <div className="absolute inset-x-0 bottom-0 pt-12 pb-3.5 px-3.5 bg-gradient-to-t from-black/90 via-black/50 to-transparent flex flex-col justify-end text-white">
+                  <div className="absolute inset-x-0 bottom-0 pt-12 pb-3.5 px-3.5 bg-gradient-to-t from-black/95 via-black/60 to-transparent flex flex-col justify-end text-white">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[#C6F04A]">
                       {tracker.category}
                     </span>
-                    <h3 className="font-sora font-bold text-[18px] leading-tight line-clamp-1 mt-0.5">
+                    <h3 className="font-sora font-bold text-[16px] leading-tight line-clamp-1 mt-0.5">
                       {tracker.name}
                     </h3>
                     <span className="text-[11px] text-white/80 font-medium mt-1">
@@ -295,15 +295,15 @@ export const HomePage: React.FC = () => {
               );
             })}
 
-            {/* Dashed "+ New" Card at end of row */}
+            {/* Dashed "+ New" Card in the grid */}
             <Link
               to="/create"
-              className="w-[176px] h-[236px] rounded-[24px] border-2 border-dashed border-[var(--bd)] hover:border-[var(--pr)] bg-[var(--chip)]/30 hover:bg-[var(--chip)]/60 transition-all shrink-0 snap-start flex flex-col items-center justify-center gap-2.5 text-[var(--tx2)] hover:text-[var(--tx)] p-4 group"
+              className="w-full aspect-[3/4.2] rounded-[24px] border-2 border-dashed border-[var(--bd)] hover:border-[var(--pr)] bg-[var(--chip)]/30 hover:bg-[var(--chip)]/60 transition-all flex flex-col items-center justify-center gap-2.5 text-[var(--tx2)] hover:text-[var(--tx)] p-4 group"
             >
               <div className="w-12 h-12 rounded-full bg-[var(--chip)] border border-[var(--bd)] flex items-center justify-center text-[var(--tx)] group-hover:bg-[var(--pr)] group-hover:text-white transition-colors">
                 <Plus size={22} />
               </div>
-              <span className="font-sora font-semibold text-sm">New progress</span>
+              <span className="font-sora font-semibold text-xs sm:text-sm text-center">New progress</span>
             </Link>
           </div>
         </section>

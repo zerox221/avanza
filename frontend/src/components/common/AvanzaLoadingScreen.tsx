@@ -69,8 +69,17 @@ export const DashboardSkeleton: React.FC = () => {
       {/* List Skeleton */}
       <div className="flex flex-col gap-3">
         <div className="w-20 h-5 rounded bg-[#1C1F26]" />
-        <div className="w-full h-20 rounded-[20px] bg-[#16181D] border border-[#23262D]" />
-        <div className="w-full h-20 rounded-[20px] bg-[#16181D] border border-[#23262D]" />
+        <div className="w-full h-16 rounded-[18px] bg-[#16181D] border border-[#23262D]" />
+        <div className="w-full h-16 rounded-[18px] bg-[#16181D] border border-[#23262D]" />
+      </div>
+
+      {/* My Progress 2-Column Grid Skeleton */}
+      <div className="flex flex-col gap-3">
+        <div className="w-28 h-5 rounded bg-[#1C1F26]" />
+        <div className="grid grid-cols-2 gap-3">
+          <div className="w-full aspect-[3/4.2] rounded-[24px] bg-[#16181D] border border-[#23262D]" />
+          <div className="w-full aspect-[3/4.2] rounded-[24px] bg-[#16181D] border border-[#23262D]" />
+        </div>
       </div>
     </div>
   );
