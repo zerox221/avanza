@@ -101,10 +101,12 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start Server
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 Avanza Server running on http://localhost:${PORT}`);
-  console.log(`📸 Daily Photo Uploads directory: ${path.join(__dirname, '../uploads/photos')}`);
-});
+// Start Server if run directly
+if (require.main === module) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`🚀 Avanza Server running on http://localhost:${PORT}`);
+    console.log(`📸 Daily Photo Uploads directory: ${path.join(__dirname, '../uploads/photos')}`);
+  });
+}
 
 module.exports = app;

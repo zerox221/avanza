@@ -87,7 +87,7 @@ export const App: React.FC = () => {
                 }
               />
 
-              {/* Tracker Details */}
+              {/* Tracker Details (supports both /tracker/:id and /trackers/:id) */}
               <Route
                 path="/tracker/:id"
                 element={
@@ -96,7 +96,14 @@ export const App: React.FC = () => {
                   </ProtectedRoute>
                 }
               />
-              <Route path="/trackers/:id" element={<Navigate to="/tracker/:id" replace />} />
+              <Route
+                path="/trackers/:id"
+                element={
+                  <ProtectedRoute>
+                    <TrackerDetailPage />
+                  </ProtectedRoute>
+                }
+              />
 
               {/* Before & After Compare */}
               <Route

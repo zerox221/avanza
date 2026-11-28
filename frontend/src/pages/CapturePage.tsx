@@ -44,6 +44,7 @@ export const CapturePage: React.FC = () => {
   useEffect(() => {
     async function loadTrackers() {
       try {
+        setLoading(true);
         const res = await api.getTrackers();
         if (res.success && res.data) {
           setTrackers(res.data);
@@ -53,6 +54,8 @@ export const CapturePage: React.FC = () => {
         }
       } catch (err) {
         console.error('Failed to load trackers for capture:', err);
+      } finally {
+        setLoading(false);
       }
     }
     loadTrackers();
@@ -170,6 +173,46 @@ export const CapturePage: React.FC = () => {
   };
 
   const currentTracker = trackers.find((t) => t._id === selectedTrackerId);
+
+  // If user has zero trackers, guide them to create one
+  if (!loading && trackers.length === 0) {
+    return (
+      <div className="min-h-screen bg-[#101114] text-[#EEF0F2] flex flex-col justify-between max-w-[480px] mx-auto p-5 select-none">
+        <header className="flex justify-between items-center py-2">
+          <button
+            onClick={() => navigate(-1)}
+            aria-label="Close"
+            className="w-10 h-10 rounded-full bg-[#17191E] border border-[#2A2D35] flex items-center justify-center text-[#EEF0F2] hover:bg-[#22252C] transition-colors"
+          >
+            <X size={20} />
+          </button>
+        </header>
+
+        <div className="flex flex-col items-center gap-4 text-center my-auto">
+          <div className="w-16 h-16 rounded-2xl bg-[#22252C] flex items-center justify-center text-[#8FA3FF]">
+            <Camera size={32} />
+          </div>
+          <div className="flex flex-col gap-1 max-w-xs">
+            <h2 className="font-sora font-bold text-xl text-white">
+              Create a Tracker First
+            </h2>
+            <p className="text-xs text-[#A3ACB8] leading-relaxed">
+              To record daily visual proof, create an active journey (e.g. Skincare, Fitness, Habits).
+            </p>
+          </div>
+          <Link
+            to="/create"
+            className="mt-2 px-6 h-12 rounded-xl bg-[#2547E8] text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-[#2547E8]/30 hover:scale-105 active:scale-95 transition-all"
+          >
+            Create your first tracker
+          </Link>
+        </div>
+        <div />
+      </div>
+    );
+  }
+
+  const isAlreadyCapturedToday = currentTracker?.todayCaptured;
 
   return (
     <div className="min-h-screen bg-[#101114] text-[#EEF0F2] flex flex-col justify-between max-w-[480px] mx-auto relative select-none">
@@ -328,8 +371,45 @@ export const CapturePage: React.FC = () => {
               </button>
             </div>
           </div>
+        ) : isAlreadyCapturedToday ? (
+          /* State 3: Today Already Captured for this Tracker */
+          <div className="w-full flex flex-col items-center gap-5 text-center my-auto p-6 bg-[#17191E] border border-[#2A2D35] rounded-3xl animate-fade-in">
+            <div className="w-16 h-16 rounded-full bg-[#C6F04A]/15 text-[#C6F04A] flex items-center justify-center shadow-lg shadow-[#C6F04A]/20">
+              <Check size={32} strokeWidth={2.8} />
+            </div>
+
+            <div className="flex flex-col gap-1 max-w-xs">
+              <h3 className="font-sora font-bold text-xl text-white">
+                Today's Progress Captured ✓
+              </h3>
+              <p className="text-xs text-[#A3ACB8] leading-relaxed">
+                You have already captured today's photo for <strong className="text-white">{currentTracker?.name}</strong>. Your next capture unlocks tomorrow.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2 w-full max-w-xs mt-2">
+              <Link
+                to={`/tracker/${selectedTrackerId}`}
+                className="h-12 rounded-xl bg-[#2547E8] text-white font-bold text-xs flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-95 transition-all shadow-md shadow-[#2547E8]/25"
+              >
+                View tracker progress →
+              </Link>
+
+              {trackers.some((t) => !t.todayCaptured && t._id !== selectedTrackerId) && (
+                <button
+                  onClick={() => {
+                    const uncaptured = trackers.find((t) => !t.todayCaptured && t._id !== selectedTrackerId);
+                    if (uncaptured) setSelectedTrackerId(uncaptured._id);
+                  }}
+                  className="h-12 rounded-xl bg-[#22252C] border border-[#2A2D35] text-white font-semibold text-xs hover:bg-[#2A2D35] transition-colors"
+                >
+                  Capture for another tracker
+                </button>
+              )}
+            </div>
+          </div>
         ) : (
-          /* State 3: Live Camera Viewport or Open Camera CTA */
+          /* State 4: Live Camera Viewport or Open Camera CTA */
           <div className="w-full flex flex-col items-center gap-4">
             <div className="relative w-full aspect-[4/5] rounded-[24px] overflow-hidden bg-[#17191E] border border-[#2A2D35] flex items-center justify-center">
               <video

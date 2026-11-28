@@ -16,6 +16,7 @@ const {
   formatHumanTime,
   calculateDayNumber,
 } = require('../utils/dateUtils');
+const { isCloudinaryConfigured, uploadToCloudinary, cloudinary } = require('../config/cloudinary');
 
 const UPLOADS_DIR = path.join(__dirname, '../../uploads/photos');
 
@@ -110,12 +111,27 @@ exports.capturePhoto = async (req, res) => {
       });
     }
 
-    // 6. Write image to disk securely
-    const filename = `avanza_${trackerId}_${captureDateStr}_${crypto.randomBytes(6).toString('hex')}.${extension}`;
-    const filePath = path.join(UPLOADS_DIR, filename);
-    fs.writeFileSync(filePath, imageBuffer);
+    // 6. Write image to Cloudinary (or fallback to local disk storage)
+    let imageUrl = null;
+    let localFilePath = null;
 
-    const imageUrl = `/uploads/photos/${filename}`;
+    if (isCloudinaryConfigured()) {
+      try {
+        const publicId = `avanza_${trackerId}_${captureDateStr}_${crypto.randomBytes(4).toString('hex')}`;
+        const cloudResult = await uploadToCloudinary(imageBase64, publicId);
+        imageUrl = cloudResult.secure_url;
+      } catch (cloudErr) {
+        console.warn('⚠️ Cloudinary upload failed, falling back to local storage:', cloudErr.message);
+      }
+    }
+
+    // Local disk fallback
+    if (!imageUrl) {
+      const filename = `avanza_${trackerId}_${captureDateStr}_${crypto.randomBytes(6).toString('hex')}.${extension}`;
+      localFilePath = path.join(UPLOADS_DIR, filename);
+      fs.writeFileSync(localFilePath, imageBuffer);
+      imageUrl = `/uploads/photos/${filename}`;
+    }
 
     // 7. Calculate Day Number in tracking journey
     const dayNumber = calculateDayNumber(tracker.startDateStr, captureDateStr);
@@ -146,7 +162,7 @@ exports.capturePhoto = async (req, res) => {
       // Catch unique index violation (E11000)
       if (dbErr.code === 11000) {
         // Remove uploaded file if duplicate collision occurred
-        if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+        if (localFilePath && fs.existsSync(localFilePath)) fs.unlinkSync(localFilePath);
         return res.status(409).json({
           success: false,
           alreadyCaptured: true,
@@ -436,8 +452,19 @@ exports.deletePhoto = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Unauthorized.' });
     }
 
-    // Delete disk file if exists
-    if (photo.imageUrl && photo.imageUrl.startsWith('/uploads/photos/')) {
+    // Delete Cloudinary asset if hosted on Cloudinary
+    if (photo.imageUrl && photo.imageUrl.includes('res.cloudinary.com')) {
+      try {
+        const matches = photo.imageUrl.match(/avanza_photos\/[^.]+/);
+        if (matches && isCloudinaryConfigured()) {
+          await cloudinary.uploader.destroy(matches[0]);
+        }
+      } catch (cErr) {
+        console.warn('Failed to delete Cloudinary asset:', cErr.message);
+      }
+    }
+    // Delete local disk file if exists
+    else if (photo.imageUrl && photo.imageUrl.startsWith('/uploads/photos/')) {
       const diskPath = path.join(UPLOADS_DIR, path.basename(photo.imageUrl));
       if (fs.existsSync(diskPath)) {
         try { fs.unlinkSync(diskPath); } catch (e) {}
