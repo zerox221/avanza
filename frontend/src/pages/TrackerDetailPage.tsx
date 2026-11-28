@@ -6,7 +6,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { api } from '../services/api';
+import { api, getImageUrl } from '../services/api';
 import { Tracker, Photo } from '../types';
 import { Navbar } from '../components/layout/Navbar';
 import { MonthlyHeatmap } from '../components/heatmap/MonthlyHeatmap';
@@ -199,7 +199,7 @@ export const TrackerDetailPage: React.FC = () => {
                   className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-black border border-[#23262D] flex-shrink-0 cursor-pointer group relative shadow-md"
                 >
                   <img
-                    src={tracker.todayPhoto.imageUrl}
+                    src={getImageUrl(tracker.todayPhoto.imageUrl)}
                     alt="Today"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                   />
@@ -327,7 +327,7 @@ export const TrackerDetailPage: React.FC = () => {
                   >
                     <div className="aspect-square bg-black relative overflow-hidden">
                       <img
-                        src={photo.imageUrl}
+                        src={getImageUrl(photo.imageUrl)}
                         alt={`Day ${photo.dayNumber}`}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                       />

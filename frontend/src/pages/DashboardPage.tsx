@@ -5,7 +5,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../services/api';
+import { api, getImageUrl } from '../services/api';
 import { DashboardOverview, Tracker, Photo } from '../types';
 import { Navbar } from '../components/layout/Navbar';
 import { TrackerCard } from '../components/trackers/TrackerCard';
@@ -288,7 +288,7 @@ export const DashboardPage: React.FC = () => {
                       className="group relative aspect-square rounded-xl overflow-hidden bg-black border border-[#23262D] cursor-pointer hover:border-[#2547E8] transition-all"
                     >
                       <img
-                        src={photo.imageUrl}
+                        src={getImageUrl(photo.imageUrl)}
                         alt={`Day ${photo.dayNumber}`}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                       />

@@ -38,9 +38,10 @@ async function protect(req, res, next) {
       });
     }
 
-    // Attach user to request (omit password hash)
-    const { password, ...safeUser } = user;
-    req.user = safeUser;
+    // Attach user to request (clean plain object with no password)
+    const userObj = user.toObject ? user.toObject() : { ...user };
+    delete userObj.password;
+    req.user = userObj;
     next();
   } catch (err) {
     return res.status(401).json({

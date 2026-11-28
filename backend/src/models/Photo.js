@@ -12,14 +12,12 @@ const { embeddedCollections } = require('../config/embeddedStore');
 const photoSchema = new mongoose.Schema(
   {
     trackerId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Tracker',
+      type: mongoose.Schema.Types.Mixed,
       required: true,
       index: true,
     },
     userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      type: mongoose.Schema.Types.Mixed,
       required: true,
       index: true,
     },
@@ -85,42 +83,43 @@ const PhotoModel = {
       const photos = await embeddedCollections.photos.find(query);
       return photos.sort({ captureDateStr: 1 });
     }
-    return await MongoosePhoto.find(query).sort({ captureDateStr: 1 }).exec();
+    return await MongoosePhoto.find(query).sort({ captureDateStr: 1 }).lean().exec();
   },
 
   async findOne(query = {}) {
     if (isUsingEmbedded()) {
       return await embeddedCollections.photos.findOne(query);
     }
-    return await MongoosePhoto.findOne(query).exec();
+    return await MongoosePhoto.findOne(query).lean().exec();
   },
 
   async findById(id) {
     if (isUsingEmbedded()) {
       return await embeddedCollections.photos.findById(id);
     }
-    return await MongoosePhoto.findById(id).exec();
+    return await MongoosePhoto.findById(id).lean().exec();
   },
 
   async create(data) {
     if (isUsingEmbedded()) {
       return await embeddedCollections.photos.create(data);
     }
-    return await MongoosePhoto.create(data);
+    const created = await MongoosePhoto.create(data);
+    return created.toObject ? created.toObject() : created;
   },
 
   async findByIdAndUpdate(id, update, options = { new: true }) {
     if (isUsingEmbedded()) {
       return await embeddedCollections.photos.findByIdAndUpdate(id, update, options);
     }
-    return await MongoosePhoto.findByIdAndUpdate(id, update, options).exec();
+    return await MongoosePhoto.findByIdAndUpdate(id, update, { ...options, lean: true }).exec();
   },
 
   async findByIdAndDelete(id) {
     if (isUsingEmbedded()) {
       return await embeddedCollections.photos.findByIdAndDelete(id);
     }
-    return await MongoosePhoto.findByIdAndDelete(id).exec();
+    return await MongoosePhoto.findByIdAndDelete(id).lean().exec();
   },
 
   async deleteMany(query = {}) {

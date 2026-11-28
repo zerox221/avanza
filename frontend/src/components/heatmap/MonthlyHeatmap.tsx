@@ -14,7 +14,7 @@ import {
   Clock,
   Sparkles,
 } from 'lucide-react';
-import { api } from '../../services/api';
+import { api, getImageUrl } from '../../services/api';
 import { HeatmapDay, MonthlyHeatmapResponse } from '../../types';
 
 interface MonthlyHeatmapProps {
@@ -231,7 +231,7 @@ export const MonthlyHeatmap: React.FC<MonthlyHeatmapProps> = ({
                 className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden bg-black border border-[#23262D] cursor-pointer group relative flex-shrink-0"
               >
                 <img
-                  src={selectedDay.photo.imageUrl}
+                  src={getImageUrl(selectedDay.photo.imageUrl)}
                   alt={`Day ${selectedDay.photo.dayNumber}`}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                 />

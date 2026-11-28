@@ -93,14 +93,14 @@ const UserModel = {
     }
     const q = MongooseUser.findOne(query);
     if (selectFields) q.select(selectFields);
-    return await q.exec();
+    return await q.lean().exec();
   },
 
   async findById(id) {
     if (isUsingEmbedded()) {
       return await embeddedCollections.users.findById(id);
     }
-    return await MongooseUser.findById(id).exec();
+    return await MongooseUser.findById(id).lean().exec();
   },
 
   async create(userData) {
@@ -112,14 +112,15 @@ const UserModel = {
       }
       return await embeddedCollections.users.create(userData);
     }
-    return await MongooseUser.create(userData);
+    const created = await MongooseUser.create(userData);
+    return created.toObject ? created.toObject() : created;
   },
 
-  async findByIdAndUpdate(id, update, options) {
+  async findByIdAndUpdate(id, update, options = { new: true }) {
     if (isUsingEmbedded()) {
       return await embeddedCollections.users.findByIdAndUpdate(id, update, options);
     }
-    return await MongooseUser.findByIdAndUpdate(id, update, options).exec();
+    return await MongooseUser.findByIdAndUpdate(id, update, { ...options, lean: true }).exec();
   },
 
   async comparePassword(candidatePassword, hashedPassword) {

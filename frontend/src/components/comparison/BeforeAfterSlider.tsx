@@ -15,6 +15,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { Photo } from '../../types';
+import { getImageUrl } from '../../services/api';
 
 interface BeforeAfterSliderProps {
   photos: Photo[];
@@ -225,7 +226,7 @@ export const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
         >
           {/* After Image (Background Layer) */}
           <img
-            src={afterPhoto.imageUrl}
+            src={getImageUrl(afterPhoto.imageUrl)}
             alt={`Day ${afterPhoto.dayNumber}`}
             className="absolute inset-0 w-full h-full object-contain pointer-events-none"
           />
@@ -236,7 +237,7 @@ export const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
             style={{ width: `${sliderPosition}%` }}
           >
             <img
-              src={beforePhoto.imageUrl}
+              src={getImageUrl(beforePhoto.imageUrl)}
               alt={`Day ${beforePhoto.dayNumber}`}
               className="absolute inset-0 w-full h-full object-contain max-w-none"
               style={{
@@ -278,7 +279,7 @@ export const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
             </div>
             <div className="aspect-[4/3] bg-black">
               <img
-                src={beforePhoto.imageUrl}
+                src={getImageUrl(beforePhoto.imageUrl)}
                 alt={`Day ${beforePhoto.dayNumber}`}
                 className="w-full h-full object-contain"
               />
@@ -293,7 +294,7 @@ export const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
             </div>
             <div className="aspect-[4/3] bg-black">
               <img
-                src={afterPhoto.imageUrl}
+                src={getImageUrl(afterPhoto.imageUrl)}
                 alt={`Day ${afterPhoto.dayNumber}`}
                 className="w-full h-full object-contain"
               />

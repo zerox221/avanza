@@ -15,6 +15,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { Tracker } from '../../types';
+import { getImageUrl } from '../../services/api';
 
 interface TrackerCardProps {
   tracker: Tracker;
@@ -90,7 +91,7 @@ export const TrackerCard: React.FC<TrackerCardProps> = ({ tracker, onOpenCapture
               {tracker.todayPhoto && (
                 <div className="w-10 h-10 rounded-lg overflow-hidden border border-[#23262D] flex-shrink-0 bg-black">
                   <img
-                    src={tracker.todayPhoto.imageUrl}
+                    src={getImageUrl(tracker.todayPhoto.imageUrl)}
                     alt="Today"
                     className="w-full h-full object-cover"
                   />

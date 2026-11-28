@@ -10,6 +10,9 @@ const { protect } = require('../middleware/auth');
 router.use(protect);
 
 router.get('/', getDashboardOverview);
+router.get('/stats', getDashboardOverview);
+router.get('/overview', getDashboardOverview);
+router.get('/feed', getDashboardOverview);
 router.get('/analytics', getAnalytics);
 
 module.exports = router;

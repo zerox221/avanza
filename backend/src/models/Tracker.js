@@ -10,8 +10,7 @@ const { embeddedCollections } = require('../config/embeddedStore');
 const trackerSchema = new mongoose.Schema(
   {
     userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      type: mongoose.Schema.Types.Mixed, // Supports both ObjectId and string ID
       required: true,
       index: true,
     },
@@ -87,42 +86,43 @@ const TrackerModel = {
     if (isUsingEmbedded()) {
       return await embeddedCollections.trackers.find(query);
     }
-    return await MongooseTracker.find(query).sort({ createdAt: -1 }).exec();
+    return await MongooseTracker.find(query).sort({ createdAt: -1 }).lean().exec();
   },
 
   async findOne(query = {}) {
     if (isUsingEmbedded()) {
       return await embeddedCollections.trackers.findOne(query);
     }
-    return await MongooseTracker.findOne(query).exec();
+    return await MongooseTracker.findOne(query).lean().exec();
   },
 
   async findById(id) {
     if (isUsingEmbedded()) {
       return await embeddedCollections.trackers.findById(id);
     }
-    return await MongooseTracker.findById(id).exec();
+    return await MongooseTracker.findById(id).lean().exec();
   },
 
   async create(data) {
     if (isUsingEmbedded()) {
       return await embeddedCollections.trackers.create(data);
     }
-    return await MongooseTracker.create(data);
+    const created = await MongooseTracker.create(data);
+    return created.toObject ? created.toObject() : created;
   },
 
   async findByIdAndUpdate(id, update, options = { new: true }) {
     if (isUsingEmbedded()) {
       return await embeddedCollections.trackers.findByIdAndUpdate(id, update, options);
     }
-    return await MongooseTracker.findByIdAndUpdate(id, update, options).exec();
+    return await MongooseTracker.findByIdAndUpdate(id, update, { ...options, lean: true }).exec();
   },
 
   async findByIdAndDelete(id) {
     if (isUsingEmbedded()) {
       return await embeddedCollections.trackers.findByIdAndDelete(id);
     }
-    return await MongooseTracker.findByIdAndDelete(id).exec();
+    return await MongooseTracker.findByIdAndDelete(id).lean().exec();
   },
 
   async countDocuments(query = {}) {

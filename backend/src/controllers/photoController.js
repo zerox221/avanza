@@ -50,10 +50,11 @@ exports.capturePhoto = async (req, res) => {
     }
 
     // 2. Verify tracker is active (not paused or archived)
-    if (tracker.status !== 'active') {
+    const trackerStatus = tracker.status || 'active';
+    if (trackerStatus !== 'active') {
       return res.status(400).json({
         success: false,
-        message: `Cannot capture photo. Tracker is currently ${tracker.status}. Please resume it first.`,
+        message: `Cannot capture photo. Tracker is currently ${trackerStatus}. Please resume it first.`,
       });
     }
 
@@ -152,11 +153,13 @@ exports.capturePhoto = async (req, res) => {
       throw dbErr;
     }
 
+    const photoObj = savedPhoto.toObject ? savedPhoto.toObject() : { ...savedPhoto };
+
     res.status(201).json({
       success: true,
       message: 'Today’s progress captured successfully! ✓',
       data: {
-        ...savedPhoto,
+        ...photoObj,
         formattedDate,
         dayNumber,
       },

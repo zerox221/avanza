@@ -1,6 +1,6 @@
 /**
  * Avanza Visual Progress Tracking SaaS - API Client
- * Connects frontend to the Node.js / Express backend.
+ * Connects frontend to the Node.js / Express backend using environment variables.
  */
 
 import {
@@ -12,11 +12,39 @@ import {
   DashboardOverview,
 } from '../types';
 
-const API_BASE = '/api';
+// Read API URL from Vite environment variable with safe fallback
+export const API_BASE = import.meta.env.VITE_API_URL || '/api';
+export const SERVER_BASE =
+  import.meta.env.VITE_SERVER_URL ||
+  (import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') : '');
+
+/**
+ * Resolves full URL for static photo uploads
+ */
+export function getImageUrl(path: string | undefined | null): string {
+  if (!path) return '';
+  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) {
+    return path;
+  }
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  // If we have a server base, prefix it; otherwise rely on proxy
+  return SERVER_BASE ? `${SERVER_BASE}${cleanPath}` : cleanPath;
+}
 
 function getAuthHeader(): Record<string, string> {
   const token = localStorage.getItem('avanza_token');
   return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function safeFetch(url: string, options: RequestInit = {}): Promise<Response> {
+  try {
+    return await fetch(url, options);
+  } catch (err: any) {
+    console.error('Fetch network error:', err);
+    throw new Error(
+      `Cannot connect to Avanza backend at ${url}. Please ensure the backend server is running on http://localhost:5000.`
+    );
+  }
 }
 
 async function handleResponse<T>(res: Response): Promise<T> {
@@ -34,7 +62,7 @@ async function handleResponse<T>(res: Response): Promise<T> {
 export const api = {
   // Auth
   async register(body: { name: string; email: string; password: string; timezone?: string }) {
-    const res = await fetch(`${API_BASE}/auth/register`, {
+    const res = await safeFetch(`${API_BASE}/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
@@ -44,7 +72,7 @@ export const api = {
   },
 
   async login(body: { email: string; password: string }) {
-    const res = await fetch(`${API_BASE}/auth/login`, {
+    const res = await safeFetch(`${API_BASE}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
@@ -54,7 +82,7 @@ export const api = {
   },
 
   async logout() {
-    const res = await fetch(`${API_BASE}/auth/logout`, {
+    const res = await safeFetch(`${API_BASE}/auth/logout`, {
       method: 'POST',
       credentials: 'include',
     });
@@ -63,7 +91,7 @@ export const api = {
   },
 
   async getMe() {
-    const res = await fetch(`${API_BASE}/auth/me`, {
+    const res = await safeFetch(`${API_BASE}/auth/me`, {
       headers: { ...getAuthHeader() },
       credentials: 'include',
     });
@@ -71,7 +99,7 @@ export const api = {
   },
 
   async updateProfile(updates: Partial<User>) {
-    const res = await fetch(`${API_BASE}/auth/profile`, {
+    const res = await safeFetch(`${API_BASE}/auth/profile`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
       credentials: 'include',
@@ -81,7 +109,7 @@ export const api = {
   },
 
   async forgotPassword(email: string) {
-    const res = await fetch(`${API_BASE}/auth/forgot-password`, {
+    const res = await safeFetch(`${API_BASE}/auth/forgot-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email }),
@@ -90,7 +118,7 @@ export const api = {
   },
 
   async resetPassword(token: string, newPassword: string) {
-    const res = await fetch(`${API_BASE}/auth/reset-password`, {
+    const res = await safeFetch(`${API_BASE}/auth/reset-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token, newPassword }),
@@ -100,7 +128,7 @@ export const api = {
 
   // Dashboard & Analytics
   async getDashboard() {
-    const res = await fetch(`${API_BASE}/dashboard`, {
+    const res = await safeFetch(`${API_BASE}/dashboard`, {
       headers: { ...getAuthHeader() },
       credentials: 'include',
     });
@@ -108,7 +136,7 @@ export const api = {
   },
 
   async getAnalytics() {
-    const res = await fetch(`${API_BASE}/dashboard/analytics`, {
+    const res = await safeFetch(`${API_BASE}/analytics`, {
       headers: { ...getAuthHeader() },
       credentials: 'include',
     });
@@ -117,7 +145,7 @@ export const api = {
 
   // Trackers
   async getTrackers() {
-    const res = await fetch(`${API_BASE}/trackers`, {
+    const res = await safeFetch(`${API_BASE}/trackers`, {
       headers: { ...getAuthHeader() },
       credentials: 'include',
     });
@@ -125,7 +153,7 @@ export const api = {
   },
 
   async getTrackerById(id: string) {
-    const res = await fetch(`${API_BASE}/trackers/${id}`, {
+    const res = await safeFetch(`${API_BASE}/trackers/${id}`, {
       headers: { ...getAuthHeader() },
       credentials: 'include',
     });
@@ -133,7 +161,7 @@ export const api = {
   },
 
   async createTracker(data: Partial<Tracker>) {
-    const res = await fetch(`${API_BASE}/trackers`, {
+    const res = await safeFetch(`${API_BASE}/trackers`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
       credentials: 'include',
@@ -143,7 +171,7 @@ export const api = {
   },
 
   async updateTracker(id: string, data: Partial<Tracker>) {
-    const res = await fetch(`${API_BASE}/trackers/${id}`, {
+    const res = await safeFetch(`${API_BASE}/trackers/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
       credentials: 'include',
@@ -153,7 +181,7 @@ export const api = {
   },
 
   async updateTrackerStatus(id: string, status: 'active' | 'paused' | 'archived') {
-    const res = await fetch(`${API_BASE}/trackers/${id}/status`, {
+    const res = await safeFetch(`${API_BASE}/trackers/${id}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
       credentials: 'include',
@@ -163,7 +191,7 @@ export const api = {
   },
 
   async deleteTracker(id: string) {
-    const res = await fetch(`${API_BASE}/trackers/${id}`, {
+    const res = await safeFetch(`${API_BASE}/trackers/${id}`, {
       method: 'DELETE',
       headers: { ...getAuthHeader() },
       credentials: 'include',
@@ -180,7 +208,7 @@ export const api = {
       metadata?: { cameraFacing?: string };
     }
   ) {
-    const res = await fetch(`${API_BASE}/trackers/${trackerId}/photos`, {
+    const res = await safeFetch(`${API_BASE}/trackers/${trackerId}/photos`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
       credentials: 'include',
@@ -194,7 +222,7 @@ export const api = {
   },
 
   async getTrackerPhotos(trackerId: string) {
-    const res = await fetch(`${API_BASE}/trackers/${trackerId}/photos`, {
+    const res = await safeFetch(`${API_BASE}/trackers/${trackerId}/photos`, {
       headers: { ...getAuthHeader() },
       credentials: 'include',
     });
@@ -205,7 +233,7 @@ export const api = {
     const q = new URLSearchParams();
     if (year) q.append('year', year.toString());
     if (month) q.append('month', month.toString());
-    const res = await fetch(`${API_BASE}/trackers/${trackerId}/photos/heatmap?${q.toString()}`, {
+    const res = await safeFetch(`${API_BASE}/trackers/${trackerId}/photos/heatmap?${q.toString()}`, {
       headers: { ...getAuthHeader() },
       credentials: 'include',
     });
@@ -216,7 +244,7 @@ export const api = {
     const q = new URLSearchParams();
     if (beforeId) q.append('beforeId', beforeId);
     if (afterId) q.append('afterId', afterId);
-    const res = await fetch(`${API_BASE}/trackers/${trackerId}/photos/comparison?${q.toString()}`, {
+    const res = await safeFetch(`${API_BASE}/trackers/${trackerId}/photos/comparison?${q.toString()}`, {
       headers: { ...getAuthHeader() },
       credentials: 'include',
     });
@@ -224,7 +252,7 @@ export const api = {
   },
 
   async updatePhotoNote(trackerId: string, photoId: string, note: string) {
-    const res = await fetch(`${API_BASE}/trackers/${trackerId}/photos/${photoId}/note`, {
+    const res = await safeFetch(`${API_BASE}/trackers/${trackerId}/photos/${photoId}/note`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
       credentials: 'include',
@@ -234,7 +262,7 @@ export const api = {
   },
 
   async getTodayStatus(trackerId: string) {
-    const res = await fetch(`${API_BASE}/trackers/${trackerId}/today-status`, {
+    const res = await safeFetch(`${API_BASE}/trackers/${trackerId}/today-status`, {
       headers: { ...getAuthHeader() },
       credentials: 'include',
     });

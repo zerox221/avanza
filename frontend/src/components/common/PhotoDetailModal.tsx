@@ -7,7 +7,7 @@
 import React, { useState } from 'react';
 import { X, Calendar, Clock, Edit3, Check, ShieldCheck, Tag } from 'lucide-react';
 import { Photo } from '../../types';
-import { api } from '../../services/api';
+import { api, getImageUrl } from '../../services/api';
 
 interface PhotoDetailModalProps {
   photo: Photo | null;
@@ -69,7 +69,7 @@ export const PhotoDetailModal: React.FC<PhotoDetailModalProps> = ({
         {/* Image Display */}
         <div className="relative flex-1 bg-black flex items-center justify-center min-h-[300px] sm:min-h-[420px] overflow-hidden">
           <img
-            src={photo.imageUrl}
+            src={getImageUrl(photo.imageUrl)}
             alt={`Progress Day ${photo.dayNumber}`}
             className="w-full h-full object-contain max-h-[500px]"
           />

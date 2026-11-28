@@ -18,6 +18,7 @@ import {
   Check,
 } from 'lucide-react';
 import { Photo, Tracker } from '../../types';
+import { getImageUrl } from '../../services/api';
 
 interface ShareCardGeneratorProps {
   tracker: Tracker;
@@ -273,7 +274,7 @@ export const ShareCardGenerator: React.FC<ShareCardGeneratorProps> = ({
                     {/* Before thumbnail */}
                     <div className="relative rounded-xl overflow-hidden aspect-[4/5] bg-black border border-white/10">
                       <img
-                        src={resolvedBefore.imageUrl}
+                        src={getImageUrl(resolvedBefore.imageUrl)}
                         alt="Before"
                         className="w-full h-full object-cover"
                       />
@@ -285,7 +286,7 @@ export const ShareCardGenerator: React.FC<ShareCardGeneratorProps> = ({
                     {/* After thumbnail */}
                     <div className="relative rounded-xl overflow-hidden aspect-[4/5] bg-black border border-[#C6F04A]/30">
                       <img
-                        src={resolvedAfter.imageUrl}
+                        src={getImageUrl(resolvedAfter.imageUrl)}
                         alt="After"
                         className="w-full h-full object-cover"
                       />
@@ -303,7 +304,7 @@ export const ShareCardGenerator: React.FC<ShareCardGeneratorProps> = ({
                 <div className="w-full flex flex-col items-center gap-2">
                   <div className="relative w-full max-h-[220px] rounded-xl overflow-hidden bg-black border border-[#23262D]">
                     <img
-                      src={latestPhoto.imageUrl}
+                      src={getImageUrl(latestPhoto.imageUrl)}
                       alt="Today's progress"
                       className="w-full h-full object-cover"
                     />

@@ -25,13 +25,14 @@ exports.getTrackers = async (req, res) => {
     // Enrich each tracker with streak, today status, and photo counts
     const enriched = await Promise.all(
       trackers.map(async (tracker) => {
-        const photos = await PhotoModel.find({ trackerId: tracker._id });
+        const trackerObj = tracker.toObject ? tracker.toObject() : { ...tracker };
+        const photos = await PhotoModel.find({ trackerId: trackerObj._id });
         const capturedDates = photos.map((p) => p.captureDateStr);
         const todayCapturedPhoto = photos.find((p) => p.captureDateStr === todayStr);
 
         const stats = calculateStreaksAndConsistency(
           capturedDates,
-          tracker.startDateStr,
+          trackerObj.startDateStr,
           todayStr
         );
 
@@ -39,7 +40,7 @@ exports.getTrackers = async (req, res) => {
         const latestPhoto = photos.length > 0 ? photos[photos.length - 1] : null;
 
         return {
-          ...tracker,
+          ...trackerObj,
           todayCaptured: !!todayCapturedPhoto,
           todayPhoto: todayCapturedPhoto || null,
           totalPhotos: photos.length,
@@ -87,23 +88,24 @@ exports.getTrackerById = async (req, res) => {
       });
     }
 
+    const trackerObj = tracker.toObject ? tracker.toObject() : { ...tracker };
     const userTimezone = req.user.timezone || 'UTC';
     const todayStr = getDateStringInTimezone(new Date(), userTimezone);
 
-    const photos = await PhotoModel.find({ trackerId: tracker._id });
+    const photos = await PhotoModel.find({ trackerId: trackerObj._id });
     const capturedDates = photos.map((p) => p.captureDateStr);
     const todayCapturedPhoto = photos.find((p) => p.captureDateStr === todayStr);
 
     const stats = calculateStreaksAndConsistency(
       capturedDates,
-      tracker.startDateStr,
+      trackerObj.startDateStr,
       todayStr
     );
 
     res.status(200).json({
       success: true,
       data: {
-        ...tracker,
+        ...trackerObj,
         todayCaptured: !!todayCapturedPhoto,
         todayPhoto: todayCapturedPhoto || null,
         totalPhotos: photos.length,
@@ -129,6 +131,7 @@ exports.createTracker = async (req, res) => {
   try {
     const {
       name,
+      title,
       description,
       category,
       targetDays,
@@ -137,7 +140,9 @@ exports.createTracker = async (req, res) => {
       reminderTime,
     } = req.body;
 
-    if (!name || !name.trim()) {
+    const trackerName = (name || title || '').trim();
+
+    if (!trackerName) {
       return res.status(400).json({
         success: false,
         message: 'Please provide a tracker name.',
@@ -150,9 +155,11 @@ exports.createTracker = async (req, res) => {
 
     const tracker = await TrackerModel.create({
       userId: req.user._id,
-      name: name.trim(),
+      name: trackerName,
+      title: trackerName,
       description: (description || '').trim(),
       category: category || 'Personal Growth',
+      status: 'active',
       startDate: now,
       startDateStr,
       targetDays: targetDays ? parseInt(targetDays, 10) : null,
@@ -161,9 +168,11 @@ exports.createTracker = async (req, res) => {
       reminderTime: reminderTime || '20:00',
     });
 
+    const trackerObj = tracker.toObject ? tracker.toObject() : { ...tracker };
+
     res.status(201).json({
       success: true,
-      data: tracker,
+      data: trackerObj,
       message: 'Tracker created successfully. Start capturing your daily proof!',
     });
   } catch (err) {
@@ -215,9 +224,11 @@ exports.updateTracker = async (req, res) => {
       new: true,
     });
 
+    const updatedObj = updated.toObject ? updated.toObject() : { ...updated };
+
     res.status(200).json({
       success: true,
-      data: updated,
+      data: updatedObj,
       message: 'Tracker updated successfully.',
     });
   } catch (err) {
@@ -253,9 +264,11 @@ exports.updateTrackerStatus = async (req, res) => {
       { new: true }
     );
 
+    const updatedObj = updated.toObject ? updated.toObject() : { ...updated };
+
     res.status(200).json({
       success: true,
-      data: updated,
+      data: updatedObj,
       message: `Tracker status updated to ${status}.`,
     });
   } catch (err) {

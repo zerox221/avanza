@@ -21,13 +21,16 @@ exports.getDashboardOverview = async (req, res) => {
     const todayStr = getDateStringInTimezone(new Date(), userTimezone);
 
     // 1. Fetch user's trackers
-    const allTrackers = await TrackerModel.find({ userId });
+    const rawTrackers = await TrackerModel.find({ userId });
+    const allTrackers = rawTrackers.map((t) => (t.toObject ? t.toObject() : { ...t }));
+
     const activeTrackers = allTrackers.filter((t) => t.status === 'active');
     const pausedTrackers = allTrackers.filter((t) => t.status === 'paused');
     const archivedTrackers = allTrackers.filter((t) => t.status === 'archived');
 
     // 2. Fetch all user's photos
-    const allPhotos = await PhotoModel.find({ userId });
+    const rawPhotos = await PhotoModel.find({ userId });
+    const allPhotos = rawPhotos.map((p) => (p.toObject ? p.toObject() : { ...p }));
     const totalPhotos = allPhotos.length;
 
     // 3. Today's capture breakdown
@@ -87,7 +90,6 @@ exports.getDashboardOverview = async (req, res) => {
     });
 
     // 6. Milestone achievements evaluation
-    const uniqueCaptureDates = new Set(allPhotos.map((p) => p.captureDateStr));
     const milestones = [
       {
         id: 'first_proof',
@@ -181,7 +183,6 @@ exports.getAnalytics = async (req, res) => {
   try {
     const userId = req.user._id;
     const userTimezone = req.user.timezone || 'UTC';
-    const todayStr = getDateStringInTimezone(new Date(), userTimezone);
 
     const trackers = await TrackerModel.find({ userId });
     const photos = await PhotoModel.find({ userId });

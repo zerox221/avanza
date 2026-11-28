@@ -24,6 +24,7 @@ export const CreateTrackerModal: React.FC<CreateTrackerModalProps> = ({
   const [targetDays, setTargetDays] = useState<string>('30');
   const [coverColor, setCoverColor] = useState<string>('#2547E8');
   const [reminderTime, setReminderTime] = useState<string>('20:00');
+  const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
@@ -53,6 +54,7 @@ export const CreateTrackerModal: React.FC<CreateTrackerModalProps> = ({
     e.preventDefault();
     if (!name.trim()) return;
 
+    setError(null);
     setIsSubmitting(true);
     try {
       await api.createTracker({
@@ -69,7 +71,7 @@ export const CreateTrackerModal: React.FC<CreateTrackerModalProps> = ({
       onTrackerCreated();
       onClose();
     } catch (err: any) {
-      alert(err.message || 'Failed to create tracker.');
+      setError(err.message || 'Failed to create tracker.');
     } finally {
       setIsSubmitting(false);
     }
@@ -104,6 +106,12 @@ export const CreateTrackerModal: React.FC<CreateTrackerModalProps> = ({
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-5 flex flex-col gap-4">
+          {error && (
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300">
+              {error}
+            </div>
+          )}
+
           {/* Tracker Name */}
           <div>
             <label className="text-[11px] font-semibold text-[#8E99A8] uppercase tracking-wider block mb-1">

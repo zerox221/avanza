@@ -12,7 +12,11 @@ const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '30d';
 
 // Helper to sign JWT and set HTTP-only cookie
 function sendTokenResponse(user, statusCode, res) {
-  const token = jwt.sign({ id: user._id }, JWT_SECRET, {
+  const userObj = user.toObject ? user.toObject() : { ...user };
+  delete userObj.password;
+  const userId = userObj._id || user._id;
+
+  const token = jwt.sign({ id: userId }, JWT_SECRET, {
     expiresIn: JWT_EXPIRES_IN,
   });
 
@@ -23,15 +27,13 @@ function sendTokenResponse(user, statusCode, res) {
     sameSite: 'lax',
   };
 
-  const { password, ...safeUser } = user;
-
   res
     .status(statusCode)
     .cookie('token', token, cookieOptions)
     .json({
       success: true,
       token,
-      user: safeUser,
+      user: userObj,
     });
 }
 
@@ -149,10 +151,12 @@ exports.getMe = async (req, res) => {
       });
     }
 
-    const { password, ...safeUser } = user;
+    const userObj = user.toObject ? user.toObject() : { ...user };
+    delete userObj.password;
+
     res.status(200).json({
       success: true,
-      user: safeUser,
+      user: userObj,
     });
   } catch (err) {
     res.status(500).json({
@@ -181,10 +185,12 @@ exports.updateProfile = async (req, res) => {
       new: true,
     });
 
-    const { password, ...safeUser } = updatedUser;
+    const userObj = updatedUser.toObject ? updatedUser.toObject() : { ...updatedUser };
+    delete userObj.password;
+
     res.status(200).json({
       success: true,
-      user: safeUser,
+      user: userObj,
       message: 'Profile updated successfully.',
     });
   } catch (err) {
@@ -207,7 +213,6 @@ exports.forgotPassword = async (req, res) => {
 
     const user = await UserModel.findOne({ email: email.toLowerCase().trim() });
     if (!user) {
-      // Return 200 for security so email enumeration is mitigated
       return res.status(200).json({
         success: true,
         message: 'If an account with that email exists, reset instructions have been generated.',
@@ -225,7 +230,6 @@ exports.forgotPassword = async (req, res) => {
     res.status(200).json({
       success: true,
       message: 'Reset instructions have been generated.',
-      // For developer testing / local simulation:
       resetToken,
     });
   } catch (err) {

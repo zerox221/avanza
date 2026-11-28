@@ -3,9 +3,10 @@
   "version": "1.0.0",
   "description": "Avanza - One Day. One Photo. Visible Proof of Progress. Complete Visual Progress Tracking SaaS.",
   "scripts": {
-    "start": "node backend/src/server.js",
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
+    "start": "node backend/src/server.js",
     "build:frontend": "npm --prefix frontend run build",
     "build": "npm --prefix frontend run build"
   },
@@ -19,5 +20,8 @@
     "monthly-heatmap"
   ],
   "author": "Avanza Team",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "concurrently": "^10.0.7"
+  }
 }

@@ -37,11 +37,13 @@ router.route('/:id/photos').get(getTrackerPhotos).post(capturePhoto);
 
 router.get('/:id/today-status', getTodayStatus);
 
-// Monthly Photo Heatmap
+// Monthly Photo Heatmap (supports both /:id/heatmap and /:id/photos/heatmap)
 router.get('/:id/photos/heatmap', getMonthlyHeatmap);
+router.get('/:id/heatmap', getMonthlyHeatmap);
 
-// Before-and-After Comparison
+// Before-and-After Comparison (supports both /:id/comparison and /:id/photos/comparison)
 router.get('/:id/photos/comparison', getComparison);
+router.get('/:id/comparison', getComparison);
 
 // Update Photo Note
 router.put('/:id/photos/:photoId/note', updatePhotoNote);

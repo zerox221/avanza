@@ -26,7 +26,7 @@ export const RegisterPage: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      await register(name, email, password, timezone);
+      await register(name.trim(), email.trim(), password, timezone);
       navigate('/dashboard');
     } catch (err: any) {
       setError(err.message || 'Registration failed');

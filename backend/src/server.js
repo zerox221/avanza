@@ -6,6 +6,7 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
 const cookieParser = require('cookie-parser');
 const morgan = require('morgan');
 require('dotenv').config();
@@ -17,29 +18,19 @@ const trackerRoutes = require('./routes/trackerRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5050;
 
 // Connect to Database and seed initial demo data
 connectDB().then(() => {
   seedInitialData();
 });
 
-// CORS configuration for local development & production
-const allowedOrigins = [
-  'http://localhost:5173',
-  'http://127.0.0.1:5173',
-  'http://localhost:3000',
-  'http://localhost:5000',
-];
-
+// Robust CORS configuration supporting both localhost, 127.0.0.1, and custom domains with credentials
 app.use(
   cors({
     origin: function (origin, callback) {
-      // Allow requests with no origin (like mobile apps or curl)
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(null, true); // Allow all in local dev
+      // In development & local network, reflect origin for credentials support
+      callback(null, origin || true);
     },
     credentials: true,
   })
@@ -71,8 +62,26 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/trackers', trackerRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/analytics', dashboardRoutes);
 
-// 404 Handler
+// Serve compiled frontend files if available (MERN production mode)
+const frontendDistPath = path.join(__dirname, '../../frontend/dist');
+if (fs.existsSync(frontendDistPath)) {
+  app.use(express.static(frontendDistPath));
+
+  // SPA fallback for React Router navigation
+  app.use((req, res, next) => {
+    if (req.method === 'GET' && !req.originalUrl.startsWith('/api') && !req.originalUrl.startsWith('/uploads')) {
+      const indexFile = path.join(frontendDistPath, 'index.html');
+      if (fs.existsSync(indexFile)) {
+        return res.sendFile(indexFile);
+      }
+    }
+    next();
+  });
+}
+
+// 404 Handler for unmatched API routes
 app.use((req, res, next) => {
   res.status(404).json({
     success: false,
@@ -92,7 +101,7 @@ app.use((err, req, res, next) => {
 });
 
 // Start Server
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Avanza Server running on http://localhost:${PORT}`);
   console.log(`📸 Daily Photo Uploads directory: ${path.join(__dirname, '../uploads/photos')}`);
 });
