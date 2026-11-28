@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <defs>
+    <linearGradient id="avanza-blue-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2547E8" />
+      <stop offset="100%" stop-color="#5F31C4" />
+    </linearGradient>
+    <linearGradient id="avanza-lime-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C6F04A" />
+      <stop offset="100%" stop-color="#A4DB2B" />
+    </linearGradient>
+  </defs>
+  <!-- Rounded Base Frame -->
+  <rect x="2" y="2" width="44" height="44" rx="12" fill="#16181D" stroke="#2547E8" stroke-width="1.5" stroke-opacity="0.4" />
+  
+  <!-- Outer Aperture Ring / Journey Arc -->
+  <circle cx="24" cy="24" r="16" stroke="#2547E8" stroke-width="2.5" stroke-dasharray="80 20" stroke-linecap="round" />
+  
+  <!-- Stylized Geometric "A" Progress Shutter -->
+  <path d="M24 11L14 31H19L21.5 26H26.5L29 31H34L24 11Z" fill="url(#avanza-blue-grad)" />
+  <polygon points="24,17.5 22.2,22 25.8,22" fill="#101114" />
+  
+  <!-- Camera Shutter Focal Dot / Daily Proof Beacon (Acid Lime) -->
+  <circle cx="24" cy="24" r="3" fill="url(#avanza-lime-grad)" />
+</svg>

@@ -1,0 +1,136 @@
+/**
+ * Avanza Progress Platform - Tracker Model
+ * Represents a user's dedicated visual tracking journey.
+ */
+
+const mongoose = require('mongoose');
+const { isUsingEmbedded } = require('../config/db');
+const { embeddedCollections } = require('../config/embeddedStore');
+
+const trackerSchema = new mongoose.Schema(
+  {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
+    name: {
+      type: String,
+      required: [true, 'Please provide a tracker name'],
+      trim: true,
+      maxlength: [80, 'Tracker name cannot exceed 80 characters'],
+    },
+    description: {
+      type: String,
+      default: '',
+      maxlength: [300, 'Description cannot exceed 300 characters'],
+    },
+    category: {
+      type: String,
+      required: true,
+      enum: [
+        'Fitness & Body',
+        'Skin & Hair',
+        'Plant & Botany',
+        'Learning Skills',
+        'Reading',
+        'Creative & Art',
+        'Running & Athletics',
+        'Personal Growth',
+        'Custom',
+      ],
+      default: 'Personal Growth',
+    },
+    status: {
+      type: String,
+      enum: ['active', 'paused', 'archived'],
+      default: 'active',
+      index: true,
+    },
+    startDate: {
+      type: Date,
+      default: Date.now,
+    },
+    startDateStr: {
+      type: String, // 'YYYY-MM-DD'
+      required: true,
+    },
+    targetDays: {
+      type: Number,
+      default: null, // null = open-ended / ongoing
+    },
+    coverIcon: {
+      type: String,
+      default: 'Camera',
+    },
+    coverColor: {
+      type: String,
+      default: '#2547E8', // Electric Blue default
+    },
+    reminderTime: {
+      type: String,
+      default: '20:00',
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+trackerSchema.index({ userId: 1, status: 1 });
+
+const MongooseTracker = mongoose.models.Tracker || mongoose.model('Tracker', trackerSchema);
+
+const TrackerModel = {
+  async find(query = {}) {
+    if (isUsingEmbedded()) {
+      return await embeddedCollections.trackers.find(query);
+    }
+    return await MongooseTracker.find(query).sort({ createdAt: -1 }).exec();
+  },
+
+  async findOne(query = {}) {
+    if (isUsingEmbedded()) {
+      return await embeddedCollections.trackers.findOne(query);
+    }
+    return await MongooseTracker.findOne(query).exec();
+  },
+
+  async findById(id) {
+    if (isUsingEmbedded()) {
+      return await embeddedCollections.trackers.findById(id);
+    }
+    return await MongooseTracker.findById(id).exec();
+  },
+
+  async create(data) {
+    if (isUsingEmbedded()) {
+      return await embeddedCollections.trackers.create(data);
+    }
+    return await MongooseTracker.create(data);
+  },
+
+  async findByIdAndUpdate(id, update, options = { new: true }) {
+    if (isUsingEmbedded()) {
+      return await embeddedCollections.trackers.findByIdAndUpdate(id, update, options);
+    }
+    return await MongooseTracker.findByIdAndUpdate(id, update, options).exec();
+  },
+
+  async findByIdAndDelete(id) {
+    if (isUsingEmbedded()) {
+      return await embeddedCollections.trackers.findByIdAndDelete(id);
+    }
+    return await MongooseTracker.findByIdAndDelete(id).exec();
+  },
+
+  async countDocuments(query = {}) {
+    if (isUsingEmbedded()) {
+      return await embeddedCollections.trackers.countDocuments(query);
+    }
+    return await MongooseTracker.countDocuments(query).exec();
+  },
+};
+
+module.exports = TrackerModel;

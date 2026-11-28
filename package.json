@@ -1,0 +1,23 @@
+{
+  "name": "avanza-visual-progress-tracker",
+  "version": "1.0.0",
+  "description": "Avanza - One Day. One Photo. Visible Proof of Progress. Complete Visual Progress Tracking SaaS.",
+  "scripts": {
+    "start": "node backend/src/server.js",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:frontend": "npm --prefix frontend run build",
+    "build": "npm --prefix frontend run build"
+  },
+  "keywords": [
+    "progress-tracker",
+    "visual-habit",
+    "proofly",
+    "avanza",
+    "mern",
+    "camera-capture",
+    "monthly-heatmap"
+  ],
+  "author": "Avanza Team",
+  "license": "MIT"
+}

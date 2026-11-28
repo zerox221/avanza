@@ -1,0 +1,15 @@
+/**
+ * Avanza Progress Platform - Dashboard & Analytics Routes
+ */
+
+const express = require('express');
+const router = express.Router();
+const { getDashboardOverview, getAnalytics } = require('../controllers/dashboardController');
+const { protect } = require('../middleware/auth');
+
+router.use(protect);
+
+router.get('/', getDashboardOverview);
+router.get('/analytics', getAnalytics);
+
+module.exports = router;
