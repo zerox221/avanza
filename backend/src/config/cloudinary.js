@@ -72,6 +72,23 @@ async function uploadToCloudinary(base64Data, publicId) {
     formattedData = `data:image/png;base64,${formattedData}`;
   }
 
+  // If an upload preset is configured, use unsigned_upload directly to bypass any API Key permission restrictions
+  if (process.env.CLOUDINARY_UPLOAD_PRESET) {
+    try {
+      const unsignedRes = await cloudinary.uploader.unsigned_upload(
+        formattedData,
+        process.env.CLOUDINARY_UPLOAD_PRESET,
+        {
+          cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+          folder: 'avanza_photos',
+        }
+      );
+      return unsignedRes;
+    } catch (presetErr) {
+      console.warn('⚠️ Preset upload warning, attempting signed upload fallback:', presetErr.message);
+    }
+  }
+
   const uploadOptions = {
     folder: 'avanza_photos',
     public_id: publicId,
@@ -83,13 +100,8 @@ async function uploadToCloudinary(base64Data, publicId) {
     ],
   };
 
-  // Support upload preset if defined in environment
-  if (process.env.CLOUDINARY_UPLOAD_PRESET) {
-    uploadOptions.upload_preset = process.env.CLOUDINARY_UPLOAD_PRESET;
-  }
-
   return new Promise((resolve, reject) => {
-    cloudinary.uploader.upload(formattedData, uploadOptions, (error, result) => {
+    cloudinary.uploader.upload(formattedData, uploadOptions, async (error, result) => {
       if (error) {
         console.error('❌ Cloudinary Upload API Error:', {
           message: error.message,
