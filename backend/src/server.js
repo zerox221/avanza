@@ -63,6 +63,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/trackers', trackerRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/analytics', dashboardRoutes);
+app.use('/api/activity', dashboardRoutes);
 
 // Serve compiled frontend files if available (MERN production mode)
 const frontendDistPath = path.join(__dirname, '../../frontend/dist');

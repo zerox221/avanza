@@ -230,3 +230,72 @@ exports.getAnalytics = async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to load analytics.' });
   }
 };
+
+// @desc    Get chronological photo activity journal with search and filters
+// @route   GET /api/activity
+// @access  Private
+exports.getActivityFeed = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const { search, trackerId, range } = req.query;
+
+    const rawTrackers = await TrackerModel.find({ userId });
+    const trackers = rawTrackers.map((t) => (t.toObject ? t.toObject() : { ...t }));
+    const trackerMap = new Map(trackers.map((t) => [t._id.toString(), t]));
+
+    const rawPhotos = await PhotoModel.find({ userId });
+    let photos = rawPhotos.map((p) => (p.toObject ? p.toObject() : { ...p }));
+
+    // Enrich with tracker details
+    photos = photos.map((p) => {
+      const tracker = trackerMap.get(p.trackerId?.toString());
+      return {
+        ...p,
+        trackerName: tracker ? (tracker.name || tracker.title) : 'Untracked Journey',
+        trackerCategory: tracker?.category || 'Personal Growth',
+        trackerColor: tracker?.coverColor || '#2547E8',
+      };
+    });
+
+    // Filter by tracker
+    if (trackerId && trackerId !== 'all') {
+      photos = photos.filter((p) => p.trackerId?.toString() === trackerId);
+    }
+
+    // Filter by range (today, 7days, all)
+    const userTimezone = req.user.timezone || 'UTC';
+    const todayStr = getDateStringInTimezone(new Date(), userTimezone);
+
+    if (range === 'today') {
+      photos = photos.filter((p) => p.captureDateStr === todayStr);
+    } else if (range === '7days') {
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+      const sevenDaysAgoStr = getDateStringInTimezone(sevenDaysAgo, userTimezone);
+      photos = photos.filter((p) => p.captureDateStr >= sevenDaysAgoStr);
+    }
+
+    // Filter by search query (note or tracker name)
+    if (search && search.trim()) {
+      const q = search.trim().toLowerCase();
+      photos = photos.filter(
+        (p) =>
+          (p.note && p.note.toLowerCase().includes(q)) ||
+          (p.trackerName && p.trackerName.toLowerCase().includes(q))
+      );
+    }
+
+    // Sort descending by date & time
+    photos.sort((a, b) => new Date(b.captureTimestamp || b.createdAt) - new Date(a.captureTimestamp || a.createdAt));
+
+    res.status(200).json({
+      success: true,
+      count: photos.length,
+      data: photos,
+      trackers: trackers.map((t) => ({ _id: t._id, name: t.name || t.title, category: t.category })),
+    });
+  } catch (err) {
+    console.error('Error in getActivityFeed:', err);
+    res.status(500).json({ success: false, message: 'Failed to retrieve activity feed.' });
+  }
+};

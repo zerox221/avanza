@@ -127,6 +127,9 @@ exports.capturePhoto = async (req, res) => {
         trackerId,
         userId,
         imageUrl,
+        source: req.body.source === 'gallery' ? 'gallery' : 'camera',
+        capturedAt: req.body.capturedAt ? new Date(req.body.capturedAt) : serverTimestamp,
+        uploadedAt: serverTimestamp,
         captureTimestamp: serverTimestamp,
         captureDateStr,
         captureTimeStr,
@@ -413,6 +416,42 @@ exports.getTodayStatus = async (req, res) => {
         : 'Eligible for today’s capture',
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: 'Failed to check today status.' });
+    res.status(500).json({ success: false, message: 'Failed to retrieve today status.' });
+  }
+};
+
+// @desc    Delete a photo entry
+// @route   DELETE /api/trackers/:id/photos/:photoId
+// @access  Private
+exports.deletePhoto = async (req, res) => {
+  try {
+    const { id: trackerId, photoId } = req.params;
+    const photo = await PhotoModel.findById(photoId);
+
+    if (!photo) {
+      return res.status(404).json({ success: false, message: 'Photo not found.' });
+    }
+
+    if (photo.userId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: 'Unauthorized.' });
+    }
+
+    // Delete disk file if exists
+    if (photo.imageUrl && photo.imageUrl.startsWith('/uploads/photos/')) {
+      const diskPath = path.join(UPLOADS_DIR, path.basename(photo.imageUrl));
+      if (fs.existsSync(diskPath)) {
+        try { fs.unlinkSync(diskPath); } catch (e) {}
+      }
+    }
+
+    await PhotoModel.findByIdAndDelete(photoId);
+
+    res.status(200).json({
+      success: true,
+      message: 'Photo entry deleted successfully.',
+    });
+  } catch (err) {
+    console.error('Error deleting photo:', err);
+    res.status(500).json({ success: false, message: 'Failed to delete photo entry.' });
   }
 };

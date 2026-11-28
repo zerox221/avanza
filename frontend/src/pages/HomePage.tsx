@@ -1,232 +1,317 @@
-/**
- * Avanza Visual Progress Tracking SaaS - Landing & Onboarding Page
- */
-
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+import { api, getImageUrl } from '../services/api';
+import { Tracker, DashboardOverview } from '../types';
+import { AvanzaBrand } from '../components/common/AvanzaBrand';
+import { IllustratedPlaceholder } from '../components/common/IllustratedPlaceholder';
+import { NotificationSheet } from '../components/layout/NotificationSheet';
 import {
-  Camera,
-  Calendar,
-  Flame,
-  Sparkles,
+  Sun,
+  Moon,
+  Bell,
+  Plus,
   ArrowRight,
-  ShieldCheck,
+  Camera,
   CheckCircle2,
-  Share2,
-  TrendingUp,
+  Sparkles,
 } from 'lucide-react';
 
 export const HomePage: React.FC = () => {
-  const { user, loginDemo } = useAuth();
+  const { user } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
-  const handleDemo = async () => {
-    await loginDemo();
-    navigate('/dashboard');
+  const [dashboard, setDashboard] = useState<DashboardOverview | null>(null);
+  const [trackers, setTrackers] = useState<Tracker[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        setLoading(true);
+        const [dashRes, trackerRes] = await Promise.all([
+          api.getDashboard().catch(() => null),
+          api.getTrackers().catch(() => null),
+        ]);
+
+        if (dashRes?.success) setDashboard(dashRes.data);
+        if (trackerRes?.success) setTrackers(trackerRes.data);
+      } catch (err) {
+        console.error('Failed to load home data:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
+
+  // Time-aware greeting
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 18) return 'Good afternoon';
+    return 'Good evening';
   };
 
-  return (
-    <div className="min-h-screen bg-[#101114] text-[#EEF0F2] flex flex-col">
-      {/* Top Header */}
-      <header className="border-b border-[#23262D] px-6 py-4 flex items-center justify-between max-w-7xl mx-auto w-full">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#16181D] border border-[#2547E8]/40 p-1 flex items-center justify-center">
-            <img src="/avanza-logo.svg" alt="Avanza" className="w-full h-full object-contain" />
-          </div>
-          <span className="font-heading font-extrabold text-2xl tracking-tight text-white flex items-center gap-2">
-            AVANZA
-            <span className="w-2 h-2 rounded-full bg-[#C6F04A] animate-pulse"></span>
-          </span>
-        </div>
+  const activeTrackers = trackers.filter((t) => t.status === 'active');
+  const allDoneToday = activeTrackers.length > 0 && activeTrackers.every((t) => t.todayCaptured);
 
-        <div className="flex items-center gap-3">
-          {user ? (
-            <Link
-              to="/dashboard"
-              className="bg-[#2547E8] hover:bg-[#1f3bc9] text-white px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-md shadow-[#2547E8]/20"
-            >
-              Go to Dashboard
-            </Link>
-          ) : (
-            <>
-              <button
-                onClick={handleDemo}
-                className="hidden sm:inline-block bg-[#16181D] hover:bg-[#1D2027] border border-[#23262D] text-[#EEF0F2] px-4 py-2 rounded-xl text-xs font-semibold transition-colors"
-              >
-                Instant Demo
-              </button>
-              <Link
-                to="/login"
-                className="text-xs font-medium text-[#8E99A8] hover:text-[#EEF0F2] px-3 py-2 transition-colors"
-              >
-                Log In
-              </Link>
-              <Link
-                to="/register"
-                className="bg-[#2547E8] hover:bg-[#1f3bc9] text-white px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-md shadow-[#2547E8]/20"
-              >
-                Get Started
-              </Link>
-            </>
-          )}
+  const bestStreak = dashboard?.streaks?.longestStreak || (trackers.length > 0 ? Math.max(...trackers.map(t => t.currentStreak || 0), 0) : 0);
+  const totalPhotos = dashboard?.counts?.totalPhotos ?? 0;
+  const activeCount = activeTrackers.length;
+
+  return (
+    <div className="app-container flex flex-col pb-[110px] min-h-screen">
+      {/* Top Bar */}
+      <header className="px-5 pt-4 pb-3 flex items-center justify-between sticky top-0 z-30 bg-[var(--bg)]/90 backdrop-blur-md">
+        <AvanzaBrand size="md" showSymbol={true} />
+
+        <div className="flex items-center gap-2">
+          {/* Dark / Light Mode Toggle */}
+          <button
+            onClick={toggleTheme}
+            aria-label="Toggle theme"
+            className="w-10 h-10 rounded-full bg-[var(--chip)] flex items-center justify-center text-[var(--tx)] hover:bg-[var(--bd)] transition-colors"
+          >
+            {theme === 'dark' ? <Sun size={19} className="text-[#C6F04A]" /> : <Moon size={19} className="text-[#2547E8]" />}
+          </button>
+
+          {/* Notification Bell */}
+          <button
+            onClick={() => setIsNotificationOpen(true)}
+            aria-label="Notifications"
+            className="w-10 h-10 rounded-full bg-[var(--chip)] flex items-center justify-center text-[var(--tx)] hover:bg-[var(--bd)] transition-colors relative"
+          >
+            <Bell size={19} />
+            <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#C6F04A] ring-2 ring-[var(--bg)]"></span>
+          </button>
+
+          {/* Profile Avatar */}
+          <Link
+            to="/profile"
+            aria-label="My Profile"
+            className="w-10 h-10 rounded-full bg-[var(--tint)] border border-[var(--bd)] flex items-center justify-center text-[var(--pt)] font-bold text-sm hover:scale-105 transition-transform"
+          >
+            {user?.name ? user.name.charAt(0).toUpperCase() : 'A'}
+          </Link>
         </div>
       </header>
 
-      {/* Hero Section */}
-      <main className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 py-12 sm:py-20 flex flex-col items-center text-center">
-        {/* Core Philosophy Badge */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#16181D] border border-[#23262D] mb-6 shadow-sm">
-          <ShieldCheck className="w-4 h-4 text-[#C6F04A]" />
-          <span className="text-xs font-mono font-medium text-[#EEF0F2]">
-            One Day. One Photo. Visible Proof of Progress.
+      {/* Main Content Area */}
+      <main className="px-5 flex flex-col gap-8 pt-2">
+        {/* Greeting & Headline */}
+        <div className="flex flex-col gap-1">
+          <span className="text-sm font-medium text-[var(--tx2)]">
+            {getGreeting()}, {user?.name?.split(' ')[0] || 'Friend'}
           </span>
+          <h1 className="font-sora font-bold text-[32px] leading-[1.1] text-[var(--tx)] tracking-[-0.03em] max-w-[340px]">
+            Your progress,
+            <br />
+            beautifully
+            <br />
+            documented.
+          </h1>
         </div>
 
-        {/* Main Headline */}
-        <h1 className="font-heading font-extrabold text-4xl sm:text-6xl lg:text-7xl tracking-tight max-w-4xl leading-[1.1] mb-6">
-          Visual Evidence of Your{' '}
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#2547E8] via-[#5F31C4] to-[#C6F04A]">
-            Transformation
-          </span>
-        </h1>
+        {/* Bento Stats Grid */}
+        <section aria-label="Key Statistics">
+          <div className="grid grid-cols-2 gap-3">
+            {/* Left Tile (spans 2 rows): Electric Background */}
+            <div className="row-span-2 rounded-[24px] bg-[#2547E8] text-white p-5 flex flex-col justify-between shadow-lg shadow-[#2547E8]/20 min-h-[170px]">
+              <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-white/80">
+                BEST STREAK
+              </span>
+              <div className="flex flex-col my-auto">
+                <span className="font-sora font-bold text-[72px] leading-[0.95] tracking-tight">
+                  {bestStreak}
+                </span>
+                <span className="text-xs text-white/90 font-medium mt-1">
+                  days in a row
+                </span>
+              </div>
+            </div>
 
-        <p className="text-sm sm:text-lg text-[#8E99A8] max-w-2xl mb-10 leading-relaxed">
-          Traditional habit trackers rely on checkboxes. Avanza requires honest, undeniable visual proof.
-          Capture one live photo each day, watch your calendar turn blue, and generate shareable proof cards.
-        </p>
+            {/* Right Top Tile: Acid Lime */}
+            <div className="rounded-[24px] bg-[#C6F04A] text-[#101114] p-4 flex flex-col justify-between min-h-[82px] shadow-sm">
+              <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#101114]/75">
+                PHOTOS
+              </span>
+              <span className="font-sora font-bold text-[36px] leading-none tracking-tight">
+                {totalPhotos}
+              </span>
+            </div>
 
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row items-center gap-4 mb-16 w-full sm:w-auto">
-          <Link
-            to="/register"
-            className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#2547E8] hover:bg-[#1f3bc9] text-white px-8 py-3.5 rounded-xl text-sm font-bold tracking-wide shadow-lg shadow-[#2547E8]/25 transition-all active:scale-95"
-          >
-            <span>Start Your Tracking Journey</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+            {/* Right Bottom Tile: Neutral Card */}
+            <div className="rounded-[24px] bg-[var(--card)] border border-[var(--bd)] text-[var(--tx)] p-4 flex flex-col justify-between min-h-[82px] shadow-sm">
+              <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
+                ACTIVE
+              </span>
+              <span className="font-sora font-bold text-[36px] leading-none tracking-tight">
+                {activeCount}
+              </span>
+            </div>
+          </div>
+        </section>
 
-          <button
-            onClick={handleDemo}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#16181D] hover:bg-[#1D2027] border border-[#23262D] text-[#EEF0F2] px-6 py-3.5 rounded-xl text-sm font-semibold transition-colors"
-          >
-            <Sparkles className="w-4 h-4 text-[#C6F04A]" />
-            <span>Try Instant Demo Account</span>
-          </button>
-        </div>
-
-        {/* Onboarding Flow: 4 Key Pillars */}
-        <div className="w-full pt-12 border-t border-[#23262D]">
-          <div className="text-center mb-10">
-            <h2 className="font-heading font-bold text-2xl text-[#EEF0F2] mb-2">
-              How Avanza Works
-            </h2>
-            <p className="text-xs text-[#8E99A8]">
-              A disciplined, visual framework for long-term consistency
-            </p>
+        {/* Today Section */}
+        <section className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between">
+            <h2 className="font-sora font-bold text-xl text-[var(--tx)]">Today</h2>
+            <span className="text-xs font-medium text-[var(--tx2)]">
+              {activeTrackers.length === 0
+                ? 'Create a tracker to begin'
+                : allDoneToday
+                ? 'All done for today ✨'
+                : 'Make today count'}
+            </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-left">
-            {[
-              {
-                step: '01',
-                title: 'Create Your Tracker',
-                desc: 'Dedicate a journey to fitness, skincare, amla hair growth, plant care, reading, or creative art.',
-                icon: Calendar,
-                color: '#2547E8',
-              },
-              {
-                step: '02',
-                title: 'Capture One Live Photo',
-                desc: 'Use the in-app live camera. No gallery uploads. Server verifies exact time and assigns day number.',
-                icon: Camera,
-                color: '#C6F04A',
-              },
-              {
-                step: '03',
-                title: 'Watch Progress Grow',
-                desc: 'Watch your monthly heatmap fill with blue dates, track streaks, and compare before-and-after.',
-                icon: TrendingUp,
-                color: '#5F31C4',
-              },
-              {
-                step: '04',
-                title: 'Share Your Proof',
-                desc: 'Export beautifully formatted graphics for Instagram Stories, Posts, Square, and X in one tap.',
-                icon: Share2,
-                color: '#2547E8',
-              },
-            ].map((col) => {
-              const Icon = col.icon;
-              return (
-                <div
-                  key={col.step}
-                  className="bg-[#16181D] border border-[#23262D] rounded-2xl p-6 flex flex-col justify-between hover:border-[#2547E8]/40 transition-all group"
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <span className="font-mono text-xs font-bold text-[#55606D] group-hover:text-[#C6F04A] transition-colors">
-                        STEP {col.step}
+          {activeTrackers.length === 0 ? (
+            <div className="p-6 rounded-[20px] bg-[var(--card)] border border-[var(--bd)] text-center flex flex-col items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--chip)] flex items-center justify-center text-[var(--pr)]">
+                <Camera size={24} />
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="font-sora font-semibold text-base text-[var(--tx)]">
+                  No active trackers yet
+                </span>
+                <p className="text-xs text-[var(--tx2)] max-w-xs">
+                  Create your personal visual progress tracker and capture your first live proof today.
+                </p>
+              </div>
+              <Link
+                to="/create"
+                className="mt-1 px-5 h-11 rounded-xl bg-[var(--pr)] text-white text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-[var(--pr)]/20 hover:scale-[1.02] active:scale-95 transition-all"
+              >
+                <Plus size={16} /> Create Progress Tracker
+              </Link>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2.5">
+              {activeTrackers.map((tracker) => {
+                const isDone = tracker.todayCaptured;
+                const streak = tracker.currentStreak || 0;
+
+                return (
+                  <div
+                    key={tracker._id}
+                    className="p-3.5 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex items-center justify-between gap-3 shadow-sm hover:border-[var(--pr)]/50 transition-colors"
+                  >
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <span className="font-medium text-[15px] text-[var(--tx)] truncate">
+                        {tracker.name}
                       </span>
-                      <div
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-white"
-                        style={{ backgroundColor: `${col.color}20`, color: col.color }}
-                      >
-                        <Icon className="w-4 h-4" />
-                      </div>
+                      <span className="text-xs text-[var(--tx2)] flex items-center gap-1">
+                        {isDone ? (
+                          <>
+                            <CheckCircle2 size={13} className="text-[#C6F04A]" />
+                            <span className="text-[var(--tx)] font-medium">Done today</span> • {streak}-day streak
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-[var(--pr)] font-medium">Not yet</span> • {streak > 0 ? `${streak}-day streak` : 'Ready for Day 1'}
+                          </>
+                        )}
+                      </span>
                     </div>
-                    <h3 className="font-heading font-bold text-base text-[#EEF0F2] mb-2">
-                      {col.title}
-                    </h3>
-                    <p className="text-xs text-[#8E99A8] leading-relaxed">
-                      {col.desc}
-                    </p>
+
+                    {isDone ? (
+                      <Link
+                        to={`/tracker/${tracker._id}`}
+                        className="px-3.5 h-8 rounded-full border border-[var(--bd)] bg-[var(--chip)] text-xs font-medium text-[var(--tx)] hover:bg-[var(--bd)] transition-colors flex items-center gap-1 shrink-0"
+                      >
+                        View
+                      </Link>
+                    ) : (
+                      <Link
+                        to="/capture"
+                        state={{ trackerId: tracker._id }}
+                        className="px-4 h-8 rounded-full bg-[var(--pr)] text-white text-xs font-semibold flex items-center gap-1 shadow-sm shadow-[var(--pr)]/25 hover:scale-105 active:scale-95 transition-all shrink-0"
+                      >
+                        <Camera size={13} /> Capture
+                      </Link>
+                    )}
                   </div>
-                </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* My Progress Carousel */}
+        <section className="flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-sora font-bold text-xl text-[var(--tx)]">My Progress</h2>
+            <Link
+              to="/progress"
+              className="text-xs font-semibold text-[var(--pr)] hover:underline flex items-center gap-0.5"
+            >
+              See all <ArrowRight size={14} />
+            </Link>
+          </div>
+
+          <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-none snap-x snap-mandatory -mx-5 px-5">
+            {trackers.map((tracker, idx) => {
+              const photoUrl = tracker.latestPhoto ? getImageUrl(tracker.latestPhoto.imageUrl) : null;
+              const completedCount = tracker.totalPhotos || 0;
+
+              return (
+                <Link
+                  key={tracker._id}
+                  to={`/tracker/${tracker._id}`}
+                  className="w-[176px] h-[236px] rounded-[24px] relative overflow-hidden shrink-0 snap-start border border-[var(--bd)] shadow-md group transition-transform active:scale-95"
+                >
+                  {/* Photo or Landscape Placeholder */}
+                  {photoUrl ? (
+                    <img
+                      src={photoUrl}
+                      alt={tracker.name}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  ) : (
+                    <IllustratedPlaceholder paletteIndex={idx} className="w-full h-full object-cover" />
+                  )}
+
+                  {/* Days Completed Pill Top-Left */}
+                  <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] font-bold text-white font-mono">
+                    {completedCount} {completedCount === 1 ? 'day' : 'days'}
+                  </div>
+
+                  {/* Bottom Gradient Overlay */}
+                  <div className="absolute inset-x-0 bottom-0 pt-12 pb-3.5 px-3.5 bg-gradient-to-t from-black/90 via-black/50 to-transparent flex flex-col justify-end text-white">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#C6F04A]">
+                      {tracker.category}
+                    </span>
+                    <h3 className="font-sora font-bold text-[18px] leading-tight line-clamp-1 mt-0.5">
+                      {tracker.name}
+                    </h3>
+                    <span className="text-[11px] text-white/80 font-medium mt-1">
+                      {tracker.currentStreak ? `${tracker.currentStreak}-day streak` : 'Daily proof'}
+                    </span>
+                  </div>
+                </Link>
               );
             })}
-          </div>
-        </div>
 
-        {/* Live Camera Anti-Cheat Highlight */}
-        <div className="mt-16 w-full bg-[#16181D] border border-[#23262D] rounded-3xl p-8 text-left flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="max-w-xl">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[#C6F04A] bg-[#C6F04A]/10 px-2 py-0.5 rounded border border-[#C6F04A]/30 mb-2 inline-block">
-              STRICT ACCOUNTABILITY
-            </span>
-            <h3 className="font-heading font-bold text-xl sm:text-2xl text-[#EEF0F2] mb-2">
-              Why We Disallow Device Gallery Uploads
-            </h3>
-            <p className="text-xs text-[#8E99A8] leading-relaxed">
-              Anyone can cherry-pick an old photo from their camera roll. Avanza is built on the standard
-              of present-moment truth. Your photograph must be captured live, right now, locking in
-              a verified server timestamp.
-            </p>
+            {/* Dashed "+ New" Card at end of row */}
+            <Link
+              to="/create"
+              className="w-[176px] h-[236px] rounded-[24px] border-2 border-dashed border-[var(--bd)] hover:border-[var(--pr)] bg-[var(--chip)]/30 hover:bg-[var(--chip)]/60 transition-all shrink-0 snap-start flex flex-col items-center justify-center gap-2.5 text-[var(--tx2)] hover:text-[var(--tx)] p-4 group"
+            >
+              <div className="w-12 h-12 rounded-full bg-[var(--chip)] border border-[var(--bd)] flex items-center justify-center text-[var(--tx)] group-hover:bg-[var(--pr)] group-hover:text-white transition-colors">
+                <Plus size={22} />
+              </div>
+              <span className="font-sora font-semibold text-sm">New progress</span>
+            </Link>
           </div>
-
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-[#101114] border border-[#23262D] flex items-center justify-center text-[#C6F04A]">
-              <ShieldCheck className="w-7 h-7" />
-            </div>
-            <div>
-              <span className="text-xs font-bold text-[#EEF0F2] block">Verified Server Clock</span>
-              <span className="text-[11px] text-[#55606D]">No client tampering permitted</span>
-            </div>
-          </div>
-        </div>
+        </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-[#23262D] py-8 text-center text-xs text-[#55606D]">
-        <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <img src="/avanza-logo.svg" alt="Avanza" className="w-5 h-5 object-contain" />
-            <span className="font-heading font-bold text-sm text-[#8E99A8]">AVANZA</span>
-            <span>• One Day. One Photo. Visible Proof of Progress.</span>
-          </div>
-          <div>© {new Date().getFullYear()} Avanza Platform. All rights reserved.</div>
-        </div>
-      </footer>
+      {/* Notifications Bottom Sheet */}
+      <NotificationSheet isOpen={isNotificationOpen} onClose={() => setIsNotificationOpen(false)} />
     </div>
   );
 };

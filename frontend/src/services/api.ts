@@ -261,6 +261,33 @@ export const api = {
     return handleResponse<{ success: boolean; data: Photo; message: string }>(res);
   },
 
+  async deletePhoto(trackerId: string, photoId: string) {
+    const res = await safeFetch(`${API_BASE}/trackers/${trackerId}/photos/${photoId}`, {
+      method: 'DELETE',
+      headers: { ...getAuthHeader() },
+      credentials: 'include',
+    });
+    return handleResponse<{ success: boolean; message: string }>(res);
+  },
+
+  async getActivityFeed(params?: { search?: string; trackerId?: string; range?: string }) {
+    const q = new URLSearchParams();
+    if (params?.search) q.append('search', params.search);
+    if (params?.trackerId) q.append('trackerId', params.trackerId);
+    if (params?.range) q.append('range', params.range);
+
+    const res = await safeFetch(`${API_BASE}/activity?${q.toString()}`, {
+      headers: { ...getAuthHeader() },
+      credentials: 'include',
+    });
+    return handleResponse<{
+      success: boolean;
+      count: number;
+      data: (Photo & { trackerName: string; trackerCategory: string; trackerColor: string })[];
+      trackers: { _id: string; name: string; category: string }[];
+    }>(res);
+  },
+
   async getTodayStatus(trackerId: string) {
     const res = await safeFetch(`${API_BASE}/trackers/${trackerId}/today-status`, {
       headers: { ...getAuthHeader() },

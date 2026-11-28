@@ -18,6 +18,7 @@ const {
   getMonthlyHeatmap,
   getComparison,
   updatePhotoNote,
+  deletePhoto,
   getTodayStatus,
 } = require('../controllers/photoController');
 const { protect } = require('../middleware/auth');
@@ -45,7 +46,8 @@ router.get('/:id/heatmap', getMonthlyHeatmap);
 router.get('/:id/photos/comparison', getComparison);
 router.get('/:id/comparison', getComparison);
 
-// Update Photo Note
+// Update Photo Note & Delete Photo
 router.put('/:id/photos/:photoId/note', updatePhotoNote);
+router.delete('/:id/photos/:photoId', deletePhoto);
 
 module.exports = router;

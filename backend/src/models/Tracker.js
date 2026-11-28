@@ -28,24 +28,26 @@ const trackerSchema = new mongoose.Schema(
     category: {
       type: String,
       required: true,
-      enum: [
-        'Fitness & Body',
-        'Skin & Hair',
-        'Plant & Botany',
-        'Learning Skills',
-        'Reading',
-        'Creative & Art',
-        'Running & Athletics',
-        'Personal Growth',
-        'Custom',
-      ],
-      default: 'Personal Growth',
+      default: 'Personal growth',
+    },
+    frequency: {
+      type: String,
+      enum: ['daily', 'weekdays', 'custom'],
+      default: 'daily',
+    },
+    weekdays: {
+      type: [Number], // 0-6
+      default: [0, 1, 2, 3, 4, 5, 6],
     },
     status: {
       type: String,
       enum: ['active', 'paused', 'archived'],
       default: 'active',
       index: true,
+    },
+    paused: {
+      type: Boolean,
+      default: false,
     },
     startDate: {
       type: Date,

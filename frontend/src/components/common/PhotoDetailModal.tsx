@@ -11,20 +11,21 @@ import { api, getImageUrl } from '../../services/api';
 
 interface PhotoDetailModalProps {
   photo: Photo | null;
-  trackerId: string;
-  isOpen: boolean;
+  trackerId?: string;
+  isOpen?: boolean;
   onClose: () => void;
-  onNoteUpdated?: (photoId: string, newNote: string) => void;
+  onNoteUpdated?: (photoId?: string, newNote?: string) => void;
 }
 
 export const PhotoDetailModal: React.FC<PhotoDetailModalProps> = ({
   photo,
   trackerId,
-  isOpen,
+  isOpen = true,
   onClose,
   onNoteUpdated,
 }) => {
   if (!isOpen || !photo) return null;
+  const effectiveTrackerId = trackerId || photo.trackerId;
 
   const [isEditingNote, setIsEditingNote] = useState<boolean>(false);
   const [noteText, setNoteText] = useState<string>(photo.note || '');
@@ -33,7 +34,9 @@ export const PhotoDetailModal: React.FC<PhotoDetailModalProps> = ({
   const handleSaveNote = async () => {
     setIsSaving(true);
     try {
-      await api.updatePhotoNote(trackerId, photo._id, noteText);
+      if (effectiveTrackerId) {
+        await api.updatePhotoNote(effectiveTrackerId, photo._id, noteText);
+      }
       photo.note = noteText;
       if (onNoteUpdated) onNoteUpdated(photo._id, noteText);
       setIsEditingNote(false);

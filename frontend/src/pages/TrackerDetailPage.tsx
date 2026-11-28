@@ -1,31 +1,26 @@
-/**
- * Avanza Visual Progress Tracking SaaS - Tracker Detail Page
- * Features the today's capture hero banner, monthly photo heatmap,
- * photo timeline gallery, before-and-after split slider, and shareable progress cards.
- */
-
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { api, getImageUrl } from '../services/api';
 import { Tracker, Photo } from '../types';
-import { Navbar } from '../components/layout/Navbar';
 import { MonthlyHeatmap } from '../components/heatmap/MonthlyHeatmap';
-import { BeforeAfterSlider } from '../components/comparison/BeforeAfterSlider';
-import { ShareCardGenerator } from '../components/social/ShareCardGenerator';
-import { LiveCameraCaptureModal } from '../components/camera/LiveCameraCaptureModal';
-import { EditTrackerModal } from '../components/trackers/EditTrackerModal';
+import { IllustratedPlaceholder } from '../components/common/IllustratedPlaceholder';
 import { PhotoDetailModal } from '../components/common/PhotoDetailModal';
 import {
-  Camera,
-  Calendar,
-  CheckCircle2,
-  Columns,
-  Share2,
-  Clock,
   ArrowLeft,
-  Settings,
-  Lock,
-  Layers,
+  Share2,
+  MoreVertical,
+  Flame,
+  Camera,
+  Columns,
+  CheckCircle2,
+  Trash2,
+  Clock,
+  Sparkles,
+  Play,
+  Pause,
+  Edit2,
+  ShieldCheck,
+  UploadCloud,
 } from 'lucide-react';
 
 export const TrackerDetailPage: React.FC = () => {
@@ -34,32 +29,30 @@ export const TrackerDetailPage: React.FC = () => {
 
   const [tracker, setTracker] = useState<Tracker | null>(null);
   const [photos, setPhotos] = useState<Photo[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'heatmap' | 'timeline' | 'comparison'>('heatmap');
-
-  // Modals
-  const [isCameraOpen, setIsCameraOpen] = useState<boolean>(false);
-  const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
-  const [isShareOpen, setIsShareOpen] = useState<boolean>(false);
+  const [loading, setLoading] = useState(true);
+  const [journalView, setJournalView] = useState<'grid' | 'timeline'>('grid');
+  const [showStickyBar, setShowStickyBar] = useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
-  const [shareBeforePhoto, setShareBeforePhoto] = useState<Photo | null>(null);
-  const [shareAfterPhoto, setShareAfterPhoto] = useState<Photo | null>(null);
-  const [refreshKey, setRefreshKey] = useState<number>(0);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const fetchTrackerData = async () => {
     if (!id) return;
     try {
+      setLoading(true);
       const [trackerRes, photosRes] = await Promise.all([
         api.getTrackerById(id),
         api.getTrackerPhotos(id),
       ]);
-
-      if (trackerRes.success) setTracker(trackerRes.data);
-      if (photosRes.success) setPhotos(photosRes.data);
-    } catch (err: any) {
+      if (trackerRes.success && trackerRes.data) {
+        setTracker(trackerRes.data);
+      }
+      if (photosRes.success && photosRes.data) {
+        setPhotos(photosRes.data);
+      }
+    } catch (err) {
       console.error('Failed to load tracker details:', err);
-      setError(err.message || 'Could not load tracker.');
     } finally {
       setLoading(false);
     }
@@ -69,345 +62,544 @@ export const TrackerDetailPage: React.FC = () => {
     fetchTrackerData();
   }, [id, refreshKey]);
 
-  const handleCaptureSuccess = () => {
-    setRefreshKey((prev) => prev + 1);
+  // Sticky top bar trigger after ~250px scroll
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowStickyBar(window.scrollY > 240);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const handleToggleStatus = async () => {
+    if (!tracker) return;
+    const next = tracker.status === 'paused' ? 'active' : 'paused';
+    try {
+      await api.updateTrackerStatus(tracker._id, next);
+      setTracker({ ...tracker, status: next });
+      setIsMoreMenuOpen(false);
+    } catch (err) {
+      console.error('Failed to update status:', err);
+    }
   };
 
-  if (loading) {
+  const handleDeleteTracker = async () => {
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+    if (!tracker) return;
+    try {
+      await api.deleteTracker(tracker._id);
+      navigate('/progress');
+    } catch (err) {
+      console.error('Failed to delete tracker:', err);
+    }
+  };
+
+  const handleDeletePhoto = async (photoId: string) => {
+    if (!id) return;
+    try {
+      await api.deletePhoto(id, photoId);
+      setPhotos((prev) => prev.filter((p) => p._id !== photoId));
+      setRefreshKey((k) => k + 1);
+    } catch (err) {
+      console.error('Failed to delete photo:', err);
+    }
+  };
+
+  if (loading && !tracker) {
     return (
-      <div className="min-h-screen bg-[#101114] text-[#EEF0F2] flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-[#2547E8] border-t-transparent rounded-full animate-spin" />
+      <div className="app-container flex items-center justify-center min-h-screen">
+        <div className="text-sm font-mono text-[var(--tx2)] animate-pulse">Loading journey...</div>
       </div>
     );
   }
 
-  if (error || !tracker) {
+  if (!tracker) {
     return (
-      <div className="min-h-screen bg-[#101114] text-[#EEF0F2] flex flex-col items-center justify-center p-4">
-        <p className="text-sm text-red-400 mb-4">{error || 'Tracker not found'}</p>
-        <Link
-          to="/dashboard"
-          className="bg-[#16181D] border border-[#23262D] px-4 py-2 rounded-xl text-xs font-semibold"
-        >
-          Return to Dashboard
+      <div className="app-container p-6 text-center flex flex-col items-center justify-center min-h-screen gap-4">
+        <span className="text-base text-[var(--tx)] font-sora font-bold">Tracker not found</span>
+        <Link to="/progress" className="px-5 py-2.5 rounded-xl bg-[var(--pr)] text-white text-xs font-semibold">
+          Back to Progress
         </Link>
       </div>
     );
   }
 
-  const isTodayCaptured = tracker.todayCaptured;
+  // Badges logic (7, 14, 30, 60, 100 days)
+  const currentStreak = tracker.currentStreak || 0;
+  const longestStreak = tracker.longestStreak || currentStreak;
+  const badgeMilestones = [7, 14, 30, 60, 100];
+  const nextBadge = badgeMilestones.find((b) => b > currentStreak) || 200;
+  const prevBadge = [...badgeMilestones].reverse().find((b) => b <= currentStreak) || 0;
+  const streakProgress = Math.min(
+    100,
+    Math.round(((currentStreak - prevBadge) / (nextBadge - prevBadge)) * 100)
+  );
+
+  // 8-week bars logic: compute rolling 7-day counts for last 8 weeks
+  const eightWeekBars = Array.from({ length: 8 }).map((_, wIndex) => {
+    const endDaysAgo = (7 - wIndex) * 7;
+    const startDaysAgo = endDaysAgo + 7;
+    const nowTime = new Date().getTime();
+    const count = photos.filter((p) => {
+      const pTime = new Date(p.captureDateStr + 'T00:00:00').getTime();
+      const diffDays = Math.floor((nowTime - pTime) / (1000 * 60 * 60 * 24));
+      return diffDays >= endDaysAgo && diffDays < startDaysAgo;
+    }).length;
+
+    const labelDate = new Date();
+    labelDate.setDate(labelDate.getDate() - endDaysAgo);
+    const label = `${labelDate.getMonth() + 1}/${labelDate.getDate()}`;
+
+    return {
+      weekIndex: wIndex,
+      count: Math.min(7, count),
+      isCurrentWeek: wIndex === 7,
+      label,
+    };
+  });
+
+  const latestPhotoUrl = tracker.latestPhoto ? getImageUrl(tracker.latestPhoto.imageUrl) : null;
+  const isCapturedToday = tracker.todayCaptured;
 
   return (
-    <div className="min-h-screen bg-[#101114] text-[#EEF0F2] pb-24 md:pb-12">
-      <Navbar activeStreak={tracker.currentStreak || 0} />
+    <div className="app-container flex flex-col pb-[110px] min-h-screen">
+      {/* 2. Sticky Tracker Bar pinned to top on scroll */}
+      {showStickyBar && (
+        <div className="fixed top-0 left-0 right-0 z-50 max-w-[480px] mx-auto h-14 bg-[var(--navbg)] backdrop-blur-xl border-b border-[var(--bd)] px-4 flex items-center justify-between shadow-md animate-fade-in">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Link
+              to="/progress"
+              aria-label="Back"
+              className="w-8 h-8 rounded-full bg-[var(--chip)] flex items-center justify-center text-[var(--tx)] hover:bg-[var(--bd)] transition-colors shrink-0"
+            >
+              <ArrowLeft size={16} />
+            </Link>
+            <span className="font-sora font-bold text-sm text-[var(--tx)] truncate">
+              {tracker.name}
+            </span>
+          </div>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 flex flex-col gap-6">
-        {/* Breadcrumb & Navigation */}
-        <div className="flex items-center justify-between">
           <Link
-            to="/dashboard"
-            className="flex items-center gap-1.5 text-xs text-[#8E99A8] hover:text-[#EEF0F2] transition-colors"
+            to={`/tracker/${tracker._id}/share`}
+            className="px-3.5 py-1.5 rounded-full bg-[#C6F04A] text-[#101114] text-xs font-bold hover:scale-105 active:scale-95 transition-all shadow-sm shrink-0 flex items-center gap-1"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>All Trackers</span>
+            <Share2 size={13} /> Share
           </Link>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setIsShareOpen(true)}
-              className="flex items-center gap-1.5 bg-[#16181D] hover:bg-[#1D2027] border border-[#23262D] text-[#EEF0F2] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
-            >
-              <Share2 className="w-3.5 h-3.5 text-[#2547E8]" />
-              <span>Share Cards</span>
-            </button>
-
-            <button
-              onClick={() => setIsEditOpen(true)}
-              className="p-1.5 bg-[#16181D] hover:bg-[#1D2027] border border-[#23262D] text-[#8E99A8] hover:text-[#EEF0F2] rounded-lg transition-colors"
-              title="Tracker Settings"
-            >
-              <Settings className="w-4 h-4" />
-            </button>
-          </div>
         </div>
+      )}
 
-        {/* Tracker Header Card */}
-        <div className="bg-[#16181D] border border-[#23262D] rounded-2xl p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="flex items-start gap-4">
-            <div
-              className="w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-lg flex-shrink-0"
-              style={{ backgroundColor: tracker.coverColor || '#2547E8' }}
-            >
-              <Camera className="w-7 h-7" />
-            </div>
-
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-[#C6F04A] bg-[#C6F04A]/10 px-2 py-0.5 rounded border border-[#C6F04A]/30">
-                  {tracker.category}
-                </span>
-                <span className="text-xs text-[#55606D] font-mono">
-                  Started {tracker.startDateStr}
-                </span>
-              </div>
-              <h1 className="font-heading font-extrabold text-2xl sm:text-3xl text-white">
-                {tracker.name}
-              </h1>
-              {tracker.description && (
-                <p className="text-xs sm:text-sm text-[#8E99A8] mt-1 max-w-xl leading-relaxed">
-                  {tracker.description}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Key Tracker Numbers */}
-          <div className="grid grid-cols-3 gap-3 bg-[#101114] p-3 rounded-xl border border-[#23262D] text-center">
-            <div>
-              <span className="text-[10px] text-[#55606D] font-mono block">PHOTOS</span>
-              <span className="text-base font-bold text-white">{tracker.totalPhotos || 0}</span>
-            </div>
-            <div>
-              <span className="text-[10px] text-[#55606D] font-mono block">STREAK</span>
-              <span className="text-base font-bold text-[#C6F04A]">
-                {tracker.currentStreak || 0}d
-              </span>
-            </div>
-            <div>
-              <span className="text-[10px] text-[#55606D] font-mono block">CONSISTENCY</span>
-              <span className="text-base font-bold text-white">
-                {tracker.completionRate || 0}%
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* TODAY'S CAPTURE HERO BANNER */}
-        <div
-          className={`rounded-2xl border p-5 sm:p-6 transition-all ${
-            isTodayCaptured
-              ? 'bg-[#16181D] border-[#C6F04A]/30'
-              : 'bg-gradient-to-r from-[#2547E8]/10 via-[#16181D] to-[#101114] border-[#2547E8]/40 shadow-lg'
-          }`}
-        >
-          {isTodayCaptured && tracker.todayPhoto ? (
-            /* Already Captured State */
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-5">
-              <div className="flex items-center gap-4">
-                <div
-                  onClick={() => setSelectedPhoto(tracker.todayPhoto || null)}
-                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-black border border-[#23262D] flex-shrink-0 cursor-pointer group relative shadow-md"
-                >
-                  <img
-                    src={getImageUrl(tracker.todayPhoto.imageUrl)}
-                    alt="Today"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                  />
-                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-[10px] text-white font-bold">
-                    View
-                  </div>
-                </div>
-
-                <div>
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#C6F04A]/10 border border-[#C6F04A]/30 text-xs font-bold text-[#C6F04A] mb-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Today's Progress Captured ✓</span>
-                  </div>
-                  <h3 className="font-heading font-bold text-base text-white">
-                    Day {tracker.todayPhoto.dayNumber} Proof Recorded
-                  </h3>
-                  <div className="flex items-center gap-3 text-xs text-[#8E99A8] mt-1 font-mono">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5 text-[#2547E8]" />
-                      {tracker.todayPhoto.captureDateStr}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-[#2547E8]" />
-                      {tracker.todayPhoto.captureTimeStr}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Disabled Camera Button with Explanation */}
-              <div className="flex flex-col items-center sm:items-end gap-1 w-full sm:w-auto">
-                <button
-                  disabled
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#101114] border border-[#23262D] text-[#8E99A8] px-5 py-2.5 rounded-xl text-xs font-semibold cursor-not-allowed opacity-80"
-                >
-                  <Lock className="w-3.5 h-3.5" />
-                  <span>Captured for Today</span>
-                </button>
-                <span className="text-[11px] text-[#55606D] font-mono">
-                  Your next capture is available tomorrow.
-                </span>
-              </div>
-            </div>
-          ) : (
-            /* Ready for Capture State */
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-5">
-              <div>
-                <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-[#2547E8]/20 border border-[#2547E8]/40 text-xs font-bold text-[#EEF0F2] mb-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#C6F04A] animate-ping" />
-                  <span>Daily Evidence Window Open</span>
-                </div>
-                <h3 className="font-heading font-bold text-lg sm:text-xl text-white">
-                  Capture Today's Photograph
-                </h3>
-                <p className="text-xs text-[#8E99A8] mt-0.5">
-                  One photograph per day. Uses your device's live camera with certified server timestamp.
-                </p>
-              </div>
-
-              <button
-                onClick={() => setIsCameraOpen(true)}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#2547E8] hover:bg-[#1f3bc9] text-white px-6 py-3 rounded-xl text-xs font-bold tracking-wide shadow-lg shadow-[#2547E8]/25 transition-all active:scale-95"
-              >
-                <Camera className="w-4 h-4 text-[#C6F04A]" />
-                <span>Launch Live Camera</span>
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* View Switcher Tabs */}
-        <div className="flex items-center gap-2 border-b border-[#23262D] pb-1">
-          {[
-            { id: 'heatmap', label: 'Monthly Heatmap', icon: Calendar },
-            { id: 'timeline', label: `Photo Timeline (${photos.length})`, icon: Layers },
-            { id: 'comparison', label: 'Before & After', icon: Columns },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
-                  isActive
-                    ? 'bg-[#16181D] text-white border border-[#23262D]'
-                    : 'text-[#8E99A8] hover:text-[#EEF0F2] hover:bg-[#16181D]/50'
-                }`}
-              >
-                <Icon className="w-4 h-4 text-[#2547E8]" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Active Tab Content */}
-        {activeTab === 'heatmap' && (
-          <MonthlyHeatmap
-            trackerId={tracker._id}
-            onSelectPhoto={(photo: any) => setSelectedPhoto(photo)}
-            refreshTrigger={refreshKey}
-          />
+      {/* 1. Tracker Hero: 310px tall photo with rounded bottom 32px */}
+      <div className="relative w-full h-[310px] rounded-b-[32px] overflow-hidden bg-[var(--hero)] shadow-xl">
+        {latestPhotoUrl ? (
+          <img src={latestPhotoUrl} alt={tracker.name} className="w-full h-full object-cover" />
+        ) : (
+          <IllustratedPlaceholder paletteIndex={1} className="w-full h-full object-cover" />
         )}
 
-        {activeTab === 'timeline' && (
-          <div className="flex flex-col gap-4">
-            {photos.length === 0 ? (
-              <div className="bg-[#16181D] border border-[#23262D] rounded-2xl p-10 text-center flex flex-col items-center justify-center">
-                <Camera className="w-8 h-8 text-[#55606D] mb-2" />
-                <h4 className="font-heading font-bold text-base text-white mb-1">
-                  Timeline Empty
-                </h4>
-                <p className="text-xs text-[#8E99A8]">
-                  Your chronological gallery will grow day by day with each live capture.
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {photos.map((photo) => (
-                  <div
-                    key={photo._id}
-                    onClick={() => setSelectedPhoto(photo)}
-                    className="bg-[#16181D] border border-[#23262D] rounded-xl overflow-hidden hover:border-[#2547E8] transition-all cursor-pointer group flex flex-col"
-                  >
-                    <div className="aspect-square bg-black relative overflow-hidden">
-                      <img
-                        src={getImageUrl(photo.imageUrl)}
-                        alt={`Day ${photo.dayNumber}`}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                      />
-                      <div className="absolute top-2 left-2 bg-black/80 backdrop-blur-sm px-2 py-0.5 rounded text-[10px] font-mono font-bold text-[#C6F04A]">
-                        DAY {photo.dayNumber}
-                      </div>
-                    </div>
+        {/* Dark Gradient Overlay */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/30" />
 
-                    <div className="p-3 flex flex-col gap-1">
-                      <div className="flex items-center justify-between text-[11px] text-[#8E99A8] font-mono">
-                        <span>{photo.captureDateStr}</span>
-                        <span>{photo.captureTimeStr}</span>
-                      </div>
-                      {photo.note ? (
-                        <p className="text-xs text-[#EEF0F2] line-clamp-2 italic">
-                          "{photo.note}"
-                        </p>
-                      ) : (
-                        <p className="text-[11px] text-[#55606D] italic">No note added</p>
-                      )}
-                    </div>
-                  </div>
-                ))}
+        {/* Top Controls Overlay */}
+        <div className="absolute top-4 inset-x-4 flex items-center justify-between z-10">
+          <Link
+            to="/progress"
+            aria-label="Back"
+            className="w-10 h-10 rounded-full bg-black/45 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/65 transition-colors"
+          >
+            <ArrowLeft size={20} />
+          </Link>
+
+          <div className="flex items-center gap-2 relative">
+            <Link
+              to={`/edit/${tracker._id}`}
+              aria-label="Edit Tracker"
+              className="w-10 h-10 rounded-full bg-black/45 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/65 transition-colors"
+            >
+              <Edit2 size={18} />
+            </Link>
+
+            <button
+              onClick={() => setIsMoreMenuOpen((v) => !v)}
+              aria-label="More options"
+              className="w-10 h-10 rounded-full bg-black/45 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/65 transition-colors"
+            >
+              <MoreVertical size={18} />
+            </button>
+
+            {/* More Menu Dropdown */}
+            {isMoreMenuOpen && (
+              <div className="absolute right-0 top-12 w-48 rounded-2xl bg-[var(--card)] border border-[var(--bd)] shadow-2xl p-2 z-50 flex flex-col gap-1 animate-fade-in">
+                <button
+                  onClick={handleToggleStatus}
+                  className="w-full px-3 py-2 text-left text-xs font-semibold rounded-lg text-[var(--tx)] hover:bg-[var(--chip)] flex items-center gap-2"
+                >
+                  {tracker.status === 'paused' ? <Play size={14} /> : <Pause size={14} />}
+                  {tracker.status === 'paused' ? 'Resume Tracker' : 'Pause Tracker'}
+                </button>
+
+                <button
+                  onClick={handleDeleteTracker}
+                  className={`w-full px-3 py-2 text-left text-xs font-semibold rounded-lg flex items-center gap-2 ${
+                    confirmDelete
+                      ? 'bg-red-500 text-white'
+                      : 'text-red-400 hover:bg-red-500/10'
+                  }`}
+                >
+                  <Trash2 size={14} />
+                  {confirmDelete ? 'Tap again to delete for good' : 'Delete Tracker'}
+                </button>
               </div>
             )}
           </div>
-        )}
+        </div>
 
-        {activeTab === 'comparison' && (
-          <BeforeAfterSlider
-            photos={photos}
-            trackerName={tracker.name}
-            onOpenShareCard={(b: Photo, a: Photo) => {
-              setShareBeforePhoto(b);
-              setShareAfterPhoto(a);
-              setIsShareOpen(true);
-            }}
-          />
-        )}
+        {/* Hero Bottom Text */}
+        <div className="absolute bottom-5 inset-x-5 text-white flex flex-col gap-1">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#C6F04A]">
+            {tracker.category} • Since {new Date(tracker.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+          </span>
+          <h1 className="font-sora font-bold text-[32px] leading-tight tracking-[-0.02em]">
+            {tracker.name}
+          </h1>
+          {tracker.description && (
+            <p className="text-xs text-white/80 line-clamp-2 max-w-sm mt-0.5">
+              {tracker.description}
+            </p>
+          )}
+        </div>
       </div>
 
-      {/* Live Camera Modal */}
-      <LiveCameraCaptureModal
-        tracker={tracker}
-        isOpen={isCameraOpen}
-        onClose={() => setIsCameraOpen(false)}
-        onSuccess={handleCaptureSuccess}
-      />
+      {/* Main Content Sections */}
+      <main className="px-5 py-6 flex flex-col gap-7">
+        {/* 3. Streak Card */}
+        <section className="p-5 rounded-[24px] bg-[var(--card)] border border-[var(--bd)] shadow-sm flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-full bg-[var(--tint)] flex items-center justify-center text-[var(--vt)]">
+                <Flame size={20} />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
+                  CURRENT STREAK
+                </span>
+                <span className="font-sora font-bold text-2xl text-[var(--tx)]">
+                  {currentStreak} {currentStreak === 1 ? 'day' : 'days'}
+                </span>
+              </div>
+            </div>
 
-      {/* Edit Tracker Modal */}
-      <EditTrackerModal
-        tracker={tracker}
-        isOpen={isEditOpen}
-        onClose={() => setIsEditOpen(false)}
-        onTrackerUpdated={() => setRefreshKey((prev) => prev + 1)}
-        onTrackerDeleted={() => navigate('/dashboard')}
-      />
+            <span className="text-xs font-semibold text-[var(--vt)]">
+              Next badge: {nextBadge}d
+            </span>
+          </div>
 
-      {/* Share Cards Modal */}
-      <ShareCardGenerator
-        tracker={tracker}
-        photos={photos}
-        beforePhoto={shareBeforePhoto}
-        afterPhoto={shareAfterPhoto}
-        isOpen={isShareOpen}
-        onClose={() => {
-          setIsShareOpen(false);
-          setShareBeforePhoto(null);
-          setShareAfterPhoto(null);
-        }}
-      />
+          {/* Progress Bar to next badge */}
+          <div className="flex flex-col gap-1.5 pt-1">
+            <div className="w-full h-2 rounded-full bg-[var(--chip)] overflow-hidden">
+              <div
+                className="h-full bg-[var(--pr)] rounded-full transition-all duration-500"
+                style={{ width: `${streakProgress}%` }}
+              />
+            </div>
+            <span className="text-[11px] text-[var(--tx2)]">
+              {currentStreak >= nextBadge
+                ? 'Milestone achieved!'
+                : `${nextBadge - currentStreak} days until ${nextBadge}-day badge`}
+            </span>
+          </div>
+        </section>
+
+        {/* 4. 2x2 Stat Grid: Longest streak, Total completed, Consistency %, This month */}
+        <section className="grid grid-cols-2 gap-3">
+          <div className="p-4 rounded-[20px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[90px]">
+            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
+              LONGEST
+            </span>
+            <span className="font-sora font-bold text-[26px] text-[var(--tx)] leading-none mt-2">
+              {longestStreak}
+            </span>
+          </div>
+
+          <div className="p-4 rounded-[20px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[90px]">
+            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
+              TOTAL
+            </span>
+            <span className="font-sora font-bold text-[26px] text-[var(--tx)] leading-none mt-2">
+              {photos.length}
+            </span>
+          </div>
+
+          <div className="p-4 rounded-[20px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[90px]">
+            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
+              CONSISTENCY
+            </span>
+            <span className="font-sora font-bold text-[26px] text-[var(--tx)] leading-none mt-2">
+              {tracker.completionRate ?? 100}%
+            </span>
+          </div>
+
+          <div className="p-4 rounded-[20px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[90px]">
+            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
+              THIS MONTH
+            </span>
+            <span className="font-sora font-bold text-[26px] text-[var(--tx)] leading-none mt-2">
+              {photos.filter(p => p.captureDateStr?.startsWith(new Date().toISOString().slice(0, 7))).length}/
+              {new Date().getDate()}
+            </span>
+          </div>
+        </section>
+
+        {/* 5. Share Button (Lime with Carbon text) */}
+        <Link
+          to={`/tracker/${tracker._id}/share`}
+          className="h-[52px] rounded-xl bg-[#C6F04A] text-[#101114] text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-[#C6F04A]/20 hover:scale-[1.01] active:scale-95 transition-all"
+        >
+          <Share2 size={18} /> Share streak card
+        </Link>
+
+        {/* 6. 8-Week Bars */}
+        <section className="flex flex-col gap-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-[var(--tx2)]">
+            Last 8 weeks
+          </span>
+          <div className="p-4 rounded-[20px] bg-[var(--card)] border border-[var(--bd)] flex items-end justify-between gap-2 h-32 pt-6">
+            {eightWeekBars.map((bar) => {
+              const heightPct = Math.max(12, Math.round((bar.count / 7) * 100));
+              return (
+                <div key={bar.weekIndex} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
+                  <div
+                    className={`w-full rounded-t-md transition-all ${
+                      bar.isCurrentWeek ? 'bg-[var(--pr)]' : 'bg-[var(--done)]'
+                    }`}
+                    style={{ height: `${heightPct}%` }}
+                    title={`${bar.count}/7 days completed`}
+                  />
+                  <span className="text-[10px] text-[var(--tx2)] font-mono leading-none">
+                    {bar.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 7. Badges (7, 14, 30, 60, 100 days) */}
+        <section className="flex flex-col gap-2.5">
+          <span className="text-xs font-bold uppercase tracking-wider text-[var(--tx2)]">
+            Milestone Badges
+          </span>
+          <div className="flex items-center justify-between gap-2 px-1">
+            {badgeMilestones.map((milestone) => {
+              const isEarned = longestStreak >= milestone;
+              return (
+                <div key={milestone} className="flex flex-col items-center gap-1">
+                  <div
+                    className={`w-12 h-12 rounded-full flex items-center justify-center font-sora font-bold text-sm transition-all ${
+                      isEarned
+                        ? 'bg-[var(--pr)] text-white shadow-md shadow-[var(--pr)]/30'
+                        : 'border-2 border-dashed border-[var(--bd)] text-[var(--tx2)]'
+                    }`}
+                  >
+                    {milestone}
+                  </div>
+                  <span className="text-[10px] text-[var(--tx2)] font-medium">
+                    {milestone}d
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 8. Month Calendar */}
+        <section className="p-5 rounded-[24px] bg-[var(--card)] border border-[var(--bd)] shadow-sm">
+          <MonthlyHeatmap
+            trackerId={tracker._id}
+            onSelectPhoto={(photo) => setSelectedPhoto(photo)}
+            refreshTrigger={refreshKey}
+          />
+        </section>
+
+        {/* 9. Photo Journal (Segmented control Grid / Timeline) */}
+        <section className="flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-sora font-bold text-xl text-[var(--tx)]">Photo journal</h2>
+
+            {/* Segmented Control */}
+            <div className="p-0.5 rounded-xl bg-[var(--chip)] flex items-center border border-[var(--bd)]">
+              <button
+                onClick={() => setJournalView('grid')}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+                  journalView === 'grid'
+                    ? 'bg-[var(--pr)] text-white shadow-sm'
+                    : 'text-[var(--tx2)] hover:text-[var(--tx)]'
+                }`}
+              >
+                Grid
+              </button>
+              <button
+                onClick={() => setJournalView('timeline')}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+                  journalView === 'timeline'
+                    ? 'bg-[var(--pr)] text-white shadow-sm'
+                    : 'text-[var(--tx2)] hover:text-[var(--tx)]'
+                }`}
+              >
+                Timeline
+              </button>
+            </div>
+          </div>
+
+          {/* Action Row: Capture Today & Compare */}
+          <div className="grid grid-cols-2 gap-3">
+            <Link
+              to="/capture"
+              state={{ trackerId: tracker._id }}
+              className="h-11 rounded-xl bg-[var(--pr)] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md shadow-[var(--pr)]/20 hover:scale-[1.02] active:scale-95 transition-all"
+            >
+              <Camera size={15} /> Capture today
+            </Link>
+
+            <Link
+              to={`/tracker/${tracker._id}/compare`}
+              className="h-11 rounded-xl bg-[var(--chip)] text-[var(--tx)] border border-[var(--bd)] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[var(--bd)] transition-colors"
+            >
+              <Columns size={15} /> Compare proof
+            </Link>
+          </div>
+
+          {/* Journal Entries */}
+          {photos.length === 0 ? (
+            <div className="py-12 text-center flex flex-col items-center gap-3 bg-[var(--card)] rounded-2xl border border-[var(--bd)] p-6">
+              <Camera size={28} className="text-[var(--tx2)]" />
+              <span className="font-sora font-bold text-sm text-[var(--tx)]">
+                No photographs captured yet
+              </span>
+              <p className="text-xs text-[var(--tx2)] max-w-xs">
+                Tap 'Capture today' above to snap today's live camera evidence.
+              </p>
+            </div>
+          ) : journalView === 'grid' ? (
+            /* Grid View: 2 columns, 170px tiles */
+            <div className="grid grid-cols-2 gap-3">
+              {photos.map((photo) => (
+                <div
+                  key={photo._id}
+                  className="rounded-2xl bg-[var(--card)] border border-[var(--bd)] overflow-hidden shadow-sm flex flex-col group relative"
+                >
+                  <div
+                    onClick={() => setSelectedPhoto(photo)}
+                    className="h-[170px] relative cursor-pointer overflow-hidden bg-black/40"
+                  >
+                    <img
+                      src={getImageUrl(photo.imageUrl)}
+                      alt={`Day ${photo.dayNumber}`}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+
+                    {/* Day Pill */}
+                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-md text-[10px] font-bold text-white font-mono">
+                      Day {photo.dayNumber}
+                    </div>
+
+                    {/* Verified vs Gallery Badge */}
+                    <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-md text-[9px] font-bold text-[#C6F04A] flex items-center gap-0.5">
+                      {photo.source === 'gallery' ? (
+                        <>
+                          <UploadCloud size={10} /> Gallery
+                        </>
+                      ) : (
+                        <>
+                          <ShieldCheck size={10} /> Verified
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Tile Footer */}
+                  <div className="p-3 flex items-center justify-between">
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-[11px] font-bold text-[var(--tx)] font-mono">
+                        {photo.captureDateStr}
+                      </span>
+                      <span className="text-[10px] text-[var(--tx2)]">
+                        {photo.captureTimeStr}
+                      </span>
+                    </div>
+
+                    <button
+                      onClick={() => handleDeletePhoto(photo._id)}
+                      aria-label="Delete entry"
+                      className="w-7 h-7 rounded-lg text-[var(--tx2)] hover:text-red-400 hover:bg-red-500/10 flex items-center justify-center transition-colors"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            /* Timeline View */
+            <div className="flex flex-col gap-3">
+              {photos.map((photo) => (
+                <div
+                  key={photo._id}
+                  className="p-3.5 rounded-2xl bg-[var(--card)] border border-[var(--bd)] flex items-center gap-4 shadow-sm"
+                >
+                  <div
+                    onClick={() => setSelectedPhoto(photo)}
+                    className="w-20 h-20 rounded-xl overflow-hidden shrink-0 cursor-pointer border border-[var(--bd)] group"
+                  >
+                    <img
+                      src={getImageUrl(photo.imageUrl)}
+                      alt={`Day ${photo.dayNumber}`}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                    />
+                  </div>
+
+                  <div className="flex flex-col flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-[var(--pr)] font-mono">
+                        Day {photo.dayNumber}
+                      </span>
+                      <span className="text-[10px] text-[var(--tx2)]">
+                        {photo.captureDateStr} • {photo.captureTimeStr}
+                      </span>
+                    </div>
+                    {photo.note ? (
+                      <p className="text-xs text-[var(--tx)] line-clamp-2 mt-1">
+                        {photo.note}
+                      </p>
+                    ) : (
+                      <span className="text-xs text-[var(--tx2)] italic mt-1">
+                        Verified capture • No notes
+                      </span>
+                    )}
+                  </div>
+
+                  <button
+                    onClick={() => handleDeletePhoto(photo._id)}
+                    aria-label="Delete"
+                    className="w-8 h-8 rounded-lg text-[var(--tx2)] hover:text-red-400 hover:bg-red-500/10 flex items-center justify-center transition-colors shrink-0"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
 
       {/* Photo Detail Modal */}
       {selectedPhoto && (
         <PhotoDetailModal
           photo={selectedPhoto}
-          trackerId={tracker._id}
-          isOpen={!!selectedPhoto}
           onClose={() => setSelectedPhoto(null)}
-          onNoteUpdated={() => setRefreshKey((prev) => prev + 1)}
+          onNoteUpdated={() => setRefreshKey((k) => k + 1)}
         />
       )}
     </div>

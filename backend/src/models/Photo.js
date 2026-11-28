@@ -25,6 +25,19 @@ const photoSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Image URL or path is required'],
     },
+    source: {
+      type: String,
+      enum: ['camera', 'gallery'],
+      default: 'camera', // 'camera' = Verified capture, 'gallery' = Gallery upload
+    },
+    capturedAt: {
+      type: Date,
+      default: Date.now,
+    },
+    uploadedAt: {
+      type: Date,
+      default: Date.now,
+    },
     captureTimestamp: {
       type: Date,
       required: true,

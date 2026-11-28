@@ -5,6 +5,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { AvanzaBrand } from '../components/common/AvanzaBrand';
 import { Lock, Mail, ArrowRight, Sparkles, ShieldCheck } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
@@ -23,7 +24,7 @@ export const LoginPage: React.FC = () => {
 
     try {
       await login(email.trim(), password);
-      navigate('/dashboard');
+      navigate('/');
     } catch (err: any) {
       setError(err.message || 'Invalid email or password');
     } finally {
@@ -36,7 +37,7 @@ export const LoginPage: React.FC = () => {
     setIsSubmitting(true);
     try {
       await loginDemo();
-      navigate('/dashboard');
+      navigate('/');
     } catch (err: any) {
       setError(err.message || 'Failed to sign into demo account.');
     } finally {
@@ -48,12 +49,12 @@ export const LoginPage: React.FC = () => {
     <div className="min-h-screen bg-[#101114] text-[#EEF0F2] flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-[#16181D] border border-[#23262D] rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col gap-6">
         {/* Brand Header */}
-        <div className="text-center flex flex-col items-center">
-          <Link to="/" className="w-12 h-12 rounded-2xl bg-[#101114] border border-[#2547E8]/40 p-2 mb-3 flex items-center justify-center transition-transform hover:scale-105">
-            <img src="/avanza-logo.svg" alt="Avanza" className="w-full h-full object-contain" />
+        <div className="text-center flex flex-col items-center gap-1">
+          <Link to="/" className="mb-2 transition-transform hover:scale-105">
+            <AvanzaBrand size="lg" showSymbol={true} />
           </Link>
-          <h1 className="font-heading font-extrabold text-2xl text-white">Welcome Back</h1>
-          <p className="text-xs text-[#8E99A8] mt-1">
+          <h1 className="font-sora font-bold text-xl text-[var(--tx)]">Welcome Back</h1>
+          <p className="text-xs text-[var(--tx2)]">
             Sign in to document today's visible proof of progress.
           </p>
         </div>

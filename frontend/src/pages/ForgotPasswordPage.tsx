@@ -5,6 +5,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api';
+import { AvanzaBrand } from '../components/common/AvanzaBrand';
 import { Mail, Lock, Key, ArrowRight, CheckCircle2 } from 'lucide-react';
 
 export const ForgotPasswordPage: React.FC = () => {
@@ -54,12 +55,12 @@ export const ForgotPasswordPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#101114] text-[#EEF0F2] flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-[#16181D] border border-[#23262D] rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col gap-6">
-        <div className="text-center flex flex-col items-center">
-          <Link to="/" className="w-12 h-12 rounded-2xl bg-[#101114] border border-[#2547E8]/40 p-2 mb-3 flex items-center justify-center">
-            <img src="/avanza-logo.svg" alt="Avanza" className="w-full h-full object-contain" />
+        <div className="text-center flex flex-col items-center gap-1">
+          <Link to="/" className="mb-2 transition-transform hover:scale-105">
+            <AvanzaBrand size="lg" showSymbol={true} />
           </Link>
-          <h1 className="font-heading font-extrabold text-2xl text-white">Reset Password</h1>
-          <p className="text-xs text-[#8E99A8] mt-1">Recover your Avanza account access</p>
+          <h1 className="font-sora font-bold text-xl text-white">Reset Password</h1>
+          <p className="text-xs text-[#8E99A8]">Recover your Avanza account access</p>
         </div>
 
         {error && (

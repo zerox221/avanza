@@ -36,6 +36,9 @@ export interface Photo {
   trackerId: string;
   userId: string;
   imageUrl: string;
+  source?: 'camera' | 'gallery';
+  capturedAt?: string;
+  uploadedAt?: string;
   captureTimestamp: string;
   captureDateStr: string; // YYYY-MM-DD
   captureTimeStr: string; // "08:42 PM"
