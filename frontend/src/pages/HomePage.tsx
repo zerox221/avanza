@@ -3,11 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { api, getImageUrl } from '../services/api';
-import { Tracker, DashboardOverview } from '../types';
+import { useDashboard } from '../context/DashboardContext';
+import { getImageUrl } from '../services/api';
 import { AvanzaBrand } from '../components/common/AvanzaBrand';
 import { IllustratedPlaceholder } from '../components/common/IllustratedPlaceholder';
 import { NotificationSheet } from '../components/layout/NotificationSheet';
+import { DashboardSkeleton } from '../components/common/AvanzaLoadingScreen';
 import {
   Sun,
   Moon,
@@ -22,32 +23,15 @@ import {
 export const HomePage: React.FC = () => {
   const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { dashboard, trackers, loading, refreshDashboard } = useDashboard();
   const navigate = useNavigate();
 
-  const [dashboard, setDashboard] = useState<DashboardOverview | null>(null);
-  const [trackers, setTrackers] = useState<Tracker[]>([]);
-  const [loading, setLoading] = useState(true);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
 
   useEffect(() => {
-    async function fetchData() {
-      try {
-        setLoading(true);
-        const [dashRes, trackerRes] = await Promise.all([
-          api.getDashboard().catch(() => null),
-          api.getTrackers().catch(() => null),
-        ]);
-
-        if (dashRes?.success) setDashboard(dashRes.data);
-        if (trackerRes?.success) setTrackers(trackerRes.data);
-      } catch (err) {
-        console.error('Failed to load home data:', err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchData();
-  }, []);
+    // Silent background sync when visiting home
+    refreshDashboard(true);
+  }, [refreshDashboard]);
 
   // Time-aware greeting
   const getGreeting = () => {
@@ -107,6 +91,9 @@ export const HomePage: React.FC = () => {
       </header>
 
       {/* Main Content Area */}
+      {loading && !dashboard && trackers.length === 0 ? (
+        <DashboardSkeleton />
+      ) : (
       <main className="px-5 flex flex-col gap-8 pt-2">
         {/* Greeting & Headline */}
         <div className="flex flex-col gap-1">
@@ -315,6 +302,7 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
       </main>
+      )}
 
       {/* Notifications Bottom Sheet */}
       <NotificationSheet isOpen={isNotificationOpen} onClose={() => setIsNotificationOpen(false)} />

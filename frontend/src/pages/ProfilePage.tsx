@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { api } from '../services/api';
+import { useDashboard } from '../context/DashboardContext';
 import {
   User,
   Shield,
@@ -25,28 +25,16 @@ import {
 export const ProfilePage: React.FC = () => {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { dashboard, trackers } = useDashboard();
   const navigate = useNavigate();
 
-  const [stats, setStats] = useState({ trackers: 0, photos: 0, bestStreak: 0 });
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function loadStats() {
-      try {
-        const [trackersRes, dashRes] = await Promise.all([
-          api.getTrackers().catch(() => null),
-          api.getDashboard().catch(() => null),
-        ]);
-        const trackersCount = trackersRes?.data?.length || 0;
-        const photosCount = dashRes?.data?.counts?.totalPhotos || 0;
-        const bestStreak = dashRes?.data?.streaks?.longestStreak || 0;
-        setStats({ trackers: trackersCount, photos: photosCount, bestStreak });
-      } catch (err) {
-        console.error('Failed to load profile stats:', err);
-      }
-    }
-    loadStats();
-  }, []);
+  const stats = {
+    trackers: trackers.length,
+    photos: dashboard?.counts?.totalPhotos ?? 0,
+    bestStreak: dashboard?.streaks?.longestStreak ?? 0,
+  };
 
   const showToast = (msg: string) => {
     setToastMessage(msg);

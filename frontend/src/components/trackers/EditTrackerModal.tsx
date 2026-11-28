@@ -6,6 +6,8 @@ import React, { useState } from 'react';
 import { X, Trash2, Pause, Play, Archive, Check } from 'lucide-react';
 import { Tracker, TrackerCategory, TrackerStatus } from '../../types';
 import { api } from '../../services/api';
+import { useDashboard } from '../../context/DashboardContext';
+import { ConfirmDeleteModal } from '../common/ConfirmDeleteModal';
 
 interface EditTrackerModalProps {
   tracker: Tracker;
@@ -22,12 +24,14 @@ export const EditTrackerModal: React.FC<EditTrackerModalProps> = ({
   onTrackerUpdated,
   onTrackerDeleted,
 }) => {
+  const { deleteTracker } = useDashboard();
   const [name, setName] = useState(tracker.name);
   const [description, setDescription] = useState(tracker.description || '');
   const [category, setCategory] = useState<TrackerCategory>(tracker.category);
   const [status, setStatus] = useState<TrackerStatus>(tracker.status);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
   if (!isOpen) return null;
 
@@ -50,28 +54,21 @@ export const EditTrackerModal: React.FC<EditTrackerModalProps> = ({
       onTrackerUpdated();
       onClose();
     } catch (err: any) {
-      alert(err.message || 'Failed to update tracker.');
+      console.error('Failed to update tracker:', err);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleDelete = async () => {
-    if (
-      !window.confirm(
-        `Are you sure you want to permanently delete "${tracker.name}" and all its photos? This action cannot be undone.`
-      )
-    ) {
-      return;
-    }
-
+  const handleConfirmDelete = async () => {
     setIsDeleting(true);
     try {
-      await api.deleteTracker(tracker._id);
+      await deleteTracker(tracker._id);
+      setIsConfirmOpen(false);
       onTrackerDeleted();
       onClose();
     } catch (err: any) {
-      alert(err.message || 'Failed to delete tracker.');
+      console.error('Failed to delete tracker:', err);
     } finally {
       setIsDeleting(false);
     }
@@ -148,7 +145,7 @@ export const EditTrackerModal: React.FC<EditTrackerModalProps> = ({
           <div className="pt-4 border-t border-[#23262D] flex items-center justify-between">
             <button
               type="button"
-              onClick={handleDelete}
+              onClick={() => setIsConfirmOpen(true)}
               disabled={isDeleting}
               className="flex items-center gap-1.5 text-xs font-semibold text-red-400 hover:text-red-300 transition-colors"
             >
@@ -175,6 +172,16 @@ export const EditTrackerModal: React.FC<EditTrackerModalProps> = ({
           </div>
         </form>
       </div>
+
+      {/* Styled Delete Confirmation Alert */}
+      <ConfirmDeleteModal
+        isOpen={isConfirmOpen}
+        title="Delete Progress Tracker"
+        itemName={tracker.name}
+        isDeleting={isDeleting}
+        onConfirm={handleConfirmDelete}
+        onClose={() => !isDeleting && setIsConfirmOpen(false)}
+      />
     </div>
   );
 };

@@ -7,6 +7,8 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { DashboardProvider } from './context/DashboardContext';
+import { AvanzaLoadingScreen } from './components/common/AvanzaLoadingScreen';
 import { HomePage } from './pages/HomePage';
 import { MyProgressPage } from './pages/MyProgressPage';
 import { TrackerDetailPage } from './pages/TrackerDetailPage';
@@ -27,11 +29,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   const { user, loading } = useAuth();
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-[var(--bg)] text-[var(--tx)] flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-[var(--pr)] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+    return <AvanzaLoadingScreen message="Checking authentication..." />;
   }
 
   if (!user) {
@@ -46,11 +44,7 @@ const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-[var(--bg)] text-[var(--tx)] flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-[var(--pr)] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+    return <AvanzaLoadingScreen message="Starting Avanza..." />;
   }
 
   if (user) {
@@ -64,7 +58,8 @@ export const App: React.FC = () => {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <BrowserRouter>
+        <DashboardProvider>
+          <BrowserRouter>
           <div className="min-h-screen bg-[#07080A]">
             <Routes>
               {/* Home Screen */}
@@ -205,6 +200,7 @@ export const App: React.FC = () => {
             <FloatingNav />
           </div>
         </BrowserRouter>
+        </DashboardProvider>
       </AuthProvider>
     </ThemeProvider>
   );

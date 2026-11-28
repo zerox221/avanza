@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { useDashboard } from '../context/DashboardContext';
 import { api } from '../services/api';
 import { Tracker } from '../types';
 import {
@@ -19,10 +20,11 @@ import {
 export const CapturePage: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { trackers: contextTrackers, refreshDashboard } = useDashboard();
 
-  const [trackers, setTrackers] = useState<Tracker[]>([]);
+  const [trackers, setTrackers] = useState<Tracker[]>(contextTrackers || []);
   const [selectedTrackerId, setSelectedTrackerId] = useState<string>(
-    (location.state as any)?.trackerId || ''
+    (location.state as any)?.trackerId || (contextTrackers?.[0]?._id || '')
   );
   const [cameraActive, setCameraActive] = useState<boolean>(false);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
@@ -40,26 +42,33 @@ export const CapturePage: React.FC = () => {
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const phoneCameraInputRef = useRef<HTMLInputElement>(null);
 
-  // Fetch trackers
+  // Sync trackers from context or fetch
   useEffect(() => {
-    async function loadTrackers() {
-      try {
-        setLoading(true);
-        const res = await api.getTrackers();
-        if (res.success && res.data) {
-          setTrackers(res.data);
-          if (!selectedTrackerId && res.data.length > 0) {
-            setSelectedTrackerId(res.data[0]._id);
-          }
-        }
-      } catch (err) {
-        console.error('Failed to load trackers for capture:', err);
-      } finally {
-        setLoading(false);
+    if (contextTrackers && contextTrackers.length > 0) {
+      setTrackers(contextTrackers);
+      if (!selectedTrackerId) {
+        setSelectedTrackerId(contextTrackers[0]._id);
       }
+    } else {
+      async function loadTrackers() {
+        try {
+          setLoading(true);
+          const res = await api.getTrackers();
+          if (res.success && res.data) {
+            setTrackers(res.data);
+            if (!selectedTrackerId && res.data.length > 0) {
+              setSelectedTrackerId(res.data[0]._id);
+            }
+          }
+        } catch (err) {
+          console.error('Failed to load trackers for capture:', err);
+        } finally {
+          setLoading(false);
+        }
+      }
+      loadTrackers();
     }
-    loadTrackers();
-  }, []);
+  }, [contextTrackers, selectedTrackerId]);
 
   // Stop camera stream on unmount
   useEffect(() => {
@@ -164,6 +173,7 @@ export const CapturePage: React.FC = () => {
 
       if (res.success) {
         setSavedData(res.data);
+        refreshDashboard(true);
       }
     } catch (err: any) {
       setError(err.message || 'Failed to save daily photograph.');

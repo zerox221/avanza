@@ -1,52 +1,46 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { api, getImageUrl } from '../services/api';
+import { useDashboard } from '../context/DashboardContext';
+import { getImageUrl } from '../services/api';
 import { Tracker } from '../types';
 import { IllustratedPlaceholder } from '../components/common/IllustratedPlaceholder';
+import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
 import {
   Plus,
   Play,
   Pause,
   Edit2,
-  Calendar,
+  Trash2,
   Flame,
   ArrowRight,
   Sparkles,
 } from 'lucide-react';
 
 export const MyProgressPage: React.FC = () => {
-  const [trackers, setTrackers] = useState<Tracker[]>([]);
-  const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
-
-  const fetchTrackers = async () => {
-    try {
-      setLoading(true);
-      const res = await api.getTrackers();
-      if (res.success && res.data) {
-        setTrackers(res.data);
-      }
-    } catch (err) {
-      console.error('Failed to load trackers:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchTrackers();
-  }, []);
+  const { trackers, loading, updateTrackerStatus, deleteTracker } = useDashboard();
+  const [trackerToDelete, setTrackerToDelete] = useState<Tracker | null>(null);
+  const [isDeleting, setIsDeleting] = useState<boolean>(false);
 
   const togglePause = async (id: string, currentStatus: string) => {
     const nextStatus = currentStatus === 'paused' ? 'active' : 'paused';
     try {
-      await api.updateTrackerStatus(id, nextStatus as any);
-      setTrackers((prev) =>
-        prev.map((t) => (t._id === id ? { ...t, status: nextStatus as any } : t))
-      );
+      await updateTrackerStatus(id, nextStatus as any);
     } catch (err) {
       console.error('Failed to update tracker status:', err);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!trackerToDelete) return;
+    setIsDeleting(true);
+    try {
+      await deleteTracker(trackerToDelete._id);
+      setTrackerToDelete(null);
+    } catch (err) {
+      console.error('Failed to delete tracker:', err);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -65,9 +59,10 @@ export const MyProgressPage: React.FC = () => {
 
       {/* Main List */}
       <main className="px-5 py-5 flex flex-col gap-4">
-        {loading ? (
-          <div className="py-20 text-center text-sm text-[var(--tx2)] font-mono animate-pulse">
-            Loading your journeys...
+        {loading && trackers.length === 0 ? (
+          <div className="py-20 text-center flex flex-col items-center justify-center gap-3">
+            <div className="w-8 h-8 border-2 border-[var(--pr)] border-t-transparent rounded-full animate-spin" />
+            <span className="text-xs text-[var(--tx2)] font-medium">Loading your journeys...</span>
           </div>
         ) : trackers.length === 0 ? (
           <div className="py-16 text-center flex flex-col items-center gap-4">
@@ -159,6 +154,14 @@ export const MyProgressPage: React.FC = () => {
                         >
                           <Edit2 size={12} /> Edit
                         </Link>
+                        <button
+                          onClick={() => setTrackerToDelete(tracker)}
+                          className="p-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors"
+                          title="Delete tracker"
+                          aria-label="Delete tracker"
+                        >
+                          <Trash2 size={13} />
+                        </button>
                       </div>
 
                       <Link
@@ -182,6 +185,16 @@ export const MyProgressPage: React.FC = () => {
           </>
         )}
       </main>
+
+      {/* Styled Delete Confirmation Alert */}
+      <ConfirmDeleteModal
+        isOpen={Boolean(trackerToDelete)}
+        title="Delete Progress Tracker"
+        itemName={trackerToDelete?.name || ''}
+        isDeleting={isDeleting}
+        onConfirm={handleConfirmDelete}
+        onClose={() => !isDeleting && setTrackerToDelete(null)}
+      />
     </motion.div>
   );
 };

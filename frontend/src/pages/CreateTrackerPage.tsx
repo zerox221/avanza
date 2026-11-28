@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useDashboard } from '../context/DashboardContext';
 import { api } from '../services/api';
 import { X, Sparkles, Check, Calendar, Clock, Palette } from 'lucide-react';
 
@@ -7,6 +8,7 @@ export const CreateTrackerPage: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id?: string }>();
   const isEditMode = Boolean(id);
+  const { refreshDashboard } = useDashboard();
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -78,6 +80,7 @@ export const CreateTrackerPage: React.FC = () => {
           coverColor,
           reminderTime,
         });
+        refreshDashboard(true);
         navigate(`/tracker/${id}`);
       } else {
         const res = await api.createTracker({
@@ -88,6 +91,7 @@ export const CreateTrackerPage: React.FC = () => {
           reminderTime,
         });
         const createdId = res.data?._id;
+        refreshDashboard(true);
         navigate(createdId ? `/tracker/${createdId}` : '/progress');
       }
     } catch (err: any) {

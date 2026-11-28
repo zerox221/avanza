@@ -1,0 +1,173 @@
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { api } from '../services/api';
+import { DashboardOverview, Tracker } from '../types';
+import { useAuth } from './AuthContext';
+
+interface DashboardContextType {
+  dashboard: DashboardOverview | null;
+  trackers: Tracker[];
+  loading: boolean;
+  isRefreshing: boolean;
+  error: string | null;
+  refreshDashboard: (silent?: boolean) => Promise<void>;
+  deleteTracker: (id: string) => Promise<boolean>;
+  updateTrackerStatus: (id: string, status: 'active' | 'paused' | 'archived') => Promise<void>;
+  updateTrackerLocally: (tracker: Tracker) => void;
+  removeTrackerLocally: (id: string) => void;
+}
+
+const DashboardContext = createContext<DashboardContextType | undefined>(undefined);
+
+export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user } = useAuth();
+  const [dashboard, setDashboard] = useState<DashboardOverview | null>(null);
+  const [trackers, setTrackers] = useState<Tracker[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Keep a ref to prevent overlapping fetches
+  const fetchingRef = useRef(false);
+
+  const fetchAll = useCallback(async (silent = false) => {
+    if (!user) {
+      setDashboard(null);
+      setTrackers([]);
+      setLoading(false);
+      return;
+    }
+
+    if (fetchingRef.current) return;
+    fetchingRef.current = true;
+
+    if (!silent) {
+      // Only set loading to true if we do not already have data
+      if (!dashboard && trackers.length === 0) {
+        setLoading(true);
+      } else {
+        setIsRefreshing(true);
+      }
+    } else {
+      setIsRefreshing(true);
+    }
+
+    try {
+      const [dashRes, trackerRes] = await Promise.all([
+        api.getDashboard().catch((err) => {
+          console.warn('Dashboard fetch warning:', err);
+          return null;
+        }),
+        api.getTrackers().catch((err) => {
+          console.warn('Trackers fetch warning:', err);
+          return null;
+        }),
+      ]);
+
+      if (dashRes?.success && dashRes.data) {
+        setDashboard(dashRes.data);
+      }
+      if (trackerRes?.success && Array.isArray(trackerRes.data)) {
+        setTrackers(trackerRes.data);
+      }
+      setError(null);
+    } catch (err: any) {
+      console.error('Failed to sync dashboard context:', err);
+      setError(err?.message || 'Failed to sync data');
+    } finally {
+      fetchingRef.current = false;
+      setLoading(false);
+      setIsRefreshing(false);
+    }
+  }, [user, dashboard, trackers.length]);
+
+  // Initial fetch on mount or user change
+  useEffect(() => {
+    if (user) {
+      fetchAll(false);
+    } else {
+      setDashboard(null);
+      setTrackers([]);
+      setLoading(false);
+    }
+  }, [user]);
+
+  const refreshDashboard = useCallback(async (silent = true) => {
+    await fetchAll(silent);
+  }, [fetchAll]);
+
+  const updateTrackerLocally = useCallback((updated: Tracker) => {
+    setTrackers((prev) => prev.map((t) => (t._id === updated._id ? updated : t)));
+  }, []);
+
+  const removeTrackerLocally = useCallback((id: string) => {
+    setTrackers((prev) => prev.filter((t) => t._id !== id));
+    setDashboard((prev) => {
+      if (!prev) return null;
+      return {
+        ...prev,
+        counts: {
+          ...prev.counts,
+          totalTrackers: Math.max(0, (prev.counts?.totalTrackers || 1) - 1),
+        },
+      };
+    });
+  }, []);
+
+  const updateTrackerStatus = useCallback(async (id: string, status: 'active' | 'paused' | 'archived') => {
+    // Optimistic update
+    setTrackers((prev) =>
+      prev.map((t) => (t._id === id ? { ...t, status } : t))
+    );
+    try {
+      await api.updateTrackerStatus(id, status);
+      // Background revalidate
+      fetchAll(true);
+    } catch (err: any) {
+      console.error('Failed to update tracker status:', err);
+      fetchAll(true);
+      throw err;
+    }
+  }, [fetchAll]);
+
+  const deleteTracker = useCallback(async (id: string): Promise<boolean> => {
+    // Optimistic remove
+    removeTrackerLocally(id);
+    try {
+      await api.deleteTracker(id);
+      // Re-sync dashboard counters in background
+      fetchAll(true);
+      return true;
+    } catch (err) {
+      console.error('Failed to delete tracker:', err);
+      fetchAll(true);
+      return false;
+    }
+  }, [removeTrackerLocally, fetchAll]);
+
+  return (
+    <DashboardContext.Provider
+      value={{
+        dashboard,
+        trackers,
+        loading,
+        isRefreshing,
+        error,
+        refreshDashboard,
+        deleteTracker,
+        updateTrackerStatus,
+        updateTrackerLocally,
+        removeTrackerLocally,
+      }}
+    >
+      {children}
+    </DashboardContext.Provider>
+  );
+};
+
+export const useDashboard = (): DashboardContextType => {
+  const context = useContext(DashboardContext);
+  if (!context) {
+    throw new Error('useDashboard must be used within a DashboardProvider');
+  }
+  return context;
+};

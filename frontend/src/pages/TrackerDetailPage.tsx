@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useDashboard } from '../context/DashboardContext';
 import { api, getImageUrl } from '../services/api';
 import { Tracker, Photo } from '../types';
 import { MonthlyHeatmap } from '../components/heatmap/MonthlyHeatmap';
 import { IllustratedPlaceholder } from '../components/common/IllustratedPlaceholder';
 import { PhotoDetailModal } from '../components/common/PhotoDetailModal';
+import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
+import { AvanzaLoadingScreen } from '../components/common/AvanzaLoadingScreen';
 import {
   ArrowLeft,
   Share2,
@@ -27,6 +30,7 @@ import {
 export const TrackerDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { deleteTracker, refreshDashboard } = useDashboard();
 
   const [tracker, setTracker] = useState<Tracker | null>(null);
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -34,7 +38,8 @@ export const TrackerDetailPage: React.FC = () => {
   const [journalView, setJournalView] = useState<'grid' | 'timeline'>('grid');
   const [showStickyBar, setShowStickyBar] = useState(false);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -84,17 +89,17 @@ export const TrackerDetailPage: React.FC = () => {
     }
   };
 
-  const handleDeleteTracker = async () => {
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      return;
-    }
+  const handleConfirmDeleteTracker = async () => {
     if (!tracker) return;
+    setIsDeleting(true);
     try {
-      await api.deleteTracker(tracker._id);
+      await deleteTracker(tracker._id);
+      setIsDeleteModalOpen(false);
       navigate('/progress');
     } catch (err) {
       console.error('Failed to delete tracker:', err);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -104,17 +109,14 @@ export const TrackerDetailPage: React.FC = () => {
       await api.deletePhoto(id, photoId);
       setPhotos((prev) => prev.filter((p) => p._id !== photoId));
       setRefreshKey((k) => k + 1);
+      refreshDashboard(true);
     } catch (err) {
       console.error('Failed to delete photo:', err);
     }
   };
 
   if (loading && !tracker) {
-    return (
-      <div className="app-container flex items-center justify-center min-h-screen">
-        <div className="text-sm font-mono text-[var(--tx2)] animate-pulse">Loading journey...</div>
-      </div>
-    );
+    return <AvanzaLoadingScreen message="Loading your progress journey..." />;
   }
 
   if (!tracker) {
@@ -247,15 +249,14 @@ export const TrackerDetailPage: React.FC = () => {
                 </button>
 
                 <button
-                  onClick={handleDeleteTracker}
-                  className={`w-full px-3 py-2 text-left text-xs font-semibold rounded-lg flex items-center gap-2 ${
-                    confirmDelete
-                      ? 'bg-red-500 text-white'
-                      : 'text-red-400 hover:bg-red-500/10'
-                  }`}
+                  onClick={() => {
+                    setIsMoreMenuOpen(false);
+                    setIsDeleteModalOpen(true);
+                  }}
+                  className="w-full px-3 py-2 text-left text-xs font-semibold rounded-lg text-red-400 hover:bg-red-500/10 flex items-center gap-2"
                 >
                   <Trash2 size={14} />
-                  {confirmDelete ? 'Tap again to delete for good' : 'Delete Tracker'}
+                  Delete Tracker
                 </button>
               </div>
             )}
@@ -608,6 +609,16 @@ export const TrackerDetailPage: React.FC = () => {
           onNoteUpdated={() => setRefreshKey((k) => k + 1)}
         />
       )}
+
+      {/* Styled Delete Confirmation Alert */}
+      <ConfirmDeleteModal
+        isOpen={isDeleteModalOpen}
+        title="Delete Progress Tracker"
+        itemName={tracker?.name || ''}
+        isDeleting={isDeleting}
+        onConfirm={handleConfirmDeleteTracker}
+        onClose={() => !isDeleting && setIsDeleteModalOpen(false)}
+      />
     </motion.div>
   );
 };
