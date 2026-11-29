@@ -54,9 +54,19 @@ export const HomePage: React.FC = () => {
   };
 
   const activeTrackers = trackers.filter((t) => t.status === 'active');
-  const allDoneToday = activeTrackers.length > 0 && activeTrackers.every((t) => t.todayCaptured);
+  const allDoneToday = activeTrackers.length > 0 && activeTrackers.every((t) => t.todayCaptured || t.todayPhoto);
 
-  const bestStreak = dashboard?.streaks?.longestStreak || (trackers.length > 0 ? Math.max(...trackers.map(t => t.currentStreak || 0), 0) : 0);
+  const bestStreak =
+    dashboard?.streaks?.longestStreak ||
+    dashboard?.streaks?.currentStreak ||
+    (trackers.length > 0
+      ? Math.max(
+          ...trackers.map((t) =>
+            Math.max(t.currentStreak || 0, (t.totalPhotos && t.totalPhotos > 0) || t.todayCaptured ? 1 : 0)
+          ),
+          0
+        )
+      : (dashboard?.counts?.totalPhotos ?? 0) > 0 ? 1 : 0);
   const totalPhotos = dashboard?.counts?.totalPhotos ?? 0;
   const activeCount = activeTrackers.length;
 
@@ -202,8 +212,12 @@ export const HomePage: React.FC = () => {
           ) : (
             <div className="flex flex-col gap-2.5">
               {activeTrackers.map((tracker) => {
-                const isDone = tracker.todayCaptured;
-                const streak = tracker.currentStreak || 0;
+                const isDone = Boolean(tracker.todayCaptured || tracker.todayPhoto);
+                // On Day 1, streak is at least 1 when captured today or has photos!
+                const streak = Math.max(
+                  tracker.currentStreak || 0,
+                  isDone || (tracker.totalPhotos && tracker.totalPhotos > 0) ? 1 : 0
+                );
 
                 return (
                   <div
@@ -299,7 +313,9 @@ export const HomePage: React.FC = () => {
                       {tracker.name}
                     </h3>
                     <span className="text-[11px] text-white/80 font-medium mt-1">
-                      {tracker.currentStreak ? `${tracker.currentStreak}-day streak` : 'Daily proof'}
+                      {completedCount > 0
+                        ? `${Math.max(1, tracker.currentStreak || 1)}-day streak`
+                        : 'Daily proof'}
                     </span>
                   </div>
                 </Link>

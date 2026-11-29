@@ -35,25 +35,37 @@ exports.getDashboardOverview = async (req, res) => {
 
     // 3. Today's capture breakdown
     const todayCapturedTrackerIds = new Set(
-      allPhotos.filter((p) => p.captureDateStr === todayStr).map((p) => p.trackerId.toString())
+      allPhotos
+        .filter((p) => {
+          if (p.captureDateStr === todayStr) return true;
+          if (p.capturedAt || p.captureTimestamp) {
+            const photoDate = getDateStringInTimezone(new Date(p.capturedAt || p.captureTimestamp), userTimezone);
+            return photoDate === todayStr;
+          }
+          return false;
+        })
+        .map((p) => p.trackerId.toString())
     );
 
     const activeTrackersEnriched = activeTrackers.map((t) => {
-      const isCapturedToday = todayCapturedTrackerIds.has(t._id.toString());
       const trackerPhotos = allPhotos.filter((p) => p.trackerId.toString() === t._id.toString());
+      const isCapturedToday = todayCapturedTrackerIds.has(t._id.toString()) || trackerPhotos.some((p) => p.captureDateStr === todayStr);
       const capturedDates = trackerPhotos.map((p) => p.captureDateStr);
       const stats = calculateStreaksAndConsistency(capturedDates, t.startDateStr, todayStr);
       const todayPhoto = isCapturedToday
-        ? trackerPhotos.find((p) => p.captureDateStr === todayStr)
+        ? trackerPhotos.find((p) => p.captureDateStr === todayStr) || trackerPhotos[trackerPhotos.length - 1]
         : null;
+
+      const currentStreak = isCapturedToday ? Math.max(1, stats.currentStreak) : stats.currentStreak;
+      const longestStreak = Math.max(stats.longestStreak, currentStreak, trackerPhotos.length > 0 ? 1 : 0);
 
       return {
         ...t,
         todayCaptured: isCapturedToday,
         todayPhoto: todayPhoto || null,
         totalPhotos: trackerPhotos.length,
-        currentStreak: stats.currentStreak,
-        longestStreak: stats.longestStreak,
+        currentStreak,
+        longestStreak,
         completionRate: stats.completionRate,
       };
     });

@@ -216,6 +216,59 @@ exports.updateProfile = async (req, res) => {
   }
 };
 
+// @desc    Change password for authenticated user
+// @route   PUT /api/auth/change-password
+// @access  Private
+exports.changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide both your current password and a new password.',
+      });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be at least 6 characters long.',
+      });
+    }
+
+    // Retrieve user including password hash
+    const user = await UserModel.findById(req.user._id, '+password');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+
+    // Compare with current password
+    const isMatch = await UserModel.comparePassword(currentPassword, user.password);
+    if (!isMatch) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current password is incorrect.',
+      });
+    }
+
+    // Hash new password and save
+    const hashedPassword = await UserModel.hashPassword(newPassword);
+    await UserModel.findByIdAndUpdate(user._id, { password: hashedPassword });
+
+    res.status(200).json({
+      success: true,
+      message: 'Password changed successfully! You can now use your new password.',
+    });
+  } catch (err) {
+    console.error('Error in changePassword:', err);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update password. Please try again.',
+    });
+  }
+};
+
 // @desc    Forgot Password (generates temporary reset token)
 // @route   POST /api/auth/forgot-password
 // @access  Public

@@ -36,7 +36,14 @@ export function getImageUrl(path: string | undefined | null, fallbackDataUrl?: s
 
 function getAuthHeader(): Record<string, string> {
   const token = localStorage.getItem('avanza_token');
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  const headers: Record<string, string> = {
+    'x-timezone': tz,
+  };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
 }
 
 async function safeFetch(url: string, options: RequestInit = {}): Promise<Response> {
@@ -109,6 +116,16 @@ export const api = {
       body: JSON.stringify(updates),
     });
     return handleResponse<{ success: boolean; user: User; message: string }>(res);
+  },
+
+  async changePassword(currentPassword: string, newPassword: string) {
+    const res = await safeFetch(`${API_BASE}/auth/change-password`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      credentials: 'include',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    return handleResponse<{ success: boolean; message: string }>(res);
   },
 
   async deleteAccount() {

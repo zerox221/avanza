@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
+import confetti from 'canvas-confetti';
 import { useDashboard } from '../context/DashboardContext';
 import { api } from '../services/api';
 import { Tracker } from '../types';
@@ -15,16 +16,17 @@ import {
   Share2,
   Calendar,
   AlertCircle,
+  Flame,
 } from 'lucide-react';
 
 export const CapturePage: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { trackers: contextTrackers, refreshDashboard } = useDashboard();
+  const { trackers: contextTrackers, refreshDashboard, markTrackerCapturedLocally } = useDashboard();
 
   const [trackers, setTrackers] = useState<Tracker[]>(contextTrackers || []);
   const [selectedTrackerId, setSelectedTrackerId] = useState<string>(
-    (location.state as any)?.trackerId || (contextTrackers?.[0]?._id || '')
+    (location.state as any)?.trackerId || ''
   );
   const [cameraActive, setCameraActive] = useState<boolean>(false);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
@@ -35,6 +37,7 @@ export const CapturePage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
   const [savedData, setSavedData] = useState<any | null>(null);
+  const [showSuccessAlert, setShowSuccessAlert] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -47,7 +50,8 @@ export const CapturePage: React.FC = () => {
     if (contextTrackers && contextTrackers.length > 0) {
       setTrackers(contextTrackers);
       if (!selectedTrackerId) {
-        setSelectedTrackerId(contextTrackers[0]._id);
+        const uncaptured = contextTrackers.find((t) => !t.todayCaptured);
+        setSelectedTrackerId(uncaptured ? uncaptured._id : contextTrackers[0]._id);
       }
     } else {
       async function loadTrackers() {
@@ -57,7 +61,8 @@ export const CapturePage: React.FC = () => {
           if (res.success && res.data) {
             setTrackers(res.data);
             if (!selectedTrackerId && res.data.length > 0) {
-              setSelectedTrackerId(res.data[0]._id);
+              const uncaptured = res.data.find((t: any) => !t.todayCaptured);
+              setSelectedTrackerId(uncaptured ? uncaptured._id : res.data[0]._id);
             }
           }
         } catch (err) {
@@ -173,6 +178,16 @@ export const CapturePage: React.FC = () => {
 
       if (res.success) {
         setSavedData(res.data);
+        setShowSuccessAlert(true);
+        markTrackerCapturedLocally(selectedTrackerId, res.data);
+        try {
+          confetti({
+            particleCount: 90,
+            spread: 70,
+            origin: { y: 0.6 },
+            colors: ['#2547E8', '#C6F04A', '#5F31C4', '#FFFFFF'],
+          });
+        } catch (e) {}
         refreshDashboard(true);
       }
     } catch (err: any) {
@@ -532,6 +547,69 @@ export const CapturePage: React.FC = () => {
           </div>
         )}
       </main>
+
+      {/* Proof Capture Celebration Alert Box */}
+      {showSuccessAlert && savedData && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
+          <div className="w-full max-w-sm rounded-[28px] bg-[#16181D] border border-[#2A2E37] p-6 shadow-2xl flex flex-col items-center text-center gap-4 relative">
+            <button
+              onClick={() => setShowSuccessAlert(false)}
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-[#23262D] text-[#8E99A8] hover:text-white flex items-center justify-center transition-colors"
+            >
+              <X size={16} />
+            </button>
+
+            <div className="w-16 h-16 rounded-2xl bg-[#C6F04A]/20 border border-[#C6F04A]/30 flex items-center justify-center text-[#C6F04A] shadow-lg shadow-[#C6F04A]/10 mt-2">
+              <Check size={36} strokeWidth={3} />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#C6F04A]">
+                PROOF VERIFIED & RECORDED
+              </span>
+              <h3 className="font-sora font-bold text-xl text-white">
+                Day {savedData?.dayNumber || 1} Captured!
+              </h3>
+              <p className="text-xs text-[#8E99A8] leading-relaxed">
+                Your photograph for <strong className="text-white">{currentTracker?.name}</strong> has been secured in the Cloudinary vault.
+              </p>
+            </div>
+
+            {/* Streak Highlight Pill */}
+            <div className="w-full py-2.5 px-4 rounded-xl bg-[#2547E8]/15 border border-[#2547E8]/30 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Flame size={18} className="text-[#C6F04A]" />
+                <span className="text-xs font-semibold text-white">Current Streak</span>
+              </div>
+              <span className="text-xs font-mono font-bold text-[#C6F04A]">
+                {Math.max(1, (currentTracker?.currentStreak || 0) + 1)} DAYS
+              </span>
+            </div>
+
+            {/* Actions */}
+            <div className="grid grid-cols-2 gap-2.5 w-full mt-1">
+              <Link
+                to={`/tracker/${selectedTrackerId}/share`}
+                className="h-11 rounded-xl bg-[#C6F04A] hover:bg-[#b5e03e] text-[#101114] text-xs font-bold flex items-center justify-center gap-1.5 shadow-md shadow-[#C6F04A]/20 active:scale-95 transition-all"
+              >
+                <Share2 size={15} />
+                <span>Share Streak</span>
+              </Link>
+
+              <button
+                onClick={() => {
+                  setShowSuccessAlert(false);
+                  navigate('/home');
+                }}
+                className="h-11 rounded-xl bg-[#2547E8] hover:bg-[#1f3bc9] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md shadow-[#2547E8]/25 active:scale-95 transition-all"
+              >
+                <span>Dashboard</span>
+                <ArrowRight size={15} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

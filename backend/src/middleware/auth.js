@@ -41,6 +41,9 @@ async function protect(req, res, next) {
     // Attach user to request (clean plain object with no password)
     const userObj = user.toObject ? user.toObject() : { ...user };
     delete userObj.password;
+    if (req.headers['x-timezone']) {
+      userObj.timezone = req.headers['x-timezone'];
+    }
     req.user = userObj;
     next();
   } catch (err) {

@@ -29,7 +29,14 @@ exports.getTrackers = async (req, res) => {
         const trackerObj = tracker.toObject ? tracker.toObject() : { ...tracker };
         const photos = await PhotoModel.find({ trackerId: trackerObj._id });
         const capturedDates = photos.map((p) => p.captureDateStr);
-        const todayCapturedPhoto = photos.find((p) => p.captureDateStr === todayStr);
+        const todayCapturedPhoto = photos.find((p) => {
+          if (p.captureDateStr === todayStr) return true;
+          if (p.capturedAt || p.captureTimestamp) {
+            const photoDate = getDateStringInTimezone(new Date(p.capturedAt || p.captureTimestamp), userTimezone);
+            return photoDate === todayStr;
+          }
+          return false;
+        });
 
         const stats = calculateStreaksAndConsistency(
           capturedDates,
@@ -37,16 +44,20 @@ exports.getTrackers = async (req, res) => {
           todayStr
         );
 
+        const isTodayCaptured = !!todayCapturedPhoto;
+        const currentStreak = isTodayCaptured ? Math.max(1, stats.currentStreak) : stats.currentStreak;
+        const longestStreak = Math.max(stats.longestStreak, currentStreak, photos.length > 0 ? 1 : 0);
+
         // Get latest photo if any
         const latestPhoto = photos.length > 0 ? photos[photos.length - 1] : null;
 
         return {
           ...trackerObj,
-          todayCaptured: !!todayCapturedPhoto,
+          todayCaptured: isTodayCaptured,
           todayPhoto: todayCapturedPhoto || null,
           totalPhotos: photos.length,
-          currentStreak: stats.currentStreak,
-          longestStreak: stats.longestStreak,
+          currentStreak,
+          longestStreak,
           completionRate: stats.completionRate,
           eligibleDays: stats.eligibleDays,
           latestPhoto,
@@ -95,7 +106,14 @@ exports.getTrackerById = async (req, res) => {
 
     const photos = await PhotoModel.find({ trackerId: trackerObj._id });
     const capturedDates = photos.map((p) => p.captureDateStr);
-    const todayCapturedPhoto = photos.find((p) => p.captureDateStr === todayStr);
+    const todayCapturedPhoto = photos.find((p) => {
+      if (p.captureDateStr === todayStr) return true;
+      if (p.capturedAt || p.captureTimestamp) {
+        const photoDate = getDateStringInTimezone(new Date(p.capturedAt || p.captureTimestamp), userTimezone);
+        return photoDate === todayStr;
+      }
+      return false;
+    });
 
     const stats = calculateStreaksAndConsistency(
       capturedDates,
@@ -103,15 +121,19 @@ exports.getTrackerById = async (req, res) => {
       todayStr
     );
 
+    const isTodayCaptured = !!todayCapturedPhoto;
+    const currentStreak = isTodayCaptured ? Math.max(1, stats.currentStreak) : stats.currentStreak;
+    const longestStreak = Math.max(stats.longestStreak, currentStreak, photos.length > 0 ? 1 : 0);
+
     res.status(200).json({
       success: true,
       data: {
         ...trackerObj,
-        todayCaptured: !!todayCapturedPhoto,
+        todayCaptured: isTodayCaptured,
         todayPhoto: todayCapturedPhoto || null,
         totalPhotos: photos.length,
-        currentStreak: stats.currentStreak,
-        longestStreak: stats.longestStreak,
+        currentStreak,
+        longestStreak,
         completionRate: stats.completionRate,
         eligibleDays: stats.eligibleDays,
       },

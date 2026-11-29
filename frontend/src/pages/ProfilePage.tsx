@@ -7,6 +7,12 @@ import { useDashboard } from '../context/DashboardContext';
 import { getPlanetAvatarUrl } from '../utils/avatar';
 import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
 import {
+  ChangePasswordModal,
+  EditProfileModal,
+  NotificationsModal,
+  PrivacyModal,
+} from '../components/profile/ProfileModals';
+import {
   User,
   Shield,
   Bell,
@@ -33,6 +39,10 @@ export const ProfilePage: React.FC = () => {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
 
   const stats = {
     trackers: trackers.length,
@@ -149,7 +159,7 @@ export const ProfilePage: React.FC = () => {
         <div className="rounded-[22px] bg-[var(--card)] border border-[var(--bd)] overflow-hidden shadow-sm flex flex-col divide-y divide-[var(--bd)]">
           {/* Edit Profile */}
           <button
-            onClick={() => showToast('Profile editor active.')}
+            onClick={() => setIsEditProfileOpen(true)}
             className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[var(--chip)]/50 transition-colors"
           >
             <span className="text-sm font-medium text-[var(--tx)]">Edit profile</span>
@@ -158,7 +168,7 @@ export const ProfilePage: React.FC = () => {
 
           {/* Change Password */}
           <button
-            onClick={() => showToast('Password update ready.')}
+            onClick={() => setIsChangePasswordOpen(true)}
             className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[var(--chip)]/50 transition-colors"
           >
             <span className="text-sm font-medium text-[var(--tx)]">Change password</span>
@@ -167,7 +177,7 @@ export const ProfilePage: React.FC = () => {
 
           {/* Notifications */}
           <button
-            onClick={() => showToast('Daily reminders enabled.')}
+            onClick={() => setIsNotificationsOpen(true)}
             className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[var(--chip)]/50 transition-colors"
           >
             <span className="text-sm font-medium text-[var(--tx)]">Notifications</span>
@@ -176,7 +186,7 @@ export const ProfilePage: React.FC = () => {
 
           {/* Privacy */}
           <button
-            onClick={() => showToast('Private & encrypted vault.')}
+            onClick={() => setIsPrivacyOpen(true)}
             className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[var(--chip)]/50 transition-colors"
           >
             <span className="text-sm font-medium text-[var(--tx)]">Privacy</span>
@@ -253,6 +263,34 @@ export const ProfilePage: React.FC = () => {
         isDeleting={isDeletingAccount}
         onClose={() => !isDeletingAccount && setIsDeleteModalOpen(false)}
         onConfirm={handleDeleteAccountConfirm}
+      />
+
+      {/* Edit Profile Modal */}
+      <EditProfileModal
+        isOpen={isEditProfileOpen}
+        onClose={() => setIsEditProfileOpen(false)}
+        onSuccess={(msg) => showToast(msg)}
+      />
+
+      {/* Change Password Modal */}
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+        onSuccess={(msg) => showToast(msg)}
+      />
+
+      {/* Notifications Modal */}
+      <NotificationsModal
+        isOpen={isNotificationsOpen}
+        onClose={() => setIsNotificationsOpen(false)}
+        onSuccess={(msg) => showToast(msg)}
+      />
+
+      {/* Privacy Modal */}
+      <PrivacyModal
+        isOpen={isPrivacyOpen}
+        onClose={() => setIsPrivacyOpen(false)}
+        onExport={handleExportData}
       />
 
       {/* Toast Notification Pill */}

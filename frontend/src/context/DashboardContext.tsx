@@ -14,6 +14,7 @@ interface DashboardContextType {
   updateTrackerStatus: (id: string, status: 'active' | 'paused' | 'archived') => Promise<void>;
   updateTrackerLocally: (tracker: Tracker) => void;
   removeTrackerLocally: (id: string) => void;
+  markTrackerCapturedLocally: (trackerId: string, photoData: any) => void;
 }
 
 const DashboardContext = createContext<DashboardContextType | undefined>(undefined);
@@ -99,6 +100,50 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setTrackers((prev) => prev.map((t) => (t._id === updated._id ? updated : t)));
   }, []);
 
+  const markTrackerCapturedLocally = useCallback((trackerId: string, photoData: any) => {
+    setTrackers((prev) =>
+      prev.map((t) => {
+        if (t._id === trackerId) {
+          const newCurrentStreak = Math.max(1, (t.currentStreak || 0) + 1);
+          return {
+            ...t,
+            todayCaptured: true,
+            totalPhotos: (t.totalPhotos || 0) + 1,
+            currentStreak: newCurrentStreak,
+            longestStreak: Math.max(newCurrentStreak, t.longestStreak || 0, 1),
+            latestPhoto: photoData,
+            todayPhoto: photoData,
+          };
+        }
+        return t;
+      })
+    );
+
+    setDashboard((prev) => {
+      if (!prev) return null;
+      const newTotal = (prev.counts?.totalPhotos || 0) + 1;
+      const newCaptured = (prev.counts?.todayCapturedCount || 0) + 1;
+      const newRemaining = Math.max(0, (prev.counts?.todayRemainingCount || 1) - 1);
+      const newCurrentStreak = Math.max(1, (prev.streaks?.currentStreak || 0));
+      const newLongestStreak = Math.max(newCurrentStreak, (prev.streaks?.longestStreak || 0), 1);
+
+      return {
+        ...prev,
+        counts: {
+          ...prev.counts,
+          totalPhotos: newTotal,
+          todayCapturedCount: newCaptured,
+          todayRemainingCount: newRemaining,
+        },
+        streaks: {
+          ...prev.streaks,
+          currentStreak: newCurrentStreak,
+          longestStreak: newLongestStreak,
+        },
+      };
+    });
+  }, []);
+
   const removeTrackerLocally = useCallback((id: string) => {
     setTrackers((prev) => prev.filter((t) => t._id !== id));
     setDashboard((prev) => {
@@ -157,6 +202,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         updateTrackerStatus,
         updateTrackerLocally,
         removeTrackerLocally,
+        markTrackerCapturedLocally,
       }}
     >
       {children}

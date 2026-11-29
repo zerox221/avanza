@@ -10,6 +10,7 @@ const {
   logout,
   getMe,
   updateProfile,
+  changePassword,
   forgotPassword,
   resetPassword,
   deleteAccount,
@@ -21,6 +22,7 @@ router.post('/login', login);
 router.post('/logout', logout);
 router.get('/me', protect, getMe);
 router.put('/profile', protect, updateProfile);
+router.put('/change-password', protect, changePassword);
 router.delete('/account', protect, deleteAccount);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
