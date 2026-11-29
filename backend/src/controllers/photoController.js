@@ -37,7 +37,7 @@ exports.capturePhoto = async (req, res) => {
   try {
     const trackerId = req.params.id;
     const userId = req.user._id;
-    const userTimezone = req.user.timezone || 'UTC';
+    const userTimezone = req.headers['x-timezone'] || req.user.timezone || 'UTC';
 
     // 1. Verify tracker exists and belongs to user
     const tracker = await TrackerModel.findById(trackerId);
@@ -244,7 +244,7 @@ exports.getMonthlyHeatmap = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Unauthorized.' });
     }
 
-    const userTimezone = req.user.timezone || 'UTC';
+    const userTimezone = req.headers['x-timezone'] || req.user.timezone || 'UTC';
     const todayStr = getDateStringInTimezone(new Date(), userTimezone);
 
     const now = new Date();
@@ -423,7 +423,7 @@ exports.getTodayStatus = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Tracker not found.' });
     }
 
-    const userTimezone = req.user.timezone || 'UTC';
+    const userTimezone = req.headers['x-timezone'] || req.user.timezone || 'UTC';
     const todayStr = getDateStringInTimezone(new Date(), userTimezone);
 
     const todayPhoto = await PhotoModel.findOne({

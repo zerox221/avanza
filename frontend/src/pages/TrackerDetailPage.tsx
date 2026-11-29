@@ -17,6 +17,7 @@ import {
   Camera,
   Columns,
   CheckCircle2,
+  Check,
   Trash2,
   Clock,
   Sparkles,
@@ -142,8 +143,12 @@ export const TrackerDetailPage: React.FC = () => {
 
   // Badges logic (7, 14, 30, 60, 100 days)
   // Ensure that if this tracker has at least 1 photo, streak is at least 1 (Day 1 counts)!
-  const currentStreak = photos.length > 0 ? Math.max(1, tracker.currentStreak || 0) : 0;
-  const longestStreak = photos.length > 0 ? Math.max(1, tracker.longestStreak || 0, currentStreak) : 0;
+  const totalPhotosCount = photos.length > 0 ? photos.length : (tracker.totalPhotos || 0);
+  const hasPhotos = totalPhotosCount > 0 || Boolean(tracker.todayCaptured) || Boolean(tracker.todayPhoto) || Boolean(tracker.latestPhoto);
+  const isCapturedToday = Boolean(tracker.todayCaptured || tracker.todayPhoto || (hasPhotos && photos.some((p) => p.captureDateStr === new Date().toISOString().split('T')[0])));
+
+  const currentStreak = hasPhotos ? Math.max(1, tracker.currentStreak || 1) : 0;
+  const longestStreak = hasPhotos ? Math.max(1, tracker.longestStreak || 1, currentStreak) : 0;
   const badgeMilestones = [7, 14, 30, 60, 100];
   const nextBadge = badgeMilestones.find((b) => b > currentStreak) || 200;
   const prevBadge = [...badgeMilestones].reverse().find((b) => b <= currentStreak) || 0;
@@ -176,7 +181,6 @@ export const TrackerDetailPage: React.FC = () => {
   });
 
   const latestPhotoUrl = tracker.latestPhoto ? getImageUrl(tracker.latestPhoto.imageUrl) : null;
-  const isCapturedToday = tracker.todayCaptured;
 
   return (
     <motion.div
@@ -473,13 +477,19 @@ export const TrackerDetailPage: React.FC = () => {
 
           {/* Action Row: Capture Today & Compare */}
           <div className="grid grid-cols-2 gap-3">
-            <Link
-              to="/capture"
-              state={{ trackerId: tracker._id }}
-              className="h-11 rounded-xl bg-[var(--pr)] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md shadow-[var(--pr)]/20 hover:scale-[1.02] active:scale-95 transition-all"
-            >
-              <Camera size={15} /> Capture today
-            </Link>
+            {isCapturedToday ? (
+              <div className="h-11 rounded-xl bg-[#C6F04A]/15 border border-[#C6F04A]/30 text-[#C6F04A] text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm">
+                <Check size={16} /> Captured today ✓
+              </div>
+            ) : (
+              <Link
+                to="/capture"
+                state={{ trackerId: tracker._id }}
+                className="h-11 rounded-xl bg-[var(--pr)] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md shadow-[var(--pr)]/20 hover:scale-[1.02] active:scale-95 transition-all"
+              >
+                <Camera size={15} /> Capture today
+              </Link>
+            )}
 
             <Link
               to={`/tracker/${tracker._id}/compare`}

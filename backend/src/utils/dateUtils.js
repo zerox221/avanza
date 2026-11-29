@@ -150,20 +150,14 @@ function calculateStreaksAndConsistency(capturedDates = [], startDateStr, todayS
     }
   }
 
-  // 3. DAY 1 GUARANTEE: If a photo exists for today, or if the latest photo was taken today or yesterday,
-  // the streak MUST be at least 1!
-  if (dateSet.has(todayFmt) && currentStreak === 0) {
-    currentStreak = 1;
-  }
-
-  if (currentStreak === 0 && sortedDates.length > 0) {
-    const latestDateStr = sortedDates[sortedDates.length - 1];
-    const latestDate = new Date(latestDateStr + 'T00:00:00Z');
-    const todayDate = new Date(todayFmt + 'T00:00:00Z');
-    const diffDays = Math.round((todayDate.getTime() - latestDate.getTime()) / (1000 * 60 * 60 * 24));
-    // If the latest photo was captured today (diff 0) or yesterday (diff 1), active streak is at least 1!
-    if (diffDays <= 1) {
+  // 3. DAY 1 GUARANTEE: If ANY photos exist in this tracker's history,
+  // currentStreak and longestStreak MUST ALWAYS be at least 1!
+  if (sortedDates.length > 0) {
+    if (currentStreak === 0) {
       currentStreak = 1;
+    }
+    if (longestStreak === 0) {
+      longestStreak = 1;
     }
   }
 
