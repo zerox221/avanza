@@ -45,8 +45,8 @@ exports.getTrackers = async (req, res) => {
         );
 
         const isTodayCaptured = !!todayCapturedPhoto;
-        const currentStreak = isTodayCaptured ? Math.max(1, stats.currentStreak) : stats.currentStreak;
-        const longestStreak = Math.max(stats.longestStreak, currentStreak, photos.length > 0 ? 1 : 0);
+        const currentStreak = photos.length > 0 ? Math.max(1, stats.currentStreak) : 0;
+        const longestStreak = photos.length > 0 ? Math.max(stats.longestStreak, currentStreak, 1) : 0;
 
         // Get latest photo if any
         const latestPhoto = photos.length > 0 ? photos[photos.length - 1] : null;
@@ -122,8 +122,8 @@ exports.getTrackerById = async (req, res) => {
     );
 
     const isTodayCaptured = !!todayCapturedPhoto;
-    const currentStreak = isTodayCaptured ? Math.max(1, stats.currentStreak) : stats.currentStreak;
-    const longestStreak = Math.max(stats.longestStreak, currentStreak, photos.length > 0 ? 1 : 0);
+    const currentStreak = photos.length > 0 ? Math.max(1, stats.currentStreak) : 0;
+    const longestStreak = photos.length > 0 ? Math.max(stats.longestStreak, currentStreak, 1) : 0;
 
     res.status(200).json({
       success: true,

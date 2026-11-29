@@ -133,7 +133,9 @@ export const MyProgressPage: React.FC = () => {
                         </Link>
                         <span className="text-xs text-[var(--tx2)] flex items-center gap-1 mt-0.5">
                           <Flame size={13} className="text-[#5F31C4]" />
-                          {isPaused ? 'Paused' : `${tracker.currentStreak || 0}-day streak`} • {tracker.totalPhotos || 0} photos
+                          {isPaused
+                            ? 'Paused'
+                            : `${(tracker.totalPhotos || 0) > 0 ? Math.max(1, tracker.currentStreak || 1) : 0}-day streak`} • {tracker.totalPhotos || 0} photos
                         </span>
                       </div>
                     </div>

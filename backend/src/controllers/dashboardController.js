@@ -56,8 +56,8 @@ exports.getDashboardOverview = async (req, res) => {
         ? trackerPhotos.find((p) => p.captureDateStr === todayStr) || trackerPhotos[trackerPhotos.length - 1]
         : null;
 
-      const currentStreak = isCapturedToday ? Math.max(1, stats.currentStreak) : stats.currentStreak;
-      const longestStreak = Math.max(stats.longestStreak, currentStreak, trackerPhotos.length > 0 ? 1 : 0);
+      const currentStreak = trackerPhotos.length > 0 ? Math.max(1, stats.currentStreak) : 0;
+      const longestStreak = trackerPhotos.length > 0 ? Math.max(stats.longestStreak, currentStreak, 1) : 0;
 
       return {
         ...t,

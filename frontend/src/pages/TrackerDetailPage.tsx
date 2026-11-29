@@ -40,6 +40,8 @@ export const TrackerDetailPage: React.FC = () => {
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [photoToDelete, setPhotoToDelete] = useState<Photo | null>(null);
+  const [isDeletingPhoto, setIsDeletingPhoto] = useState(false);
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -103,15 +105,23 @@ export const TrackerDetailPage: React.FC = () => {
     }
   };
 
-  const handleDeletePhoto = async (photoId: string) => {
-    if (!id) return;
+  const handleConfirmDeletePhoto = async () => {
+    if (!id || !photoToDelete) return;
+    setIsDeletingPhoto(true);
     try {
-      await api.deletePhoto(id, photoId);
-      setPhotos((prev) => prev.filter((p) => p._id !== photoId));
+      await api.deletePhoto(id, photoToDelete._id);
+      setPhotos((prev) => prev.filter((p) => p._id !== photoToDelete._id));
       setRefreshKey((k) => k + 1);
       refreshDashboard(true);
-    } catch (err) {
+      if (selectedPhoto?._id === photoToDelete._id) {
+        setSelectedPhoto(null);
+      }
+      setPhotoToDelete(null);
+    } catch (err: any) {
       console.error('Failed to delete photo:', err);
+      alert(err.message || 'Failed to delete photograph.');
+    } finally {
+      setIsDeletingPhoto(false);
     }
   };
 
@@ -131,8 +141,9 @@ export const TrackerDetailPage: React.FC = () => {
   }
 
   // Badges logic (7, 14, 30, 60, 100 days)
-  const currentStreak = tracker.currentStreak || 0;
-  const longestStreak = tracker.longestStreak || currentStreak;
+  // Ensure that if this tracker has at least 1 photo, streak is at least 1 (Day 1 counts)!
+  const currentStreak = photos.length > 0 ? Math.max(1, tracker.currentStreak || 0) : 0;
+  const longestStreak = photos.length > 0 ? Math.max(1, tracker.longestStreak || 0, currentStreak) : 0;
   const badgeMilestones = [7, 14, 30, 60, 100];
   const nextBadge = badgeMilestones.find((b) => b > currentStreak) || 200;
   const prevBadge = [...badgeMilestones].reverse().find((b) => b <= currentStreak) || 0;
@@ -538,7 +549,7 @@ export const TrackerDetailPage: React.FC = () => {
                     </div>
 
                     <button
-                      onClick={() => handleDeletePhoto(photo._id)}
+                      onClick={() => setPhotoToDelete(photo)}
                       aria-label="Delete entry"
                       className="w-7 h-7 rounded-lg text-[var(--tx2)] hover:text-red-400 hover:bg-red-500/10 flex items-center justify-center transition-colors"
                     >
@@ -588,7 +599,7 @@ export const TrackerDetailPage: React.FC = () => {
                   </div>
 
                   <button
-                    onClick={() => handleDeletePhoto(photo._id)}
+                    onClick={() => setPhotoToDelete(photo)}
                     aria-label="Delete"
                     className="w-8 h-8 rounded-lg text-[var(--tx2)] hover:text-red-400 hover:bg-red-500/10 flex items-center justify-center transition-colors shrink-0"
                   >
@@ -608,11 +619,26 @@ export const TrackerDetailPage: React.FC = () => {
           trackerId={id}
           onClose={() => setSelectedPhoto(null)}
           onNoteUpdated={() => setRefreshKey((k) => k + 1)}
-          onDeletePhoto={handleDeletePhoto}
+          onDeletePhoto={(photoId) => {
+            const p = photos.find((item) => item._id === photoId) || selectedPhoto;
+            if (p) setPhotoToDelete(p);
+          }}
         />
       )}
 
-      {/* Styled Delete Confirmation Alert */}
+      {/* Photo Delete Confirmation Alert Modal */}
+      <ConfirmDeleteModal
+        isOpen={Boolean(photoToDelete)}
+        title="Delete Photograph"
+        itemName={photoToDelete ? `Day ${photoToDelete.dayNumber} Photograph (${photoToDelete.captureDateStr})` : 'Photograph'}
+        itemType="photo"
+        warningText="Permanently erase this progress photograph from your visual journal and from Cloudinary. This action cannot be undone."
+        isDeleting={isDeletingPhoto}
+        onClose={() => !isDeletingPhoto && setPhotoToDelete(null)}
+        onConfirm={handleConfirmDeletePhoto}
+      />
+
+      {/* Tracker Delete Confirmation Alert Modal */}
       <ConfirmDeleteModal
         isOpen={isDeleteModalOpen}
         title="Delete Progress Tracker"

@@ -67,10 +67,7 @@ export const PhotoDetailModal: React.FC<PhotoDetailModalProps> = ({
             {onDeletePhoto && (
               <button
                 onClick={() => {
-                  if (window.confirm(`Delete photo for Day ${photo.dayNumber} permanently? It will also be deleted from Cloudinary.`)) {
-                    onDeletePhoto(photo._id);
-                    onClose();
-                  }
+                  onDeletePhoto(photo._id);
                 }}
                 title="Delete Photo"
                 className="p-1.5 text-[#55606D] hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
