@@ -86,10 +86,10 @@ export const ShareStreakPage: React.FC = () => {
   const totalPhotos = photos.length || (tracker?.totalPhotos ?? streak);
   const consistency = tracker?.completionRate || 100;
 
-  // Latest photo or tracker cover poster
-  const heroImage = photos.length > 0 && photos[photos.length - 1]?.imageUrl
+  // Always use the user's chosen tracker poster/thumbnail image
+  const heroImage = tracker?.coverImage || (photos.length > 0 && photos[photos.length - 1]?.imageUrl
     ? getImageUrl(photos[photos.length - 1].imageUrl)
-    : (tracker?.coverImage || getCinematicPlaceholderUrl(0, 800, 800));
+    : getCinematicPlaceholderUrl(0, 800, 800));
 
   const trackerName = tracker?.name || 'Daily Routine';
   const category = tracker?.category || 'Wellness';
