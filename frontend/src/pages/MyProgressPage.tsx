@@ -98,9 +98,9 @@ export const MyProgressPage: React.FC = () => {
             <div className="flex flex-col gap-3">
               <AnimatePresence>
                 {trackers.map((tracker, idx) => {
-                  const photoSrc = tracker.latestPhoto
+                  const photoSrc = tracker.coverImage || (tracker.latestPhoto
                     ? getImageUrl(tracker.latestPhoto.imageUrl)
-                    : (tracker.coverImage || getCinematicPlaceholderUrl(idx));
+                    : getCinematicPlaceholderUrl(idx));
                   const isPaused = tracker.status === 'paused';
                   const streak = Math.max(tracker.currentStreak || 0, tracker.totalPhotos ? 1 : 0);
 

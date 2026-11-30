@@ -185,7 +185,7 @@ export const HomePage: React.FC = () => {
           <div className="flex items-center gap-3.5 min-w-max">
             {trackers.map((t, idx) => {
               const isDone = isTrackerDoneToday(t);
-              const photoSrc = t.latestPhoto ? getImageUrl(t.latestPhoto.imageUrl) : (t.coverImage || getCinematicPlaceholderUrl(idx));
+              const photoSrc = t.coverImage || (t.latestPhoto ? getImageUrl(t.latestPhoto.imageUrl) : getCinematicPlaceholderUrl(idx));
 
               return (
                 <button
@@ -294,7 +294,7 @@ export const HomePage: React.FC = () => {
               <AnimatePresence>
                 {feedPhotos.map(({ photo, tracker }, idx) => {
                   const photoSrc = photo.imageUrl ? getImageUrl(photo.imageUrl) : (tracker.coverImage || getCinematicPlaceholderUrl(idx));
-                  const isGallery = photo.source === 'gallery';
+                  const trackerAvatar = tracker.coverImage || photoSrc;
                   const streakNum = tracker.currentStreak || 1;
 
                   return (
@@ -306,13 +306,13 @@ export const HomePage: React.FC = () => {
                       exit={{ opacity: 0, scale: 0.9, y: -16, transition: { duration: 0.22 } }}
                       className="p-4 flex items-start gap-3 border-b border-[var(--bd)] hover:bg-[var(--chip)]/20 transition-colors"
                     >
-                      {/* Left: 42px Avatar */}
+                      {/* Left: 42px Avatar - uses poster/cover image */}
                       <div
                         onClick={() => navigate(`/tracker/${tracker._id}`)}
                         className="w-[42px] h-[42px] rounded-full overflow-hidden bg-[var(--card)] border border-[var(--bd)] shrink-0 cursor-pointer group"
                       >
                         <img
-                          src={photoSrc}
+                          src={trackerAvatar}
                           alt={tracker.name}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />

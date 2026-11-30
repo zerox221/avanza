@@ -198,7 +198,8 @@ export const ActivityPage: React.FC = () => {
           ) : (
             <AnimatePresence>
               {filteredEntries.map(({ photo, tracker }, idx) => {
-                const photoSrc = photo.imageUrl ? getImageUrl(photo.imageUrl) : getCinematicPlaceholderUrl(idx);
+                const photoSrc = photo.imageUrl ? getImageUrl(photo.imageUrl) : (tracker.coverImage || getCinematicPlaceholderUrl(idx));
+                const trackerAvatar = tracker.coverImage || photoSrc;
                 const streakNum = tracker.currentStreak || 1;
 
                 return (
@@ -210,13 +211,13 @@ export const ActivityPage: React.FC = () => {
                     exit={{ opacity: 0, scale: 0.9, y: -16, transition: { duration: 0.22 } }}
                     className="p-4 flex items-start gap-3 border-b border-[var(--bd)] hover:bg-[var(--chip)]/20 transition-colors"
                   >
-                    {/* Left: 42px Avatar (X / Threads Style) */}
+                    {/* Left: 42px Avatar */}
                     <div
                       onClick={() => navigate(`/tracker/${tracker._id}`)}
                       className="w-[42px] h-[42px] rounded-full overflow-hidden bg-[var(--card)] border border-[var(--bd)] shrink-0 cursor-pointer group"
                     >
                       <img
-                        src={photoSrc}
+                        src={trackerAvatar}
                         alt={tracker.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                       />

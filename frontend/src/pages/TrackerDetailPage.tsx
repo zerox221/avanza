@@ -261,8 +261,8 @@ export const TrackerDetailPage: React.FC = () => {
     );
   }
 
-  const coverUrl = tracker.latestPhoto ? getImageUrl(tracker.latestPhoto.imageUrl) : getCinematicPlaceholderUrl(0, 800, 300);
-  const avatarUrl = tracker.latestPhoto ? getImageUrl(tracker.latestPhoto.imageUrl) : getCinematicPlaceholderUrl(1, 200, 200);
+  const coverUrl = tracker.coverImage || (tracker.latestPhoto ? getImageUrl(tracker.latestPhoto.imageUrl) : getCinematicPlaceholderUrl(0, 800, 300));
+  const avatarUrl = tracker.coverImage || (tracker.latestPhoto ? getImageUrl(tracker.latestPhoto.imageUrl) : getCinematicPlaceholderUrl(1, 200, 200));
 
   return (
     <div className="app-container min-h-screen flex flex-col pb-[90px] bg-[var(--bg)] text-[var(--tx)]">
