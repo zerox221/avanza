@@ -145,10 +145,41 @@ export const TrackerDetailPage: React.FC = () => {
   // Ensure that if this tracker has at least 1 photo, streak is at least 1 (Day 1 counts)!
   const totalPhotosCount = photos.length > 0 ? photos.length : (tracker.totalPhotos || 0);
   const hasPhotos = totalPhotosCount > 0 || Boolean(tracker.todayCaptured) || Boolean(tracker.todayPhoto) || Boolean(tracker.latestPhoto);
-  const isCapturedToday = Boolean(tracker.todayCaptured || tracker.todayPhoto || (hasPhotos && photos.some((p) => p.captureDateStr === new Date().toISOString().split('T')[0])));
+  const localTodayStr = new Intl.DateTimeFormat('en-CA').format(new Date());
 
-  const currentStreak = hasPhotos ? Math.max(1, tracker.currentStreak || 1) : 0;
-  const longestStreak = hasPhotos ? Math.max(1, tracker.longestStreak || 1, currentStreak) : 0;
+  const computedStreakFromPhotos = React.useMemo(() => {
+    if (!photos || photos.length === 0) return 0;
+    const dateSet = new Set(photos.map((p) => p.captureDateStr?.split('T')[0]).filter(Boolean) as string[]);
+    let streak = 0;
+    let checkDate = new Date(localTodayStr + 'T00:00:00Z');
+
+    if (dateSet.has(localTodayStr)) {
+      while (dateSet.has(checkDate.toISOString().split('T')[0])) {
+        streak++;
+        checkDate.setUTCDate(checkDate.getUTCDate() - 1);
+      }
+    } else {
+      checkDate.setUTCDate(checkDate.getUTCDate() - 1);
+      while (dateSet.has(checkDate.toISOString().split('T')[0])) {
+        streak++;
+        checkDate.setUTCDate(checkDate.getUTCDate() - 1);
+      }
+    }
+    return Math.max(streak, photos.length > 0 ? 1 : 0);
+  }, [photos, localTodayStr]);
+
+  const isCapturedToday = Boolean(
+    tracker.todayCaptured ||
+    tracker.todayPhoto ||
+    (hasPhotos && photos.some((p) => p.captureDateStr === localTodayStr || (p.capturedAt && new Date(p.capturedAt).toLocaleDateString('en-CA') === localTodayStr)))
+  );
+
+  const currentStreak = hasPhotos
+    ? Math.max(tracker.currentStreak || 0, computedStreakFromPhotos, 1)
+    : 0;
+  const longestStreak = hasPhotos
+    ? Math.max(tracker.longestStreak || 0, currentStreak, 1)
+    : 0;
   const badgeMilestones = [7, 14, 30, 60, 100];
   const nextBadge = badgeMilestones.find((b) => b > currentStreak) || 200;
   const prevBadge = [...badgeMilestones].reverse().find((b) => b <= currentStreak) || 0;

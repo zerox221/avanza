@@ -17,7 +17,7 @@ const {
 exports.getDashboardOverview = async (req, res) => {
   try {
     const userId = req.user._id;
-    const userTimezone = req.user.timezone || 'UTC';
+    const userTimezone = req.headers['x-timezone'] || req.user.timezone || 'UTC';
     const todayStr = getDateStringInTimezone(new Date(), userTimezone);
 
     // 1. Fetch user's trackers
@@ -44,11 +44,11 @@ exports.getDashboardOverview = async (req, res) => {
           }
           return false;
         })
-        .map((p) => p.trackerId.toString())
+        .map((p) => (p.trackerId ? p.trackerId.toString() : ''))
     );
 
     const activeTrackersEnriched = activeTrackers.map((t) => {
-      const trackerPhotos = allPhotos.filter((p) => p.trackerId.toString() === t._id.toString());
+      const trackerPhotos = allPhotos.filter((p) => p.trackerId && p.trackerId.toString() === t._id.toString());
       const isCapturedToday = todayCapturedTrackerIds.has(t._id.toString()) || trackerPhotos.some((p) => p.captureDateStr === todayStr);
       const capturedDates = trackerPhotos.map((p) => p.captureDateStr);
       const stats = calculateStreaksAndConsistency(capturedDates, t.startDateStr, todayStr);
@@ -92,7 +92,7 @@ exports.getDashboardOverview = async (req, res) => {
     allTrackers.forEach((t) => trackerMap.set(t._id.toString(), t));
 
     const recentPhotos = sortedPhotos.slice(0, 8).map((p) => {
-      const tracker = trackerMap.get(p.trackerId.toString());
+      const tracker = trackerMap.get(p.trackerId ? p.trackerId.toString() : '');
       return {
         ...p,
         trackerName: tracker ? tracker.name : 'Unknown Journey',
@@ -194,7 +194,7 @@ exports.getDashboardOverview = async (req, res) => {
 exports.getAnalytics = async (req, res) => {
   try {
     const userId = req.user._id;
-    const userTimezone = req.user.timezone || 'UTC';
+    const userTimezone = req.headers['x-timezone'] || req.user.timezone || 'UTC';
 
     const trackers = await TrackerModel.find({ userId });
     const photos = await PhotoModel.find({ userId });
@@ -209,7 +209,7 @@ exports.getAnalytics = async (req, res) => {
     });
 
     photos.forEach((p) => {
-      const tracker = trackers.find((t) => t._id.toString() === p.trackerId.toString());
+      const tracker = trackers.find((t) => p.trackerId && t._id.toString() === p.trackerId.toString());
       if (tracker && categoryStats[tracker.category]) {
         categoryStats[tracker.category].photos++;
       }
@@ -275,7 +275,7 @@ exports.getActivityFeed = async (req, res) => {
     }
 
     // Filter by range (today, 7days, all)
-    const userTimezone = req.user.timezone || 'UTC';
+    const userTimezone = req.headers['x-timezone'] || req.user.timezone || 'UTC';
     const todayStr = getDateStringInTimezone(new Date(), userTimezone);
 
     if (range === 'today') {

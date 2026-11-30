@@ -18,7 +18,7 @@ const {
 exports.getTrackers = async (req, res) => {
   try {
     const userId = req.user._id;
-    const userTimezone = req.user.timezone || 'UTC';
+    const userTimezone = req.headers['x-timezone'] || req.user.timezone || 'UTC';
     const todayStr = getDateStringInTimezone(new Date(), userTimezone);
 
     const trackers = await TrackerModel.find({ userId });
@@ -101,7 +101,7 @@ exports.getTrackerById = async (req, res) => {
     }
 
     const trackerObj = tracker.toObject ? tracker.toObject() : { ...tracker };
-    const userTimezone = req.user.timezone || 'UTC';
+    const userTimezone = req.headers['x-timezone'] || req.user.timezone || 'UTC';
     const todayStr = getDateStringInTimezone(new Date(), userTimezone);
 
     const photos = await PhotoModel.find({ trackerId: trackerObj._id });
@@ -172,7 +172,7 @@ exports.createTracker = async (req, res) => {
       });
     }
 
-    const userTimezone = req.user.timezone || 'UTC';
+    const userTimezone = req.headers['x-timezone'] || req.user.timezone || 'UTC';
     const now = new Date();
     const startDateStr = getDateStringInTimezone(now, userTimezone);
 

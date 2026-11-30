@@ -135,7 +135,7 @@ export const MyProgressPage: React.FC = () => {
                           <Flame size={13} className="text-[#5F31C4]" />
                           {isPaused
                             ? 'Paused'
-                            : `${(tracker.totalPhotos || 0) > 0 ? Math.max(1, tracker.currentStreak || 1) : 0}-day streak`} • {tracker.totalPhotos || 0} photos
+                            : `${Math.max(tracker.currentStreak || 0, (tracker.totalPhotos || 0) > 0 ? 1 : 0)}-day streak`} • {tracker.totalPhotos || 0} photos
                         </span>
                       </div>
                     </div>

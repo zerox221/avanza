@@ -54,7 +54,17 @@ export const HomePage: React.FC = () => {
   };
 
   const activeTrackers = trackers.filter((t) => t.status === 'active');
-  const allDoneToday = activeTrackers.length > 0 && activeTrackers.every((t) => t.todayCaptured || t.todayPhoto);
+  const localTodayStr = new Intl.DateTimeFormat('en-CA').format(new Date());
+
+  const isTrackerDoneToday = (t: any) => {
+    return Boolean(
+      t.todayCaptured ||
+      t.todayPhoto ||
+      (t.latestPhoto && (t.latestPhoto.captureDateStr === localTodayStr || (t.latestPhoto.capturedAt && new Date(t.latestPhoto.capturedAt).toLocaleDateString('en-CA') === localTodayStr)))
+    );
+  };
+
+  const allDoneToday = activeTrackers.length > 0 && activeTrackers.every((t) => isTrackerDoneToday(t));
 
   const bestStreak =
     dashboard?.streaks?.longestStreak ||
@@ -212,7 +222,7 @@ export const HomePage: React.FC = () => {
           ) : (
             <div className="flex flex-col gap-2.5">
               {activeTrackers.map((tracker) => {
-                const isDone = Boolean(tracker.todayCaptured || tracker.todayPhoto);
+                const isDone = isTrackerDoneToday(tracker);
                 // On Day 1, streak is at least 1 when captured today or has photos!
                 const streak = Math.max(
                   tracker.currentStreak || 0,

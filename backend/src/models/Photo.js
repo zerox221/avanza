@@ -98,20 +98,47 @@ photoSchema.index({ trackerId: 1, captureDateStr: 1 }, { unique: true });
 
 const MongoosePhoto = mongoose.models.Photo || mongoose.model('Photo', photoSchema);
 
+function normalizePhotoQuery(query = {}) {
+  if (!query || typeof query !== 'object') return query;
+  const normalized = { ...query };
+
+  if (normalized.trackerId !== undefined && normalized.trackerId !== null) {
+    const raw = normalized.trackerId;
+    if (typeof raw === 'string' || (raw && raw._bsontype === 'ObjectID') || raw instanceof mongoose.Types.ObjectId) {
+      const strVal = raw.toString();
+      const objVal = mongoose.Types.ObjectId.isValid(strVal) ? new mongoose.Types.ObjectId(strVal) : null;
+      normalized.trackerId = { $in: objVal ? [strVal, objVal] : [strVal] };
+    }
+  }
+
+  if (normalized.userId !== undefined && normalized.userId !== null) {
+    const raw = normalized.userId;
+    if (typeof raw === 'string' || (raw && raw._bsontype === 'ObjectID') || raw instanceof mongoose.Types.ObjectId) {
+      const strVal = raw.toString();
+      const objVal = mongoose.Types.ObjectId.isValid(strVal) ? new mongoose.Types.ObjectId(strVal) : null;
+      normalized.userId = { $in: objVal ? [strVal, objVal] : [strVal] };
+    }
+  }
+
+  return normalized;
+}
+
 const PhotoModel = {
   async find(query = {}) {
+    const normalized = normalizePhotoQuery(query);
     if (isUsingEmbedded()) {
       const photos = await embeddedCollections.photos.find(query);
       return photos.sort({ captureDateStr: 1 });
     }
-    return await MongoosePhoto.find(query).sort({ captureDateStr: 1 }).lean().exec();
+    return await MongoosePhoto.find(normalized).sort({ captureDateStr: 1 }).lean().exec();
   },
 
   async findOne(query = {}) {
+    const normalized = normalizePhotoQuery(query);
     if (isUsingEmbedded()) {
       return await embeddedCollections.photos.findOne(query);
     }
-    return await MongoosePhoto.findOne(query).lean().exec();
+    return await MongoosePhoto.findOne(normalized).lean().exec();
   },
 
   async findById(id) {
@@ -144,24 +171,27 @@ const PhotoModel = {
   },
 
   async deleteMany(query = {}) {
+    const normalized = normalizePhotoQuery(query);
     if (isUsingEmbedded()) {
       return await embeddedCollections.photos.deleteMany(query);
     }
-    return await MongoosePhoto.deleteMany(query).exec();
+    return await MongoosePhoto.deleteMany(normalized).exec();
   },
 
   async countDocuments(query = {}) {
+    const normalized = normalizePhotoQuery(query);
     if (isUsingEmbedded()) {
       return await embeddedCollections.photos.countDocuments(query);
     }
-    return await MongoosePhoto.countDocuments(query).exec();
+    return await MongoosePhoto.countDocuments(normalized).exec();
   },
 
   async distinct(field, query = {}) {
+    const normalized = normalizePhotoQuery(query);
     if (isUsingEmbedded()) {
       return await embeddedCollections.photos.distinct(field, query);
     }
-    return await MongoosePhoto.distinct(field, query).exec();
+    return await MongoosePhoto.distinct(field, normalized).exec();
   },
 };
 
