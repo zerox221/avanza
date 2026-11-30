@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useDashboard } from '../context/DashboardContext';
 import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
+import { ImageViewerModal } from '../components/common/ImageViewerModal';
 import {
   ChevronRight,
   Moon,
@@ -25,6 +26,8 @@ import {
   Check,
   Camera,
   Upload,
+  Loader2,
+  Eye,
 } from 'lucide-react';
 
 export const ProfilePage: React.FC = () => {
@@ -40,6 +43,7 @@ export const ProfilePage: React.FC = () => {
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [isPreviewAvatarOpen, setIsPreviewAvatarOpen] = useState(false);
 
   // Edit profile form
   const [name, setName] = useState(user?.name || '');
@@ -54,6 +58,7 @@ export const ProfilePage: React.FC = () => {
     if (!file) return;
 
     setIsUploadingAvatar(true);
+    showToast('Uploading profile photo...');
     const reader = new FileReader();
     reader.onload = async (event) => {
       const dataUrl = event.target?.result as string;
@@ -165,27 +170,59 @@ export const ProfilePage: React.FC = () => {
 
         {/* Profile Info Row: Avatar & Edit Button */}
         <div className="px-4 flex items-end justify-between -mt-[38px] relative z-10">
-          {/* Avatar Container with Tap to Change Photo */}
+          {/* Avatar Container with Tap to View Photo or Upload */}
           <div className="relative group">
             <div
-              onClick={() => avatarInputRef.current?.click()}
-              className="w-[84px] h-[84px] rounded-full overflow-hidden bg-[var(--card)] border-4 border-[var(--bg)] shadow-md flex items-center justify-center font-bold text-2xl text-[var(--tx)] cursor-pointer group-hover:opacity-90 transition-opacity"
+              onClick={() => {
+                if (isUploadingAvatar) return;
+                if (user?.avatar) {
+                  setIsPreviewAvatarOpen(true);
+                } else {
+                  avatarInputRef.current?.click();
+                }
+              }}
+              title={user?.avatar ? 'Click to view photo' : 'Click to upload photo'}
+              className="relative w-[84px] h-[84px] rounded-full overflow-hidden bg-[var(--card)] border-4 border-[var(--bg)] shadow-md flex items-center justify-center font-bold text-2xl text-[var(--tx)] cursor-pointer hover:opacity-95 transition-all group"
             >
               {user?.avatar ? (
-                <img src={user.avatar} alt="Profile" className="w-full h-full object-cover" />
+                <>
+                  <img src={user.avatar} alt="Profile" className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                  {/* Subtle hover icon indicating viewable photo */}
+                  <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                    <Eye size={20} className="drop-shadow" />
+                  </div>
+                </>
               ) : (
                 user?.name ? user.name.charAt(0).toUpperCase() : 'B'
               )}
+
+              {/* Uploading Spinner Overlay */}
+              {isUploadingAvatar && (
+                <div className="absolute inset-0 bg-black/75 backdrop-blur-sm flex flex-col items-center justify-center z-20">
+                  <Loader2 size={24} className="text-[var(--pr)] animate-spin" />
+                  <span className="text-[9px] font-bold text-white mt-1 uppercase tracking-wider">
+                    Saving...
+                  </span>
+                </div>
+              )}
             </div>
 
-            {/* Quick Camera badge overlay */}
+            {/* Quick Camera badge overlay to change photo */}
             <button
               type="button"
-              onClick={() => avatarInputRef.current?.click()}
+              disabled={isUploadingAvatar}
+              onClick={(e) => {
+                e.stopPropagation();
+                avatarInputRef.current?.click();
+              }}
               className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-[var(--pr)] text-[var(--on)] border-2 border-[var(--bg)] flex items-center justify-center shadow-md hover:scale-110 active:scale-95 transition-transform"
-              title="Upload photo"
+              title="Change photo"
             >
-              <Camera size={13} strokeWidth={2.5} />
+              {isUploadingAvatar ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <Camera size={13} strokeWidth={2.5} />
+              )}
             </button>
           </div>
 
@@ -208,9 +245,20 @@ export const ProfilePage: React.FC = () => {
           <div className="flex items-center gap-2 mb-1">
             <button
               onClick={() => avatarInputRef.current?.click()}
+              disabled={isUploadingAvatar}
               className="h-8 px-3 rounded-full border border-[var(--bd)] bg-[var(--card)] text-xs font-semibold text-[var(--tx)] hover:bg-[var(--chip)] transition-colors flex items-center gap-1.5"
             >
-              <Upload size={13} /> Change photo
+              {isUploadingAvatar ? (
+                <>
+                  <Loader2 size={13} className="animate-spin text-[var(--pr)]" />
+                  <span>Uploading...</span>
+                </>
+              ) : (
+                <>
+                  <Upload size={13} />
+                  <span>Change photo</span>
+                </>
+              )}
             </button>
 
             <button
@@ -462,6 +510,15 @@ export const ProfilePage: React.FC = () => {
           confirmText="Delete my account"
           isLoading={isDeletingAccount}
           iconType="warning"
+        />
+
+        {/* Fullscreen Profile Picture Lightbox Viewer */}
+        <ImageViewerModal
+          isOpen={isPreviewAvatarOpen}
+          onClose={() => setIsPreviewAvatarOpen(false)}
+          imageUrl={user?.avatar || ''}
+          title={user?.name || 'Profile Picture'}
+          subtitle={user?.email || 'Proofly VIP Member'}
         />
 
         {/* Toast */}

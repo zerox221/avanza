@@ -25,10 +25,10 @@ import {
   Image as ImageIcon,
 } from 'lucide-react';
 import {
-  CrimsonClubCard,
-  CyberCobaltCard,
-  EmeraldAccessCard,
-  SolarGoldCard,
+  IdolLanyardCard,
+  HapeCollectibleCard,
+  CyberpunkHoloCard,
+  EditorialAuraCard,
 } from '../components/share/MembershipCards';
 
 export type BadgeTheme = 'red' | 'blue' | 'green' | 'yellow';
@@ -41,10 +41,10 @@ interface ThemeTab {
 }
 
 const THEME_TABS: ThemeTab[] = [
-  { id: 'red', label: 'Crimson Red', badge: 'Main Vocal', color: '#DC2626' },
-  { id: 'blue', label: 'Cyber Cobalt', badge: 'Lead Dancer', color: '#2563EB' },
-  { id: 'green', label: 'Emerald Green', badge: 'Main Dancer', color: '#059669' },
-  { id: 'yellow', label: 'Solar Gold', badge: 'Gold VIP', color: '#EAB308' },
+  { id: 'red', label: 'Idol Pass', badge: 'VIP Lanyard', color: '#DC2626' },
+  { id: 'blue', label: '3D Hape', badge: 'NFT Card', color: '#1E6BFF' },
+  { id: 'green', label: 'Cyberpunk', badge: 'Neo-Tokyo', color: '#00F0FF' },
+  { id: 'yellow', label: 'Editorial', badge: 'Luxe Journal', color: '#D4AF37' },
 ];
 
 export const ShareStreakPage: React.FC = () => {
@@ -251,18 +251,21 @@ export const ShareStreakPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Lanyard Top Strings Effect for authentic feel */}
+        {/* Card Display Container */}
         <div className="relative flex flex-col items-center">
-          <div className="w-4 h-6 border-x-2 border-dashed border-white/20 mb-[-6px] z-0" />
+          {/* Lanyard Top Strings Effect for the Idol lanyard card */}
+          {selectedTheme === 'red' && (
+            <div className="w-4 h-6 border-x-2 border-dashed border-white/20 mb-[-6px] z-0" />
+          )}
 
           {/* ==============================================================
-              THE SELECTED VIP MEMBERSHIP CARD CANVAS
+              THE SELECTED VIP MEMBERSHIP CARD CANVAS (4 Unique Energies)
              ============================================================== */}
           <div className="relative z-10 drop-shadow-2xl">
-            {selectedTheme === 'red' && <CrimsonClubCard {...cardProps} />}
-            {selectedTheme === 'blue' && <CyberCobaltCard {...cardProps} />}
-            {selectedTheme === 'green' && <EmeraldAccessCard {...cardProps} />}
-            {selectedTheme === 'yellow' && <SolarGoldCard {...cardProps} />}
+            {selectedTheme === 'red' && <IdolLanyardCard {...cardProps} />}
+            {selectedTheme === 'blue' && <HapeCollectibleCard {...cardProps} />}
+            {selectedTheme === 'green' && <CyberpunkHoloCard {...cardProps} />}
+            {selectedTheme === 'yellow' && <EditorialAuraCard {...cardProps} />}
           </div>
         </div>
 
