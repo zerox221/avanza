@@ -43,8 +43,7 @@ export const WelcomePage: React.FC = () => {
   }, []);
 
   return (
-    <div className="proofly-shell min-h-screen flex items-center justify-center p-0">
-      <div className="app-container min-h-screen flex flex-col justify-between px-6 py-10 bg-[var(--bg)] text-[var(--tx)]">
+    <div className="app-container min-h-screen flex flex-col justify-between px-4 py-8 bg-[var(--bg)] text-[var(--tx)]">
         {/* Brand Wordmark */}
         <div className="pt-2">
           <span className="font-bold text-2xl tracking-tight text-[var(--tx)]">
@@ -112,6 +111,5 @@ export const WelcomePage: React.FC = () => {
           </Link>
         </div>
       </div>
-    </div>
   );
 };

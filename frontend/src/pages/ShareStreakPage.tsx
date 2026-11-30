@@ -155,9 +155,8 @@ export const ShareStreakPage: React.FC = () => {
   };
 
   return (
-    <div className="proofly-shell min-h-screen flex items-center justify-center p-0">
-      <div className="app-container min-h-screen flex flex-col pb-10 bg-[var(--bg)] text-[var(--tx)]">
-        {/* Header */}
+    <div className="app-container min-h-screen flex flex-col pb-10 bg-[var(--bg)] text-[var(--tx)]">
+      {/* Header */}
         <header className="sticky top-0 z-30 h-14 bg-[var(--navbg)] backdrop-blur-xl border-b border-[var(--bd)] px-4 flex items-center justify-between">
           <button
             onClick={() => navigate(-1)}
@@ -319,13 +318,12 @@ export const ShareStreakPage: React.FC = () => {
 
         {/* Toast */}
         {toastMessage && (
-          <div className="fixed bottom-[80px] left-0 right-0 z-50 max-w-[480px] mx-auto px-4 pointer-events-none">
+          <div className="fixed bottom-[80px] left-0 right-0 z-50 max-w-[600px] mx-auto px-4 pointer-events-none">
             <div className="px-4 py-2.5 rounded-full bg-[var(--tx)] text-[var(--bg)] text-sm font-semibold shadow-lg text-center mx-auto w-fit pointer-events-auto">
               {toastMessage}
             </div>
           </div>
         )}
       </div>
-    </div>
   );
 };

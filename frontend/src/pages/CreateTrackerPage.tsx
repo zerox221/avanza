@@ -86,8 +86,7 @@ export const CreateTrackerPage: React.FC = () => {
   };
 
   return (
-    <div className="proofly-shell min-h-screen flex items-center justify-center p-0">
-      <div className="app-container min-h-screen flex flex-col bg-[var(--bg)] text-[var(--tx)]">
+    <div className="app-container min-h-screen flex flex-col bg-[var(--bg)] text-[var(--tx)]">
         {/* Header with Close (X), Title and Accent Create/Save Pill Button */}
         <header className="sticky top-0 z-20 h-14 bg-[var(--navbg)] backdrop-blur-xl border-b border-[var(--bd)] px-4 flex items-center justify-between">
           <button
@@ -218,6 +217,5 @@ export const CreateTrackerPage: React.FC = () => {
           )}
         </form>
       </div>
-    </div>
   );
 };

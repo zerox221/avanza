@@ -61,8 +61,7 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="proofly-shell min-h-screen flex items-center justify-center p-0">
-      <div className="app-container min-h-screen flex flex-col justify-between px-6 py-6 bg-[var(--bg)] text-[var(--tx)]">
+    <div className="app-container min-h-screen flex flex-col justify-between px-4 py-6 bg-[var(--bg)] text-[var(--tx)]">
         {/* Header with Back Arrow and Wordmark */}
         <div className="flex items-center justify-between pt-2">
           <Link
@@ -199,6 +198,5 @@ export const RegisterPage: React.FC = () => {
           </Link>
         </div>
       </div>
-    </div>
   );
 };

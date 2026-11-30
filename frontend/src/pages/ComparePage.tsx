@@ -85,9 +85,8 @@ export const ComparePage: React.FC = () => {
   const afterUrl = afterPhoto?.imageUrl ? getImageUrl(afterPhoto.imageUrl) : getCinematicPlaceholderUrl(1);
 
   return (
-    <div className="proofly-shell min-h-screen flex items-center justify-center p-0">
-      <div className="app-container min-h-screen flex flex-col pb-[60px] bg-[var(--bg)] text-[var(--tx)]">
-        {/* Header with Back, Title, Tracker Name & Share */}
+    <div className="app-container min-h-screen flex flex-col pb-[60px] bg-[var(--bg)] text-[var(--tx)]">
+      {/* Header with Back, Title, Tracker Name & Share */}
         <header className="sticky top-0 z-30 h-14 bg-[var(--navbg)] backdrop-blur-xl border-b border-[var(--bd)] px-4 flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -260,6 +259,5 @@ export const ComparePage: React.FC = () => {
           )}
         </main>
       </div>
-    </div>
   );
 };

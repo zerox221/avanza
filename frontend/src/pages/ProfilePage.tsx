@@ -116,9 +116,8 @@ export const ProfilePage: React.FC = () => {
     (trackers.length > 0 ? Math.max(...trackers.map((t) => t.currentStreak || 0), 0) : 0);
 
   return (
-    <div className="proofly-shell min-h-screen flex items-center justify-center p-0">
-      <div className="app-container min-h-screen flex flex-col pb-[90px] bg-[var(--bg)] text-[var(--tx)]">
-        {/* Tint Banner with Streak-Grid Art */}
+    <div className="app-container min-h-screen flex flex-col pb-[90px] bg-[var(--bg)] text-[var(--tx)]">
+      {/* Tint Banner with Streak-Grid Art */}
         <div className="relative w-full h-[120px] bg-[var(--tint)] overflow-hidden border-b border-[var(--bd)] flex items-center justify-center">
           {/* Subtle 8x4 Grid Art */}
           <div className="grid grid-cols-10 gap-1.5 opacity-35">
@@ -133,7 +132,7 @@ export const ProfilePage: React.FC = () => {
         </div>
 
         {/* Profile Info Row: Avatar & Edit Button */}
-        <div className="px-5 flex items-end justify-between -mt-[38px] relative z-10">
+        <div className="px-4 flex items-end justify-between -mt-[38px] relative z-10">
           <div className="w-[76px] h-[76px] rounded-full overflow-hidden bg-[var(--card)] border-4 border-[var(--bg)] shadow-md flex items-center justify-center font-bold text-2xl text-[var(--tx)]">
             {user?.name ? user.name.charAt(0).toUpperCase() : 'B'}
           </div>
@@ -147,7 +146,7 @@ export const ProfilePage: React.FC = () => {
         </div>
 
         {/* Name, Email and Stats Line */}
-        <div className="px-5 pt-3 pb-5 flex flex-col gap-1 border-b border-[var(--bd)]">
+        <div className="px-4 pt-3 pb-5 flex flex-col gap-1 border-b border-[var(--bd)]">
           <h1 className="font-bold text-[24px] text-[var(--tx)] leading-tight">
             {user?.name || 'Balam Chauhan'}
           </h1>
@@ -179,7 +178,7 @@ export const ProfilePage: React.FC = () => {
           {/* Edit Profile */}
           <button
             onClick={() => setIsEditProfileOpen(true)}
-            className="px-5 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
+            className="px-4 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
           >
             <div className="flex items-center gap-3">
               <User size={18} className="text-[var(--tx2)]" />
@@ -191,7 +190,7 @@ export const ProfilePage: React.FC = () => {
           {/* Change Password */}
           <button
             onClick={() => setIsChangePasswordOpen(true)}
-            className="px-5 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
+            className="px-4 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
           >
             <div className="flex items-center gap-3">
               <Lock size={18} className="text-[var(--tx2)]" />
@@ -203,7 +202,7 @@ export const ProfilePage: React.FC = () => {
           {/* Notifications */}
           <button
             onClick={() => showToast('Daily reminders active (8:00 PM)')}
-            className="px-5 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
+            className="px-4 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
           >
             <div className="flex items-center gap-3">
               <Bell size={18} className="text-[var(--tx2)]" />
@@ -217,7 +216,7 @@ export const ProfilePage: React.FC = () => {
           {/* Privacy */}
           <button
             onClick={() => showToast('All journals are private to your device')}
-            className="px-5 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
+            className="px-4 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
           >
             <div className="flex items-center gap-3">
               <Shield size={18} className="text-[var(--tx2)]" />
@@ -231,7 +230,7 @@ export const ProfilePage: React.FC = () => {
           {/* Theme Row (Toggles light / dark) */}
           <button
             onClick={toggleTheme}
-            className="px-5 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
+            className="px-4 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
           >
             <div className="flex items-center gap-3">
               {theme === 'dark' ? <Moon size={18} className="text-[var(--tx2)]" /> : <Sun size={18} className="text-[var(--tx2)]" />}
@@ -245,7 +244,7 @@ export const ProfilePage: React.FC = () => {
           {/* Export Data */}
           <button
             onClick={handleExportData}
-            className="px-5 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
+            className="px-4 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
           >
             <div className="flex items-center gap-3">
               <Download size={18} className="text-[var(--tx2)]" />
@@ -257,7 +256,7 @@ export const ProfilePage: React.FC = () => {
           {/* Delete Account (in --er red) */}
           <button
             onClick={() => setIsDeleteModalOpen(true)}
-            className="px-5 py-4 flex items-center justify-between text-left hover:bg-[var(--er)]/10 transition-colors"
+            className="px-4 py-4 flex items-center justify-between text-left hover:bg-[var(--er)]/10 transition-colors"
           >
             <div className="flex items-center gap-3 text-[var(--er)]">
               <Trash2 size={18} />
@@ -269,7 +268,7 @@ export const ProfilePage: React.FC = () => {
           {/* Log Out */}
           <button
             onClick={handleLogout}
-            className="px-5 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
+            className="px-4 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
           >
             <div className="flex items-center gap-3 text-[var(--tx2)]">
               <LogOut size={18} />
@@ -407,7 +406,7 @@ export const ProfilePage: React.FC = () => {
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 15 }}
-              className="fixed bottom-[80px] left-0 right-0 z-50 max-w-[480px] mx-auto px-4 pointer-events-none"
+              className="fixed bottom-[80px] left-0 right-0 z-50 max-w-[600px] mx-auto px-4 pointer-events-none"
             >
               <div className="px-4 py-2.5 rounded-full bg-[var(--tx)] text-[var(--bg)] text-sm font-semibold shadow-lg text-center mx-auto w-fit pointer-events-auto">
                 {toastMessage}
@@ -416,6 +415,5 @@ export const ProfilePage: React.FC = () => {
           )}
         </AnimatePresence>
       </div>
-    </div>
   );
 };

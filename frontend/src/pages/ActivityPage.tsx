@@ -94,9 +94,8 @@ export const ActivityPage: React.FC = () => {
   };
 
   return (
-    <div className="proofly-shell min-h-screen flex items-center justify-center p-0">
-      <div className="app-container min-h-screen flex flex-col pb-[90px] bg-[var(--bg)] text-[var(--tx)]">
-        {/* Sticky Header with Pill Search */}
+    <div className="app-container min-h-screen flex flex-col pb-[90px] bg-[var(--bg)] text-[var(--tx)]">
+      {/* Sticky Header with Pill Search */}
         <header className="sticky top-0 z-20 bg-[var(--navbg)] backdrop-blur-xl border-b border-[var(--bd)] p-4 flex flex-col gap-3">
           {/* Pill Search Field (11 x 18 padding, --chip fill, no border) */}
           <div className="relative w-full">
@@ -249,6 +248,5 @@ export const ActivityPage: React.FC = () => {
           )}
         </main>
       </div>
-    </div>
   );
 };

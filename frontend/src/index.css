@@ -67,22 +67,32 @@
 /* Outer desktop wrapper background */
 .proofly-shell {
   min-height: 100vh;
-  background-color: #07080A;
+  background-color: var(--bg);
 }
 
-html:not(.dark) .proofly-shell {
-  background-color: #EDF0F2;
-}
-
-/* App container constrained to max 480px on desktop with neutral background */
+/* App container */
 .app-container {
-  max-width: 480px;
+  width: 100%;
+  max-width: 600px;
   margin-left: auto;
   margin-right: auto;
   min-height: 100vh;
   position: relative;
   background-color: var(--bg);
-  box-shadow: 0 0 60px rgba(0, 0, 0, 0.45);
+}
+
+@media (min-width: 768px) {
+  .proofly-shell {
+    background-color: #07080A;
+  }
+  html:not(.dark) .proofly-shell {
+    background-color: #EDF0F2;
+  }
+  .app-container {
+    max-width: 600px;
+    border-left: 1px solid var(--bd);
+    border-right: 1px solid var(--bd);
+  }
 }
 
 /* Custom scrollbars */

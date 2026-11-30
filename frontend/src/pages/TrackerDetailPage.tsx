@@ -228,23 +228,19 @@ export const TrackerDetailPage: React.FC = () => {
 
   if (loading && !tracker) {
     return (
-      <div className="proofly-shell min-h-screen flex items-center justify-center p-0">
-        <div className="app-container min-h-screen flex flex-col items-center justify-center bg-[var(--bg)] text-[var(--tx)]">
-          <div className="w-8 h-8 border-2 border-[var(--pr)] border-t-transparent rounded-full animate-spin" />
-        </div>
+      <div className="app-container min-h-screen flex flex-col items-center justify-center bg-[var(--bg)] text-[var(--tx)]">
+        <div className="w-8 h-8 border-2 border-[var(--pr)] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   if (!tracker) {
     return (
-      <div className="proofly-shell min-h-screen flex items-center justify-center p-0">
-        <div className="app-container min-h-screen flex flex-col items-center justify-center gap-3 p-6 bg-[var(--bg)] text-[var(--tx)]">
-          <span className="font-bold text-base">Tracker not found</span>
-          <Link to="/trackers" className="px-4 py-2 rounded-full bg-[var(--tx)] text-[var(--bg)] text-xs font-semibold">
-            Back to Trackers
-          </Link>
-        </div>
+      <div className="app-container min-h-screen flex flex-col items-center justify-center gap-3 p-6 bg-[var(--bg)] text-[var(--tx)]">
+        <span className="font-bold text-base">Tracker not found</span>
+        <Link to="/trackers" className="px-4 py-2 rounded-full bg-[var(--tx)] text-[var(--bg)] text-xs font-semibold">
+          Back to Trackers
+        </Link>
       </div>
     );
   }
@@ -253,8 +249,7 @@ export const TrackerDetailPage: React.FC = () => {
   const avatarUrl = tracker.latestPhoto ? getImageUrl(tracker.latestPhoto.imageUrl) : getCinematicPlaceholderUrl(1, 200, 200);
 
   return (
-    <div className="proofly-shell min-h-screen flex items-center justify-center p-0">
-      <div className="app-container min-h-screen flex flex-col pb-[90px] bg-[var(--bg)] text-[var(--tx)]">
+    <div className="app-container min-h-screen flex flex-col pb-[90px] bg-[var(--bg)] text-[var(--tx)]">
         {/* 1. Sticky Header with Back, Name, "N days documented", Share & More */}
         <header className="sticky top-0 z-30 h-14 bg-[var(--navbg)] backdrop-blur-xl border-b border-[var(--bd)] px-4 flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
@@ -842,7 +837,7 @@ export const TrackerDetailPage: React.FC = () => {
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 15 }}
-              className="fixed bottom-[80px] left-0 right-0 z-50 max-w-[480px] mx-auto px-4 pointer-events-none"
+              className="fixed bottom-[80px] left-0 right-0 z-50 max-w-[600px] mx-auto px-4 pointer-events-none"
             >
               <div className="px-4 py-2.5 rounded-full bg-[var(--tx)] text-[var(--bg)] text-sm font-semibold shadow-lg text-center mx-auto w-fit pointer-events-auto">
                 {toastMessage}
@@ -851,6 +846,5 @@ export const TrackerDetailPage: React.FC = () => {
           )}
         </AnimatePresence>
       </div>
-    </div>
   );
 };

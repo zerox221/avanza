@@ -217,9 +217,7 @@ export const CapturePage: React.FC = () => {
   };
 
   return (
-    <div className="proofly-shell min-h-screen flex items-center justify-center p-0 bg-black">
-      {/* Container is ALWAYS pure black (#000000) with #0E1013 panels */}
-      <div className="app-container min-h-screen flex flex-col justify-between bg-black text-[#E8EAEB]">
+    <div className="app-container min-h-screen flex flex-col justify-between bg-black text-[#E8EAEB]">
         {/* Hidden Fallback Inputs */}
         <input
           ref={galleryInputRef}
@@ -461,6 +459,5 @@ export const CapturePage: React.FC = () => {
           )}
         </main>
       </div>
-    </div>
   );
 };

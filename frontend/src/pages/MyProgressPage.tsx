@@ -52,8 +52,7 @@ export const MyProgressPage: React.FC = () => {
   };
 
   return (
-    <div className="proofly-shell min-h-screen flex items-center justify-center p-0">
-      <div className="app-container min-h-screen flex flex-col pb-[90px] bg-[var(--bg)] text-[var(--tx)]">
+    <div className="app-container min-h-screen flex flex-col pb-[90px] bg-[var(--bg)] text-[var(--tx)]">
         {/* Sticky Top Header */}
         <header className="sticky top-0 z-20 h-14 bg-[var(--navbg)] backdrop-blur-xl border-b border-[var(--bd)] px-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -197,6 +196,5 @@ export const MyProgressPage: React.FC = () => {
           )}
         </main>
       </div>
-    </div>
   );
 };
