@@ -299,11 +299,19 @@ export const CapturePage: React.FC = () => {
             <X size={18} />
           </button>
 
-          <span className="font-bold text-sm text-white truncate max-w-[200px]">
+          <span className="font-bold text-sm text-white truncate max-w-[180px]">
             {selectedTracker ? selectedTracker.name : 'Proofly Capture'}
           </span>
 
-          <div className="w-9" />
+          {/* Quick Launch Phone Camera button in header */}
+          <button
+            type="button"
+            onClick={() => phoneCameraInputRef.current?.click()}
+            title="Open phone camera"
+            className="h-8 px-2.5 rounded-full bg-[#16191D] border border-[#23272C] flex items-center gap-1.5 text-xs text-[#2DD4A7] font-semibold hover:bg-[#23272C] transition-colors"
+          >
+            <Camera size={14} /> Phone camera
+          </button>
         </header>
 
         {/* Tracker Selection Chips */}
@@ -352,14 +360,26 @@ export const CapturePage: React.FC = () => {
                 <div className="absolute inset-0 bg-white pointer-events-none z-30 transition-opacity" />
               )}
 
-              {/* Shutter Button */}
-              <div className="absolute bottom-6 inset-x-0 flex items-center justify-center">
+              {/* Shutter Button & Phone Camera Switch */}
+              <div className="absolute bottom-6 inset-x-0 flex items-center justify-around px-8">
+                <div className="w-10" />
+
                 <button
                   onClick={takeSnapshot}
                   aria-label="Capture photo"
                   className="w-20 h-20 rounded-full border-4 border-white/80 p-1 flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
                 >
                   <div className="w-full h-full rounded-full bg-white shadow-lg" />
+                </button>
+
+                {/* Direct Phone Camera trigger on viewfinder */}
+                <button
+                  type="button"
+                  onClick={() => phoneCameraInputRef.current?.click()}
+                  title="Switch to phone camera"
+                  className="w-10 h-10 rounded-full bg-black/60 border border-white/20 backdrop-blur-md flex items-center justify-center text-white/90 hover:text-white hover:bg-black/80 transition-colors"
+                >
+                  <Camera size={18} />
                 </button>
               </div>
             </div>
@@ -484,30 +504,25 @@ export const CapturePage: React.FC = () => {
               </div>
 
               {/* Direct Camera Shutter Button */}
-              <button
-                type="button"
-                onClick={() => {
-                  if (cameraState === 'unavailable' || cameraState === 'denied') {
-                    phoneCameraInputRef.current?.click();
-                  } else {
-                    startCamera();
-                  }
-                }}
-                disabled={cameraState === 'starting'}
-                className="w-full h-12 rounded-full bg-[#2DD4A7] text-[#00110C] font-bold text-sm flex items-center justify-center gap-2 hover:opacity-90 active:scale-95 transition-all shadow-lg shadow-[#2DD4A7]/20 disabled:opacity-50"
-              >
-                <Camera size={18} />
-                {cameraState === 'starting' ? 'Starting camera...' : 'Launch camera'}
-              </button>
+              <div className="flex flex-col w-full gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => phoneCameraInputRef.current?.click()}
+                  className="w-full h-12 rounded-full bg-[#2DD4A7] text-[#00110C] font-bold text-sm flex items-center justify-center gap-2 hover:opacity-90 active:scale-95 transition-all shadow-lg shadow-[#2DD4A7]/20"
+                >
+                  <Camera size={18} />
+                  Open phone camera
+                </button>
 
-              {/* Explicit Fallback for Mobile / Strict Browsers */}
-              <button
-                type="button"
-                onClick={() => phoneCameraInputRef.current?.click()}
-                className="text-xs text-[#2DD4A7] hover:underline flex items-center gap-1 font-medium -mt-2"
-              >
-                <Camera size={13} /> Open phone device camera
-              </button>
+                <button
+                  type="button"
+                  onClick={() => startCamera()}
+                  disabled={cameraState === 'starting'}
+                  className="w-full h-11 rounded-full border border-[#23272C] bg-[#16191D] text-xs font-semibold text-white hover:bg-[#23272C] flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                >
+                  {cameraState === 'starting' ? 'Starting in-app camera...' : 'Use in-app camera stream'}
+                </button>
+              </div>
 
               <span className="text-[11px] text-[#7E858C]">
                 The time is saved when you tap
