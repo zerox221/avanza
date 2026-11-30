@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useDashboard } from '../context/DashboardContext';
 import { getImageUrl } from '../services/api';
 import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
+import { ImageViewerModal } from '../components/common/ImageViewerModal';
 import { getCinematicPlaceholderUrl } from '../lib/prooflySeeds';
 import { Search, Flame, Check, Share2, Trash2 } from 'lucide-react';
 
@@ -89,6 +90,12 @@ export const ActivityPage: React.FC = () => {
     trackerName?: string;
   } | null>(null);
   const [isDeletingPhoto, setIsDeletingPhoto] = useState(false);
+  const [previewModal, setPreviewModal] = useState<{
+    imageUrl: string;
+    title?: string;
+    subtitle?: string;
+    note?: string;
+  } | null>(null);
 
   const handleDelete = (
     trackerId: string,
@@ -198,8 +205,8 @@ export const ActivityPage: React.FC = () => {
           ) : (
             <AnimatePresence>
               {filteredEntries.map(({ photo, tracker }, idx) => {
-                const photoSrc = photo.imageUrl ? getImageUrl(photo.imageUrl) : (tracker.coverImage || getCinematicPlaceholderUrl(idx));
-                const trackerAvatar = tracker.coverImage || photoSrc;
+                const posterThumbnail = tracker.coverImage || (photo.imageUrl ? getImageUrl(photo.imageUrl) : getCinematicPlaceholderUrl(idx));
+                const trackerAvatar = tracker.coverImage || posterThumbnail;
                 const streakNum = tracker.currentStreak || 1;
 
                 return (
@@ -244,11 +251,18 @@ export const ActivityPage: React.FC = () => {
                       )}
 
                       <div
-                        onClick={() => navigate(`/tracker/${tracker._id}?tab=photos`)}
+                        onClick={() =>
+                          setPreviewModal({
+                            imageUrl: posterThumbnail,
+                            title: tracker.name,
+                            subtitle: `${tracker.category} · ${photo.captureDateStr || 'Today'}`,
+                            note: photo.note,
+                          })
+                        }
                         className="relative w-full aspect-square max-h-[380px] rounded-[20px] overflow-hidden bg-[var(--card)] border border-[var(--bd)] cursor-pointer shadow-sm group"
                       >
                         <img
-                          src={photoSrc}
+                          src={posterThumbnail}
                           alt={tracker.name}
                           className="w-full h-full object-cover group-hover:scale-[1.01] transition-transform duration-300"
                         />
@@ -278,7 +292,7 @@ export const ActivityPage: React.FC = () => {
                               handleDelete(
                                 tracker._id,
                                 photo._id,
-                                photoSrc,
+                                posterThumbnail,
                                 photo.captureDateStr || 'Today',
                                 tracker.name
                               )
@@ -326,6 +340,18 @@ export const ActivityPage: React.FC = () => {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Full-screen Image Viewer Modal */}
+        {previewModal && (
+          <ImageViewerModal
+            isOpen={!!previewModal}
+            onClose={() => setPreviewModal(null)}
+            imageUrl={previewModal.imageUrl}
+            title={previewModal.title}
+            subtitle={previewModal.subtitle}
+            note={previewModal.note}
+          />
+        )}
       </div>
   );
 };

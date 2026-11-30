@@ -11,6 +11,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useDashboard } from '../context/DashboardContext';
 import { NotificationsBottomSheet } from '../components/common/NotificationsBottomSheet';
 import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
+import { ImageViewerModal } from '../components/common/ImageViewerModal';
 import { getImageUrl } from '../services/api';
 import { getCinematicPlaceholderUrl } from '../lib/prooflySeeds';
 import { Photo, Tracker } from '../types';
@@ -111,6 +112,14 @@ export const HomePage: React.FC = () => {
     trackerName?: string;
   } | null>(null);
   const [isDeletingPhoto, setIsDeletingPhoto] = useState(false);
+
+  // Full-screen image viewer state
+  const [previewModal, setPreviewModal] = useState<{
+    imageUrl: string;
+    title?: string;
+    subtitle?: string;
+    note?: string;
+  } | null>(null);
 
   const handleDeleteEntry = (
     trackerId: string,
@@ -293,8 +302,9 @@ export const HomePage: React.FC = () => {
             ) : (
               <AnimatePresence>
                 {feedPhotos.map(({ photo, tracker }, idx) => {
-                  const photoSrc = photo.imageUrl ? getImageUrl(photo.imageUrl) : (tracker.coverImage || getCinematicPlaceholderUrl(idx));
-                  const trackerAvatar = tracker.coverImage || photoSrc;
+                  const actualCapturedPhoto = photo.imageUrl ? getImageUrl(photo.imageUrl) : null;
+                  const posterThumbnail = tracker.coverImage || (photo.imageUrl ? getImageUrl(photo.imageUrl) : getCinematicPlaceholderUrl(idx));
+                  const trackerAvatar = tracker.coverImage || posterThumbnail;
                   const streakNum = tracker.currentStreak || 1;
 
                   return (
@@ -340,13 +350,20 @@ export const HomePage: React.FC = () => {
                           </p>
                         )}
 
-                        {/* Photo: rounded-2xl full-width tall card */}
+                        {/* Photo: Displays tracker thumbnail poster image; Clicking opens full image */}
                         <div
-                          onClick={() => navigate(`/tracker/${tracker._id}?tab=photos`)}
+                          onClick={() =>
+                            setPreviewModal({
+                              imageUrl: posterThumbnail,
+                              title: tracker.name,
+                              subtitle: `${tracker.category} · ${photo.captureDateStr || 'Today'}`,
+                              note: photo.note,
+                            })
+                          }
                           className="relative w-full aspect-square max-h-[380px] rounded-[20px] overflow-hidden bg-[var(--card)] border border-[var(--bd)] cursor-pointer shadow-sm group"
                         >
                           <img
-                            src={photoSrc}
+                            src={posterThumbnail}
                             alt={tracker.name}
                             className="w-full h-full object-cover group-hover:scale-[1.01] transition-transform duration-300"
                           />
@@ -382,7 +399,7 @@ export const HomePage: React.FC = () => {
                                 handleDeleteEntry(
                                   tracker._id,
                                   photo._id,
-                                  photoSrc,
+                                  posterThumbnail,
                                   photo.captureDateStr || 'Today',
                                   tracker.name
                                 )
@@ -561,6 +578,18 @@ export const HomePage: React.FC = () => {
           isOpen={isNotificationsOpen}
           onClose={() => setIsNotificationsOpen(false)}
         />
+
+        {/* 8. Full-screen Image Viewer Modal */}
+        {previewModal && (
+          <ImageViewerModal
+            isOpen={!!previewModal}
+            onClose={() => setPreviewModal(null)}
+            imageUrl={previewModal.imageUrl}
+            title={previewModal.title}
+            subtitle={previewModal.subtitle}
+            note={previewModal.note}
+          />
+        )}
       </div>
   );
 };

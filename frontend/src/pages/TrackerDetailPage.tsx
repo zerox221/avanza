@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useDashboard } from '../context/DashboardContext';
 import { api, getImageUrl } from '../services/api';
 import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
+import { ImageViewerModal } from '../components/common/ImageViewerModal';
 import { getCinematicPlaceholderUrl } from '../lib/prooflySeeds';
 import { Tracker, Photo } from '../types';
 import {
@@ -109,6 +110,14 @@ export const TrackerDetailPage: React.FC = () => {
   const [isDeletingPhoto, setIsDeletingPhoto] = useState(false);
   const [isDeleteTrackerOpen, setIsDeleteTrackerOpen] = useState(false);
   const [isDeletingTracker, setIsDeletingTracker] = useState(false);
+
+  // Full-screen image viewer modal state
+  const [previewModal, setPreviewModal] = useState<{
+    imageUrl: string;
+    title?: string;
+    subtitle?: string;
+    note?: string;
+  } | null>(null);
 
   const confirmDeleteTracker = async () => {
     if (!tracker) return;
@@ -691,16 +700,27 @@ export const TrackerDetailPage: React.FC = () => {
                 </div>
 
                 {calPhotoMap.has(selectedCalDay) ? (
-                  <div className="flex items-center gap-3 pt-1">
+                  <div
+                    onClick={() => {
+                      const selPhoto = calPhotoMap.get(selectedCalDay)!;
+                      setPreviewModal({
+                        imageUrl: getImageUrl(selPhoto.imageUrl),
+                        title: tracker.name,
+                        subtitle: `${selectedCalDay} · ${selPhoto.captureTimeStr || 'Verified capture'}`,
+                        note: selPhoto.note,
+                      });
+                    }}
+                    className="flex items-center gap-3 pt-1 cursor-pointer group hover:bg-[var(--chip)]/30 p-1.5 rounded-xl transition-colors"
+                  >
                     <div className="w-16 h-16 rounded-xl overflow-hidden bg-[var(--bg)] border border-[var(--bd)] shrink-0">
                       <img
                         src={getImageUrl(calPhotoMap.get(selectedCalDay)!.imageUrl)}
                         alt="Capture"
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                       />
                     </div>
                     <div className="flex flex-col min-w-0">
-                      <span className="text-xs text-[var(--tx)] font-semibold">
+                      <span className="text-xs text-[var(--tx)] font-semibold group-hover:text-[var(--pr)] transition-colors">
                         {calPhotoMap.get(selectedCalDay)!.captureTimeStr || 'Verified capture'}
                       </span>
                       {calPhotoMap.get(selectedCalDay)!.note ? (
@@ -709,7 +729,7 @@ export const TrackerDetailPage: React.FC = () => {
                         </p>
                       ) : (
                         <span className="text-xs text-[var(--tx2)] italic mt-0.5">
-                          Verified capture • No notes
+                          Verified capture • Tap to view full size
                         </span>
                       )}
                     </div>
@@ -794,7 +814,15 @@ export const TrackerDetailPage: React.FC = () => {
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.2 } }}
-                        className="relative aspect-square rounded-[18px] overflow-hidden bg-[var(--card)] border border-[var(--bd)] group shadow-sm"
+                        onClick={() =>
+                          setPreviewModal({
+                            imageUrl: photoSrc,
+                            title: tracker.name,
+                            subtitle: `${dateDisplay} ${photo.captureTimeStr ? `· ${photo.captureTimeStr}` : ''}`,
+                            note: photo.note,
+                          })
+                        }
+                        className="relative aspect-square rounded-[18px] overflow-hidden bg-[var(--card)] border border-[var(--bd)] group shadow-sm cursor-pointer"
                       >
                         <img src={photoSrc} alt="Proof" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-80" />
@@ -806,9 +834,12 @@ export const TrackerDetailPage: React.FC = () => {
 
                         {/* Delete cross top-right */}
                         <button
-                          onClick={() => handleDeletePhoto(photo._id, photoSrc, dateDisplay)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeletePhoto(photo._id, photoSrc, dateDisplay);
+                          }}
                           aria-label="Delete photo"
-                          className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 text-white/90 hover:text-white hover:bg-[var(--er)] flex items-center justify-center transition-all shadow-md"
+                          className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 text-white/90 hover:text-white hover:bg-[var(--er)] flex items-center justify-center transition-all shadow-md z-10"
                         >
                           <Trash2 size={13} />
                         </button>
@@ -833,8 +864,18 @@ export const TrackerDetailPage: React.FC = () => {
                         exit={{ opacity: 0, scale: 0.9, y: -12, transition: { duration: 0.22 } }}
                         className="p-3.5 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex items-start gap-3.5 shadow-sm"
                       >
-                        <div className="w-[110px] h-[140px] rounded-xl overflow-hidden bg-[var(--bg)] border border-[var(--bd)] shrink-0">
-                          <img src={photoSrc} alt="Timeline entry" className="w-full h-full object-cover" />
+                        <div
+                          onClick={() =>
+                            setPreviewModal({
+                              imageUrl: photoSrc,
+                              title: tracker.name,
+                              subtitle: `${photo.captureDateStr} · ${photo.captureTimeStr || 'Verified capture'}`,
+                              note: photo.note,
+                            })
+                          }
+                          className="w-[110px] h-[140px] rounded-xl overflow-hidden bg-[var(--bg)] border border-[var(--bd)] shrink-0 cursor-pointer group"
+                        >
+                          <img src={photoSrc} alt="Timeline entry" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                         </div>
                         <div className="flex flex-col flex-1 justify-between self-stretch py-0.5">
                           <div className="flex flex-col gap-1">
@@ -915,6 +956,18 @@ export const TrackerDetailPage: React.FC = () => {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Full-screen Image Viewer Modal */}
+        {previewModal && (
+          <ImageViewerModal
+            isOpen={!!previewModal}
+            onClose={() => setPreviewModal(null)}
+            imageUrl={previewModal.imageUrl}
+            title={previewModal.title}
+            subtitle={previewModal.subtitle}
+            note={previewModal.note}
+          />
+        )}
       </div>
   );
 };
