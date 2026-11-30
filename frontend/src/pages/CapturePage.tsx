@@ -97,10 +97,14 @@ export const CapturePage: React.FC = () => {
   const setVideoRef = (node: HTMLVideoElement | null) => {
     videoRef.current = node;
     if (node && streamRef.current) {
-      node.srcObject = streamRef.current;
-      node.play().catch((err) => {
-        console.warn('Video play error on callback ref:', err);
-      });
+      try {
+        node.srcObject = streamRef.current;
+        node.play().catch((err) => {
+          console.warn('Video play error on callback ref:', err);
+        });
+      } catch (e) {
+        console.warn('Error setting srcObject on callback ref:', e);
+      }
     }
   };
 
@@ -110,8 +114,9 @@ export const CapturePage: React.FC = () => {
     setErrorMsg(null);
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        console.warn('getUserMedia not supported in this environment');
+        console.warn('getUserMedia not supported in this environment, triggering native camera');
         setCameraState('unavailable');
+        phoneCameraInputRef.current?.click();
         return;
       }
 
@@ -125,15 +130,25 @@ export const CapturePage: React.FC = () => {
           audio: false,
         });
       } catch (err1) {
-        // 2. Fallback to basic video constraint (essential for desktop webcams)
+        console.warn('Ideal environment camera failed, trying basic video:', err1);
         try {
+          // 2. Fallback to basic video constraint (essential for desktop webcams)
           stream = await navigator.mediaDevices.getUserMedia({
             video: true,
             audio: false,
           });
         } catch (err2) {
-          throw err2;
+          console.warn('All getUserMedia attempts failed, triggering native camera capture:', err2);
+          setCameraState('unavailable');
+          phoneCameraInputRef.current?.click();
+          return;
         }
+      }
+
+      if (!stream) {
+        setCameraState('unavailable');
+        phoneCameraInputRef.current?.click();
+        return;
       }
 
       streamRef.current = stream;
@@ -141,7 +156,9 @@ export const CapturePage: React.FC = () => {
 
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        await videoRef.current.play().catch(console.warn);
+        await videoRef.current.play().catch((err) => {
+          console.warn('Play error:', err);
+        });
       }
     } catch (err: any) {
       console.error('Camera stream access failed:', err);
@@ -149,6 +166,7 @@ export const CapturePage: React.FC = () => {
         setCameraState('denied');
       } else {
         setCameraState('unavailable');
+        phoneCameraInputRef.current?.click();
       }
     }
   };
@@ -467,6 +485,7 @@ export const CapturePage: React.FC = () => {
 
               {/* Direct Camera Shutter Button */}
               <button
+                type="button"
                 onClick={() => {
                   if (cameraState === 'unavailable' || cameraState === 'denied') {
                     phoneCameraInputRef.current?.click();
@@ -479,6 +498,15 @@ export const CapturePage: React.FC = () => {
               >
                 <Camera size={18} />
                 {cameraState === 'starting' ? 'Starting camera...' : 'Launch camera'}
+              </button>
+
+              {/* Explicit Fallback for Mobile / Strict Browsers */}
+              <button
+                type="button"
+                onClick={() => phoneCameraInputRef.current?.click()}
+                className="text-xs text-[#2DD4A7] hover:underline flex items-center gap-1 font-medium -mt-2"
+              >
+                <Camera size={13} /> Open phone device camera
               </button>
 
               <span className="text-[11px] text-[#7E858C]">

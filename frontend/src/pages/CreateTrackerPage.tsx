@@ -8,7 +8,7 @@ import { useNavigate, useParams, Link } from 'react-router-dom';
 import { X, Image as ImageIcon, Search, Sparkles, Check } from 'lucide-react';
 import { api } from '../services/api';
 import { useDashboard } from '../context/DashboardContext';
-import { searchPexelsPhotos } from '../services/pexels';
+import { searchUnsplashPhotos } from '../services/unsplash';
 
 const CATEGORIES = ['Health', 'Fitness', 'Learning', 'Coding', 'Growth', 'Custom'];
 const FREQUENCIES = ['Every day', 'Weekdays', 'Custom'];
@@ -28,22 +28,22 @@ export const CreateTrackerPage: React.FC = () => {
   );
   const [frequency, setFrequency] = useState('Every day');
 
-  // Pexels Cover state
-  const [pexelsCovers, setPexelsCovers] = useState<string[]>([]);
-  const [pexelsSearchQuery, setPexelsSearchQuery] = useState('');
+  // Unsplash Cover state
+  const [unsplashCovers, setUnsplashCovers] = useState<string[]>([]);
+  const [unsplashSearchQuery, setUnsplashSearchQuery] = useState('');
   const [isLoadingCovers, setIsLoadingCovers] = useState(false);
-  const [isLivePexels, setIsLivePexels] = useState(false);
+  const [isLiveUnsplash, setIsLiveUnsplash] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Fetch covers from Pexels API
+  // Fetch covers from Unsplash API
   const fetchCovers = async (q: string) => {
     setIsLoadingCovers(true);
     try {
-      const res = await searchPexelsPhotos(q, 8);
-      setPexelsCovers(res.photos);
-      setIsLivePexels(res.isLivePexels);
+      const res = await searchUnsplashPhotos(q, 8);
+      setUnsplashCovers(res.photos);
+      setIsLiveUnsplash(res.isLiveUnsplash);
       if (!coverImage && res.photos.length > 0) {
         setCoverImage(res.photos[0]);
       }
@@ -56,7 +56,7 @@ export const CreateTrackerPage: React.FC = () => {
 
   // Fetch initial covers based on category or name
   useEffect(() => {
-    const q = pexelsSearchQuery.trim() || name.trim() || category;
+    const q = unsplashSearchQuery.trim() || name.trim() || category;
     fetchCovers(q);
   }, [category]);
 
@@ -206,14 +206,14 @@ export const CreateTrackerPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Cover Image from Pexels */}
+          {/* Cover Image from Unsplash */}
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between">
               <label className="text-[12.5px] font-medium text-[var(--tx2)] uppercase tracking-wider flex items-center gap-1.5">
                 <ImageIcon size={14} /> COVER IMAGE
               </label>
               <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[var(--tint)] text-[var(--pr)] font-semibold flex items-center gap-1">
-                <Sparkles size={11} /> {isLivePexels ? 'Pexels Live' : 'Pexels API'}
+                <Sparkles size={11} /> {isLiveUnsplash ? 'Unsplash Live' : 'Unsplash API'}
               </span>
             </div>
 
@@ -237,25 +237,25 @@ export const CreateTrackerPage: React.FC = () => {
               </div>
             )}
 
-            {/* Pexels Search Input */}
+            {/* Unsplash Search Input */}
             <div className="relative w-full">
               <input
                 type="text"
-                value={pexelsSearchQuery}
-                onChange={(e) => setPexelsSearchQuery(e.target.value)}
+                value={unsplashSearchQuery}
+                onChange={(e) => setUnsplashSearchQuery(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault();
-                    if (pexelsSearchQuery.trim()) fetchCovers(pexelsSearchQuery.trim());
+                    if (unsplashSearchQuery.trim()) fetchCovers(unsplashSearchQuery.trim());
                   }
                 }}
-                placeholder="Search covers on Pexels... (e.g. running, journal, matcha)"
+                placeholder="Search covers on Unsplash... (e.g. running, journal, matcha)"
                 className="w-full h-10 pl-3.5 pr-20 rounded-xl bg-[var(--card)] border border-[var(--bd)] text-xs text-[var(--tx)] placeholder:text-[var(--tx2)] focus:outline-none focus:border-[var(--pr)] transition-colors"
               />
               <button
                 type="button"
                 onClick={() => {
-                  if (pexelsSearchQuery.trim()) fetchCovers(pexelsSearchQuery.trim());
+                  if (unsplashSearchQuery.trim()) fetchCovers(unsplashSearchQuery.trim());
                 }}
                 className="absolute right-1.5 top-1/2 -translate-y-1/2 h-7 px-3 rounded-lg bg-[var(--chip)] hover:bg-[var(--bd)] text-[11px] font-semibold text-[var(--tx)] flex items-center gap-1 transition-colors"
               >
@@ -263,15 +263,15 @@ export const CreateTrackerPage: React.FC = () => {
               </button>
             </div>
 
-            {/* Pexels Photo Suggestions Grid */}
+            {/* Unsplash Photo Suggestions Grid */}
             <div className="grid grid-cols-4 gap-2 pt-1">
               {isLoadingCovers ? (
                 <div className="col-span-4 py-6 text-center text-xs text-[var(--tx2)] flex items-center justify-center gap-2">
                   <div className="w-4 h-4 border-2 border-[var(--pr)] border-t-transparent rounded-full animate-spin" />
-                  Loading Pexels covers...
+                  Loading Unsplash covers...
                 </div>
               ) : (
-                pexelsCovers.map((imgUrl, i) => {
+                unsplashCovers.map((imgUrl, i) => {
                   const isPicked = coverImage === imgUrl;
                   return (
                     <button
