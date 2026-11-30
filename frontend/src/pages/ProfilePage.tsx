@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useDashboard } from '../context/DashboardContext';
+import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
 import {
   ChevronRight,
   Moon,
@@ -36,6 +37,7 @@ export const ProfilePage: React.FC = () => {
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   // Edit profile form
   const [name, setName] = useState(user?.name || '');
@@ -95,11 +97,14 @@ export const ProfilePage: React.FC = () => {
   };
 
   const handleConfirmDeleteAccount = async () => {
+    setIsDeletingAccount(true);
     try {
       await deleteAccount();
       navigate('/welcome');
     } catch (err) {
       navigate('/welcome');
+    } finally {
+      setIsDeletingAccount(false);
     }
   };
 
@@ -373,31 +378,19 @@ export const ProfilePage: React.FC = () => {
           </div>
         )}
 
-        {/* Delete Account Modal */}
-        {isDeleteModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="w-full max-w-sm rounded-2xl bg-[var(--card)] border border-[var(--bd)] p-5 flex flex-col gap-4 shadow-2xl">
-              <span className="font-bold text-base text-[var(--er)]">Delete Account</span>
-              <p className="text-xs text-[var(--tx2)] leading-relaxed">
-                Permanently erase your account, all progress photos, and tracking routines. This action cannot be undone.
-              </p>
-              <div className="grid grid-cols-2 gap-2 pt-2">
-                <button
-                  onClick={() => setIsDeleteModalOpen(false)}
-                  className="h-9 rounded-full bg-[var(--chip)] text-xs font-semibold text-[var(--tx)]"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleConfirmDeleteAccount}
-                  className="h-9 rounded-full bg-[var(--er)] text-white text-xs font-semibold hover:opacity-90"
-                >
-                  Delete forever
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        {/* Animated Delete Account Modal */}
+        <ConfirmDeleteModal
+          isOpen={isDeleteModalOpen}
+          onClose={() => !isDeletingAccount && setIsDeleteModalOpen(false)}
+          onConfirm={handleConfirmDeleteAccount}
+          title="Delete account forever?"
+          itemName={user?.email || user?.name}
+          description="Permanently erase your Proofly account, all visual timelines, daily proofs, and streak history."
+          warningText="⚠️ Warning: This will delete all uploaded photos from Cloudinary and wipe all local tracking data. This action cannot be reversed."
+          confirmText="Delete my account"
+          isLoading={isDeletingAccount}
+          iconType="warning"
+        />
 
         {/* Toast */}
         <AnimatePresence>

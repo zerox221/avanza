@@ -8,6 +8,7 @@ import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDashboard } from '../context/DashboardContext';
 import { api, getImageUrl } from '../services/api';
+import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
 import { getCinematicPlaceholderUrl } from '../lib/prooflySeeds';
 import { Tracker, Photo } from '../types';
 import {
@@ -99,33 +100,48 @@ export const TrackerDetailPage: React.FC = () => {
     }
   };
 
-  const handleDeleteTracker = async () => {
+  // Deletion modals state
+  const [photoToDelete, setPhotoToDelete] = useState<{
+    photoId: string;
+    photoUrl?: string;
+    dateStr?: string;
+  } | null>(null);
+  const [isDeletingPhoto, setIsDeletingPhoto] = useState(false);
+  const [isDeleteTrackerOpen, setIsDeleteTrackerOpen] = useState(false);
+  const [isDeletingTracker, setIsDeletingTracker] = useState(false);
+
+  const confirmDeleteTracker = async () => {
     if (!tracker) return;
-    if (!deleteConfirmStep) {
-      setDeleteConfirmStep(true);
-      return;
-    }
+    setIsDeletingTracker(true);
     try {
       await deleteTracker(tracker._id);
       refreshDashboard(true);
       navigate('/trackers', { state: { toastMessage: 'Tracker deleted' } });
     } catch (err) {
       console.error('Failed to delete tracker:', err);
+      setIsDeletingTracker(false);
     }
   };
 
-  const handleDeletePhoto = async (photoId: string) => {
-    if (!id) return;
-    if (window.confirm('Delete this photograph?')) {
-      try {
-        await api.deletePhoto(id, photoId);
-        setPhotos((prev) => prev.filter((p) => p._id !== photoId));
-        refreshDashboard(true);
-        showToast('Photo deleted');
-      } catch (err) {
-        setPhotos((prev) => prev.filter((p) => p._id !== photoId));
-        showToast('Photo deleted');
-      }
+  const handleDeletePhoto = (photoId: string, photoUrl?: string, dateStr?: string) => {
+    setPhotoToDelete({ photoId, photoUrl, dateStr });
+  };
+
+  const confirmDeletePhoto = async () => {
+    if (!id || !photoToDelete) return;
+    setIsDeletingPhoto(true);
+    try {
+      await api.deletePhoto(id, photoToDelete.photoId);
+      setPhotos((prev) => prev.filter((p) => p._id !== photoToDelete.photoId));
+      refreshDashboard(true);
+      showToast('Photograph permanently deleted');
+      setPhotoToDelete(null);
+    } catch (err) {
+      setPhotos((prev) => prev.filter((p) => p._id !== photoToDelete.photoId));
+      showToast('Photograph deleted');
+      setPhotoToDelete(null);
+    } finally {
+      setIsDeletingPhoto(false);
     }
   };
 
@@ -307,11 +323,14 @@ export const TrackerDetailPage: React.FC = () => {
                   <Edit2 size={14} /> Edit details
                 </Link>
                 <button
-                  onClick={handleDeleteTracker}
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                    setIsDeleteTrackerOpen(true);
+                  }}
                   className="w-full px-3 py-2 text-left text-xs font-semibold rounded-xl text-[var(--er)] hover:bg-[var(--er)]/10 flex items-center gap-2"
                 >
                   <Trash2 size={14} />
-                  {deleteConfirmStep ? 'Tap again to delete for good' : 'Delete tracker'}
+                  Delete tracker
                 </button>
               </div>
             )}
@@ -761,74 +780,118 @@ export const TrackerDetailPage: React.FC = () => {
             ) : photosView === 'grid' ? (
               /* 3 Columns, 2px gap, square tiles */
               <div className="grid grid-cols-3 gap-[2px] rounded-2xl overflow-hidden border border-[var(--bd)]">
-                {photos.map((photo, idx) => {
-                  const photoSrc = photo.imageUrl ? getImageUrl(photo.imageUrl) : getCinematicPlaceholderUrl(idx);
-                  return (
-                    <div key={photo._id || idx} className="relative aspect-square bg-[var(--card)] group overflow-hidden">
-                      <img src={photoSrc} alt="Proof" className="w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-90" />
-                      <span className="absolute bottom-1.5 left-2 text-[10px] font-bold text-white font-mono">
-                        {photo.captureDateStr?.split('T')[0] || `Day ${idx + 1}`}
-                      </span>
-                      <button
-                        onClick={() => handleDeletePhoto(photo._id)}
-                        aria-label="Delete"
-                        className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white/80 hover:text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                <AnimatePresence>
+                  {photos.map((photo, idx) => {
+                    const photoSrc = photo.imageUrl ? getImageUrl(photo.imageUrl) : getCinematicPlaceholderUrl(idx);
+                    const dateDisplay = photo.captureDateStr?.split('T')[0] || `Day ${idx + 1}`;
+                    return (
+                      <motion.div
+                        key={photo._id || idx}
+                        layout
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.2 } }}
+                        className="relative aspect-square bg-[var(--card)] group overflow-hidden"
                       >
-                        <Trash2 size={12} />
-                      </button>
-                    </div>
-                  );
-                })}
+                        <img src={photoSrc} alt="Proof" className="w-full h-full object-cover" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-90" />
+                        <span className="absolute bottom-1.5 left-2 text-[10px] font-bold text-white font-mono">
+                          {dateDisplay}
+                        </span>
+                        <button
+                          onClick={() => handleDeletePhoto(photo._id, photoSrc, dateDisplay)}
+                          aria-label="Delete photo"
+                          className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-black/70 text-white/90 hover:text-white hover:bg-[var(--er)] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all shadow-md"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </motion.div>
+                    );
+                  })}
+                </AnimatePresence>
               </div>
             ) : (
               /* Timeline View: Rows with 110x140 photo, bold date, time, badge, note */
               <div className="flex flex-col gap-3">
-                {photos.map((photo, idx) => {
-                  const photoSrc = photo.imageUrl ? getImageUrl(photo.imageUrl) : getCinematicPlaceholderUrl(idx);
-                  return (
-                    <div
-                      key={photo._id || idx}
-                      className="p-3.5 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex items-start gap-3.5 shadow-sm"
-                    >
-                      <div className="w-[110px] h-[140px] rounded-xl overflow-hidden bg-[var(--bg)] border border-[var(--bd)] shrink-0">
-                        <img src={photoSrc} alt="Timeline entry" className="w-full h-full object-cover" />
-                      </div>
-                      <div className="flex flex-col flex-1 justify-between self-stretch py-0.5">
-                        <div className="flex flex-col gap-1">
-                          <span className="font-bold text-sm text-[var(--tx)]">
-                            {photo.captureDateStr}
-                          </span>
-                          <span className="text-xs text-[var(--tx2)]">
-                            {photo.captureTimeStr || 'Verified capture'}
-                          </span>
-                          <div className="flex items-center gap-1 text-[11px] font-semibold text-[var(--pr)] mt-1">
-                            <Check size={13} strokeWidth={2.5} />
-                            <span>{photo.source === 'gallery' ? 'Gallery upload' : 'Verified capture'}</span>
+                <AnimatePresence>
+                  {photos.map((photo, idx) => {
+                    const photoSrc = photo.imageUrl ? getImageUrl(photo.imageUrl) : getCinematicPlaceholderUrl(idx);
+                    const dateDisplay = photo.captureDateStr?.split('T')[0] || `Day ${idx + 1}`;
+                    return (
+                      <motion.div
+                        key={photo._id || idx}
+                        layout
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.9, y: -12, transition: { duration: 0.22 } }}
+                        className="p-3.5 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex items-start gap-3.5 shadow-sm"
+                      >
+                        <div className="w-[110px] h-[140px] rounded-xl overflow-hidden bg-[var(--bg)] border border-[var(--bd)] shrink-0">
+                          <img src={photoSrc} alt="Timeline entry" className="w-full h-full object-cover" />
+                        </div>
+                        <div className="flex flex-col flex-1 justify-between self-stretch py-0.5">
+                          <div className="flex flex-col gap-1">
+                            <span className="font-bold text-sm text-[var(--tx)]">
+                              {photo.captureDateStr}
+                            </span>
+                            <span className="text-xs text-[var(--tx2)]">
+                              {photo.captureTimeStr || 'Verified capture'}
+                            </span>
+                            <div className="flex items-center gap-1 text-[11px] font-semibold text-[var(--pr)] mt-1">
+                              <Check size={13} strokeWidth={2.5} />
+                              <span>{photo.source === 'gallery' ? 'Gallery upload' : 'Verified capture'}</span>
+                            </div>
+                            {photo.note && (
+                              <p className="text-xs text-[var(--tx)] mt-1 line-clamp-2">
+                                {photo.note}
+                              </p>
+                            )}
                           </div>
-                          {photo.note && (
-                            <p className="text-xs text-[var(--tx)] mt-1 line-clamp-2">
-                              {photo.note}
-                            </p>
-                          )}
-                        </div>
 
-                        <div className="flex justify-end pt-2">
-                          <button
-                            onClick={() => handleDeletePhoto(photo._id)}
-                            className="px-2.5 py-1 rounded-full bg-[var(--chip)] text-[11px] font-medium text-[var(--er)] hover:bg-[var(--er)]/10 transition-colors flex items-center gap-1"
-                          >
-                            <Trash2 size={12} /> Delete
-                          </button>
+                          <div className="flex justify-end pt-2">
+                            <button
+                              onClick={() => handleDeletePhoto(photo._id, photoSrc, dateDisplay)}
+                              className="px-3 py-1.5 rounded-full bg-[var(--chip)] text-xs font-semibold text-[var(--er)] hover:bg-[var(--er)]/15 active:scale-95 transition-all flex items-center gap-1.5"
+                            >
+                              <Trash2 size={13} /> Delete
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                      </motion.div>
+                    );
+                  })}
+                </AnimatePresence>
               </div>
             )}
           </main>
         )}
+
+        {/* Delete Photograph Confirmation Modal */}
+        <ConfirmDeleteModal
+          isOpen={!!photoToDelete}
+          onClose={() => !isDeletingPhoto && setPhotoToDelete(null)}
+          onConfirm={confirmDeletePhoto}
+          title="Delete photograph?"
+          itemName={tracker.name}
+          description="This photograph will be permanently deleted from cloud storage and removed from your visual timeline."
+          previewImage={photoToDelete?.photoUrl}
+          previewSubtitle={photoToDelete ? `${tracker.name} • ${photoToDelete.dateStr}` : undefined}
+          confirmText="Delete photo"
+          isLoading={isDeletingPhoto}
+        />
+
+        {/* Delete Tracker Confirmation Modal */}
+        <ConfirmDeleteModal
+          isOpen={isDeleteTrackerOpen}
+          onClose={() => !isDeletingTracker && setIsDeleteTrackerOpen(false)}
+          onConfirm={confirmDeleteTracker}
+          title="Delete tracker?"
+          itemName={tracker.name}
+          description="All progress photographs, daily proofs, and streak history for this routine will be permanently erased. This action cannot be undone."
+          confirmText="Delete forever"
+          isLoading={isDeletingTracker}
+          iconType="warning"
+        />
 
         {/* Toast Feedback */}
         <AnimatePresence>
