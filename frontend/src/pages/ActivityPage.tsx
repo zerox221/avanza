@@ -251,14 +251,7 @@ export const ActivityPage: React.FC = () => {
                       )}
 
                       <div
-                        onClick={() =>
-                          setPreviewModal({
-                            imageUrl: posterThumbnail,
-                            title: tracker.name,
-                            subtitle: `${tracker.category} · ${photo.captureDateStr || 'Today'}`,
-                            note: photo.note,
-                          })
-                        }
+                        onClick={() => navigate(`/tracker/${tracker._id}?tab=photos`)}
                         className="relative w-full aspect-square max-h-[380px] rounded-[20px] overflow-hidden bg-[var(--card)] border border-[var(--bd)] cursor-pointer shadow-sm group"
                       >
                         <img
