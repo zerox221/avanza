@@ -1,6 +1,6 @@
 /**
- * Avanza Visual Progress Tracking SaaS - Router & Shell
- * Mobile-first architecture matching the design specification.
+ * Proofly Pro - Main App Router & Layout Shell
+ * Follows Page 2, 4, 11 of Proofly Pro Specification
  */
 
 import React from 'react';
@@ -8,7 +8,6 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { DashboardProvider } from './context/DashboardContext';
-import { AvanzaLoadingScreen } from './components/common/AvanzaLoadingScreen';
 import { HomePage } from './pages/HomePage';
 import { MyProgressPage } from './pages/MyProgressPage';
 import { TrackerDetailPage } from './pages/TrackerDetailPage';
@@ -23,14 +22,19 @@ import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { FloatingNav } from './components/layout/FloatingNav';
-import { PwaInstallPrompt } from './components/common/PwaInstallPrompt';
 
 // Protected Route Guard
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return <AvanzaLoadingScreen message="Checking authentication..." />;
+    return (
+      <div className="proofly-shell min-h-screen flex items-center justify-center p-0">
+        <div className="app-container min-h-screen flex items-center justify-center bg-[var(--bg)] text-[var(--tx)]">
+          <div className="w-8 h-8 border-2 border-[var(--pr)] border-t-transparent rounded-full animate-spin" />
+        </div>
+      </div>
+    );
   }
 
   if (!user) {
@@ -45,7 +49,13 @@ const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return <AvanzaLoadingScreen message="Starting Avanza..." />;
+    return (
+      <div className="proofly-shell min-h-screen flex items-center justify-center p-0">
+        <div className="app-container min-h-screen flex items-center justify-center bg-[var(--bg)] text-[var(--tx)]">
+          <div className="w-8 h-8 border-2 border-[var(--pr)] border-t-transparent rounded-full animate-spin" />
+        </div>
+      </div>
+    );
   }
 
   if (user) {
@@ -61,155 +71,154 @@ export const App: React.FC = () => {
       <AuthProvider>
         <DashboardProvider>
           <BrowserRouter>
-          <div className="min-h-screen bg-[#07080A]">
-            <Routes>
-              {/* Home Screen */}
-              <Route
-                path="/"
-                element={
-                  <ProtectedRoute>
-                    <HomePage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route path="/dashboard" element={<Navigate to="/" replace />} />
+            <div className="proofly-shell min-h-screen">
+              <Routes>
+                {/* Home Screen (Stories row + Feed / Today tabs) */}
+                <Route
+                  path="/"
+                  element={
+                    <ProtectedRoute>
+                      <HomePage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route path="/dashboard" element={<Navigate to="/" replace />} />
 
-              {/* My Progress */}
-              <Route
-                path="/progress"
-                element={
-                  <ProtectedRoute>
-                    <MyProgressPage />
-                  </ProtectedRoute>
-                }
-              />
+                {/* Trackers List Screen */}
+                <Route
+                  path="/trackers"
+                  element={
+                    <ProtectedRoute>
+                      <MyProgressPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route path="/progress" element={<Navigate to="/trackers" replace />} />
 
-              {/* Tracker Details (supports both /tracker/:id and /trackers/:id) */}
-              <Route
-                path="/tracker/:id"
-                element={
-                  <ProtectedRoute>
-                    <TrackerDetailPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/trackers/:id"
-                element={
-                  <ProtectedRoute>
-                    <TrackerDetailPage />
-                  </ProtectedRoute>
-                }
-              />
+                {/* Tracker Profile Style Screen */}
+                <Route
+                  path="/tracker/:id"
+                  element={
+                    <ProtectedRoute>
+                      <TrackerDetailPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/trackers/:id"
+                  element={
+                    <ProtectedRoute>
+                      <TrackerDetailPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-              {/* Before & After Compare */}
-              <Route
-                path="/tracker/:id/compare"
-                element={
-                  <ProtectedRoute>
-                    <ComparePage />
-                  </ProtectedRoute>
-                }
-              />
+                {/* Before & After Compare */}
+                <Route
+                  path="/tracker/:id/compare"
+                  element={
+                    <ProtectedRoute>
+                      <ComparePage />
+                    </ProtectedRoute>
+                  }
+                />
 
-              {/* Share Streak */}
-              <Route
-                path="/tracker/:id/share"
-                element={
-                  <ProtectedRoute>
-                    <ShareStreakPage />
-                  </ProtectedRoute>
-                }
-              />
+                {/* Share Streak Card */}
+                <Route
+                  path="/tracker/:id/share"
+                  element={
+                    <ProtectedRoute>
+                      <ShareStreakPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-              {/* Capture Screen */}
-              <Route
-                path="/capture"
-                element={
-                  <ProtectedRoute>
-                    <CapturePage />
-                  </ProtectedRoute>
-                }
-              />
+                {/* Capture Screen (Always Black) */}
+                <Route
+                  path="/capture"
+                  element={
+                    <ProtectedRoute>
+                      <CapturePage />
+                    </ProtectedRoute>
+                  }
+                />
 
-              {/* Create / Edit Tracker */}
-              <Route
-                path="/create"
-                element={
-                  <ProtectedRoute>
-                    <CreateTrackerPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/edit/:id"
-                element={
-                  <ProtectedRoute>
-                    <CreateTrackerPage />
-                  </ProtectedRoute>
-                }
-              />
+                {/* New / Edit Tracker */}
+                <Route
+                  path="/new"
+                  element={
+                    <ProtectedRoute>
+                      <CreateTrackerPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route path="/create" element={<Navigate to="/new" replace />} />
+                <Route
+                  path="/edit/:id"
+                  element={
+                    <ProtectedRoute>
+                      <CreateTrackerPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-              {/* Activity Journal */}
-              <Route
-                path="/activity"
-                element={
-                  <ProtectedRoute>
-                    <ActivityPage />
-                  </ProtectedRoute>
-                }
-              />
+                {/* Activity Journal & Search */}
+                <Route
+                  path="/activity"
+                  element={
+                    <ProtectedRoute>
+                      <ActivityPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-              {/* Profile & Settings */}
-              <Route
-                path="/profile"
-                element={
-                  <ProtectedRoute>
-                    <ProfilePage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route path="/settings" element={<Navigate to="/profile" replace />} />
+                {/* Profile & Settings */}
+                <Route
+                  path="/profile"
+                  element={
+                    <ProtectedRoute>
+                      <ProfilePage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route path="/settings" element={<Navigate to="/profile" replace />} />
 
-              {/* Authentication & Welcome Routes */}
-              <Route
-                path="/welcome"
-                element={
-                  <PublicRoute>
-                    <WelcomePage />
-                  </PublicRoute>
-                }
-              />
-              <Route path="/getting-started" element={<Navigate to="/welcome" replace />} />
-              <Route
-                path="/login"
-                element={
-                  <PublicRoute>
-                    <LoginPage />
-                  </PublicRoute>
-                }
-              />
-              <Route
-                path="/register"
-                element={
-                  <PublicRoute>
-                    <RegisterPage />
-                  </PublicRoute>
-                }
-              />
-              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                {/* Welcome & Authentication */}
+                <Route
+                  path="/welcome"
+                  element={
+                    <PublicRoute>
+                      <WelcomePage />
+                    </PublicRoute>
+                  }
+                />
+                <Route
+                  path="/login"
+                  element={
+                    <PublicRoute>
+                      <LoginPage />
+                    </PublicRoute>
+                  }
+                />
+                <Route
+                  path="/signup"
+                  element={
+                    <PublicRoute>
+                      <RegisterPage />
+                    </PublicRoute>
+                  }
+                />
+                <Route path="/register" element={<Navigate to="/signup" replace />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
-              {/* Catch-all */}
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
+                {/* Catch-all */}
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
 
-            {/* Global PWA Install Prompt Banner */}
-            <PwaInstallPrompt />
-
-            {/* Global Floating Navigation Bar */}
-            <FloatingNav />
-          </div>
-        </BrowserRouter>
+              {/* Floating Bottom Nav & Capture Button */}
+              <FloatingNav />
+            </div>
+          </BrowserRouter>
         </DashboardProvider>
       </AuthProvider>
     </ThemeProvider>

@@ -1,14 +1,14 @@
 {
-  "name": "Avanza — Visual Progress Tracker",
-  "short_name": "Avanza",
-  "description": "One Day. One Photo. Visible Proof of Progress. Document your daily visual transformation.",
+  "name": "Proofly Pro — Proof of every small step",
+  "short_name": "Proofly",
+  "description": "One photo a day. One streak. Social-style visual progress tracking.",
   "start_url": "/",
   "id": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#101114",
-  "theme_color": "#101114",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "icons": [
     {
       "src": "/pwa-192x192.png",

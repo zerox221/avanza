@@ -16,7 +16,7 @@ const ThemeContext = createContext<ThemeContextType>({
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<Theme>(() => {
-    const saved = localStorage.getItem('avanza_theme');
+    const saved = localStorage.getItem('proofly_theme') || localStorage.getItem('avanza_theme');
     if (saved === 'light' || saved === 'dark') return saved;
     return 'dark'; // Dark theme default as specified
   });
@@ -28,7 +28,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } else {
       root.classList.remove('dark');
     }
-    localStorage.setItem('avanza_theme', theme);
+    localStorage.setItem('proofly_theme', theme);
   }, [theme]);
 
   const toggleTheme = () => {

@@ -35,7 +35,7 @@ export function getImageUrl(path: string | undefined | null, fallbackDataUrl?: s
 }
 
 function getAuthHeader(): Record<string, string> {
-  const token = localStorage.getItem('avanza_token');
+  const token = localStorage.getItem('proofly_token') || localStorage.getItem('avanza_token');
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   const headers: Record<string, string> = {
     'x-timezone': tz,
@@ -248,7 +248,25 @@ export const api = {
       success: boolean;
       message: string;
       data: Photo & { formattedDate: string; dayNumber: number };
+      photo?: Photo;
     }>(res);
+  },
+
+  async capturePhoto(
+    trackerId: string,
+    payload: {
+      imageDataUrl: string;
+      capturedAt?: string;
+      captureDateStr?: string;
+      captureTimeStr?: string;
+      source?: 'camera' | 'gallery';
+      note?: string;
+    }
+  ) {
+    return this.captureLivePhoto(trackerId, {
+      imageBase64: payload.imageDataUrl,
+      note: payload.note,
+    });
   },
 
   async getTrackerPhotos(trackerId: string) {

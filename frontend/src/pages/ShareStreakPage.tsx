@@ -1,20 +1,23 @@
+/**
+ * Proofly Pro - Share Streak Card Screen
+ * Follows Page 2, 7, 8, 10 of Proofly Pro Specification
+ */
+
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toPng } from 'html-to-image';
 import { api } from '../services/api';
 import { Tracker, Photo } from '../types';
-import { AvanzaBrand } from '../components/common/AvanzaBrand';
 import {
-  X,
   ArrowLeft,
   Share2,
   Copy,
   Download,
+  Flame,
   Check,
-  Sparkles,
 } from 'lucide-react';
 
-type CardStyle = 'electric' | 'mist' | 'carbon';
+type CardStyle = 'noir' | 'mint' | 'paper';
 
 export const ShareStreakPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -23,7 +26,7 @@ export const ShareStreakPage: React.FC = () => {
   const [tracker, setTracker] = useState<Tracker | null>(null);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedStyle, setSelectedStyle] = useState<CardStyle>('electric');
+  const [selectedStyle, setSelectedStyle] = useState<CardStyle>('noir');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
 
@@ -41,7 +44,7 @@ export const ShareStreakPage: React.FC = () => {
         if (trackerRes.success && trackerRes.data) setTracker(trackerRes.data);
         if (photosRes.success && photosRes.data) setPhotos(photosRes.data);
       } catch (err) {
-        console.error('Failed to load share card data:', err);
+        console.error('Failed to load share data:', err);
       } finally {
         setLoading(false);
       }
@@ -54,265 +57,275 @@ export const ShareStreakPage: React.FC = () => {
     setTimeout(() => setToastMessage(null), 2200);
   };
 
-  // 12-week dot grid: 12 columns x 7 rows = 84 dots
+  // Styles configuration per Section 6 (Page 10)
+  const STYLES = {
+    noir: {
+      bg: '#000000',
+      text: '#F2F4F5',
+      accent: '#2DD4A7',
+      numeral: '#2DD4A7',
+      dotDone: '#2DD4A7',
+      dotPhoto: '#F2F4F5',
+      dotMiss: 'rgba(255, 255, 255, 0.12)',
+      hillFront: '#2DD4A7',
+      hillBack: '#14463B',
+      cardBorder: '#23272C',
+    },
+    mint: {
+      bg: '#2DD4A7',
+      text: '#00110C',
+      accent: '#00110C',
+      numeral: '#00110C',
+      dotDone: '#0B4F3F',
+      dotPhoto: '#00110C',
+      dotMiss: 'rgba(0, 17, 12, 0.15)',
+      hillFront: '#BDF3E2',
+      hillBack: '#0B8F72',
+      cardBorder: 'transparent',
+    },
+    paper: {
+      bg: '#FFFFFF',
+      text: '#0F1419',
+      accent: '#0B8F72',
+      numeral: '#0B8F72',
+      dotDone: '#8FD8C3',
+      dotPhoto: '#0B8F72',
+      dotMiss: '#E6E9EC',
+      hillFront: '#8FD8C3',
+      hillBack: '#CFEFE5',
+      cardBorder: '#E6E9EC',
+    },
+  };
+
+  const currentTheme = STYLES[selectedStyle];
+  const streak = Math.max(tracker?.currentStreak || 0, photos.length > 0 ? photos.length : 1);
+  const totalPhotos = photos.length;
+
+  // Date range formatted string
+  const dateRangeStr = tracker?.startDate
+    ? `${new Date(tracker.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+    : 'Oct 20 – Today';
+
+  // 12-week dot grid: 12 cols x 7 rows = 84 dots
   const totalDots = 84;
-  const streak = tracker?.currentStreak || (photos.length > 0 ? photos.length : 1);
-  const totalDays = photos.length;
-  const consistency = tracker?.completionRate || 100;
+  const completedDots = Math.min(totalDots, totalPhotos || streak);
 
-  // Dot styles per Section 7 of PDF
-  const styleConfig = {
-    electric: {
-      bg: '#2547E8',
-      tx: '#EEF0F2',
-      txAccent: '#C6F04A',
-      numColor: '#C6F04A',
-      dotDone: '#C6F04A',
-      dotPhoto: '#EEF0F2',
-      dotMiss: 'rgba(255, 255, 255, 0.20)',
-      hillFront: '#C6F04A',
-      hillBack: '#5F31C4',
-      badgeBorder: 'rgba(255, 255, 255, 0.2)',
-    },
-    mist: {
-      bg: '#EEF0F2',
-      tx: '#101114',
-      txAccent: '#2547E8',
-      numColor: '#2547E8',
-      dotDone: '#7D92F2',
-      dotPhoto: '#2547E8',
-      dotMiss: '#D9DDE3',
-      hillFront: '#C6F04A',
-      hillBack: '#5F31C4',
-      badgeBorder: '#DADEE4',
-    },
-    carbon: {
-      bg: '#101114',
-      tx: '#EEF0F2',
-      txAccent: '#C6F04A',
-      numColor: '#C6F04A',
-      dotDone: '#C6F04A',
-      dotPhoto: '#EEF0F2',
-      dotMiss: 'rgba(255, 255, 255, 0.14)',
-      hillFront: '#C6F04A',
-      hillBack: '#2547E8',
-      badgeBorder: '#2A2D35',
-    },
+  const handleCopyCaption = () => {
+    const caption = `🔥 ${streak}-day streak on my "${tracker?.name || 'routine'}" journey! Documenting progress every single day on Proofly. #Proofly #DailyProgress`;
+    navigator.clipboard.writeText(caption);
+    showToast('Caption copied!');
   };
 
-  const currentTheme = styleConfig[selectedStyle];
-
-  const captionText = `🔥 ${streak}-day streak on my "${tracker?.name || 'Journey'}" with @Avanza! One day. One photo. Visible proof of transformation. #Avanza #Progress #Consistency`;
-
-  const handleCopyCaption = async () => {
-    try {
-      await navigator.clipboard.writeText(captionText);
-      showToast('Caption copied to clipboard!');
-    } catch {
-      showToast('Caption ready to share.');
-    }
-  };
-
-  const handleShare = async () => {
+  const handleNativeShare = async () => {
+    const caption = `🔥 ${streak}-day streak on my "${tracker?.name || 'routine'}" journey on Proofly!`;
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `${streak}-Day Streak • Avanza`,
-          text: captionText,
-          url: window.location.origin,
+          title: `Proofly — ${tracker?.name || 'Streak'}`,
+          text: caption,
+          url: window.location.href,
         });
-        showToast('Shared successfully!');
-        return;
-      } catch (err) {
-        // User cancelled or fallback
+      } catch (e) {
+        handleCopyCaption();
       }
+    } else {
+      handleCopyCaption();
     }
-    handleCopyCaption();
   };
 
-  const handleDownloadImage = async () => {
+  const handleDownloadPNG = async () => {
     if (!cardRef.current) return;
+    setIsExporting(true);
     try {
-      setIsExporting(true);
       const dataUrl = await toPng(cardRef.current, {
-        cacheBust: true,
         pixelRatio: 2.5,
+        backgroundColor: currentTheme.bg,
       });
       const link = document.createElement('a');
-      link.download = `avanza-streak-${streak}days-${selectedStyle}.png`;
+      link.download = `proofly-streak-${tracker?.name?.toLowerCase().replace(/\s+/g, '-') || 'card'}.png`;
       link.href = dataUrl;
       link.click();
-      showToast('Card image downloaded!');
+      showToast('Card saved as PNG');
     } catch (err) {
-      console.error('Failed to export card image:', err);
-      showToast('Failed to export card.');
+      console.error('Failed to export card:', err);
+      showToast('Export failed');
     } finally {
       setIsExporting(false);
     }
   };
 
   return (
-    <div className="app-container flex flex-col pb-[110px] min-h-screen">
-      {/* Top Header */}
-      <header className="px-5 pt-4 pb-3 flex items-center justify-between sticky top-0 z-30 bg-[var(--bg)]/90 backdrop-blur-md border-b border-[var(--bd)]">
-        <button
-          onClick={() => navigate(-1)}
-          aria-label="Back"
-          className="w-10 h-10 rounded-full bg-[var(--chip)] flex items-center justify-center text-[var(--tx)] hover:bg-[var(--bd)] transition-colors"
-        >
-          <ArrowLeft size={18} />
-        </button>
+    <div className="proofly-shell min-h-screen flex items-center justify-center p-0">
+      <div className="app-container min-h-screen flex flex-col pb-10 bg-[var(--bg)] text-[var(--tx)]">
+        {/* Header */}
+        <header className="sticky top-0 z-30 h-14 bg-[var(--navbg)] backdrop-blur-xl border-b border-[var(--bd)] px-4 flex items-center justify-between">
+          <button
+            onClick={() => navigate(-1)}
+            aria-label="Back"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--tx)] hover:bg-[var(--chip)] transition-colors shrink-0 -ml-1"
+          >
+            <ArrowLeft size={18} />
+          </button>
 
-        <h1 className="font-sora font-bold text-base text-[var(--tx)]">
-          Share your streak
-        </h1>
+          <span className="font-bold text-sm text-[var(--tx)]">
+            Share your streak
+          </span>
 
-        <div className="w-10" />
-      </header>
+          <button
+            onClick={handleDownloadPNG}
+            disabled={isExporting}
+            aria-label="Download PNG"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--tx2)] hover:text-[var(--tx)] hover:bg-[var(--chip)] transition-colors"
+          >
+            <Download size={17} />
+          </button>
+        </header>
 
-      {/* Main Content */}
-      <main className="px-5 py-5 flex flex-col items-center gap-5">
-        {/* Style Selector Chips */}
-        <div className="flex items-center gap-2 p-1 rounded-2xl bg-[var(--chip)] border border-[var(--bd)]">
-          {(['electric', 'mist', 'carbon'] as CardStyle[]).map((style) => (
-            <button
-              key={style}
-              onClick={() => setSelectedStyle(style)}
-              className={`px-4 py-1.5 rounded-xl text-xs font-bold capitalize transition-all ${
-                selectedStyle === style
-                  ? 'bg-[var(--pr)] text-white shadow-sm'
-                  : 'text-[var(--tx2)] hover:text-[var(--tx)]'
-              }`}
-            >
-              {style}
-            </button>
-          ))}
-        </div>
+        {/* Content Body */}
+        <main className="p-4 flex flex-col items-center gap-5 flex-1">
+          {/* Style Selector Pills: Noir, Mint, Paper */}
+          <div className="h-10 p-1 rounded-full bg-[var(--chip)] flex items-center gap-1">
+            {(['noir', 'mint', 'paper'] as const).map((s) => {
+              const isSel = selectedStyle === s;
+              const label = s.charAt(0).toUpperCase() + s.slice(1);
+              return (
+                <button
+                  key={s}
+                  onClick={() => setSelectedStyle(s)}
+                  className={`h-8 px-4 rounded-full text-xs font-bold capitalize transition-all ${
+                    isSel
+                      ? 'bg-[var(--bg)] text-[var(--tx)] shadow-sm'
+                      : 'text-[var(--tx2)] hover:text-[var(--tx)]'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
 
-        {/* The Exact 350 x 540 Share Card */}
-        <div className="relative shadow-2xl rounded-[32px] overflow-hidden select-none">
+          {/* 350 x 540 Share Card */}
           <div
             ref={cardRef}
-            style={{ backgroundColor: currentTheme.bg, color: currentTheme.tx }}
-            className="w-[350px] h-[540px] p-6 flex flex-col justify-between relative overflow-hidden font-sans"
+            style={{
+              width: '350px',
+              height: '540px',
+              backgroundColor: currentTheme.bg,
+              color: currentTheme.text,
+              borderColor: currentTheme.cardBorder,
+            }}
+            className="rounded-[28px] border shadow-2xl p-6 flex flex-col justify-between relative overflow-hidden select-none transition-colors duration-300"
           >
-            {/* Top Row: Avanza Wordmark & Date */}
+            {/* Top Row: Wordmark & Date Range */}
             <div className="flex items-center justify-between z-10">
-              <span className="font-sora font-extrabold text-2xl tracking-tight flex items-baseline">
-                avanza<span style={{ color: currentTheme.numColor }}>.</span>
+              <span className="font-bold text-lg tracking-tight">
+                proofly<span style={{ color: currentTheme.accent }}>.</span>
               </span>
-
-              <span
-                style={{ borderColor: currentTheme.badgeBorder }}
-                className="text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border backdrop-blur-sm"
-              >
-                {new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+              <span className="text-xs font-mono opacity-70">
+                {dateRangeStr}
               </span>
             </div>
 
-            {/* Middle Section: Big Streak Numeral & Journey Name */}
-            <div className="flex flex-col z-10 -mt-2">
+            {/* Middle Section: Streak Numeral & Tracker Name */}
+            <div className="flex flex-col items-center text-center my-auto z-10">
               <span
-                style={{ color: currentTheme.numColor }}
-                className="font-sora font-extrabold text-[84px] leading-[0.9] tracking-[-0.04em]"
+                style={{ color: currentTheme.numeral }}
+                className="font-bold text-[72px] leading-[0.9] tracking-tight tabular-nums"
               >
                 {streak}
               </span>
-              <span className="text-base font-sora font-bold tracking-tight opacity-90 -mt-1">
-                day streak
+              <span className="text-sm font-semibold tracking-wider uppercase opacity-85 mt-1">
+                DAY STREAK
               </span>
-
-              <h2 className="font-sora font-bold text-xl leading-tight line-clamp-1 mt-3">
-                {tracker?.name || 'Daily Transformation'}
+              <h2 className="font-bold text-xl tracking-tight mt-2 max-w-[280px] truncate">
+                {tracker?.name || 'Visual Progress'}
               </h2>
-              <span className="text-xs opacity-75 mt-0.5">
-                {tracker?.category || 'Personal Growth'}
-              </span>
             </div>
 
-            {/* 12-Week Dot Grid (12 cols x 7 rows) */}
-            <div className="z-10 flex flex-col gap-1.5">
-              <div className="grid grid-cols-12 gap-1.5 p-3 rounded-2xl bg-black/10 backdrop-blur-sm">
-                {Array.from({ length: totalDots }).map((_, i) => {
-                  const isDone = i < streak;
+            {/* 12-Week Dot Grid (12 cols x 7 rows = 84 dots) */}
+            <div className="flex flex-col items-center gap-1.5 z-10 mb-2">
+              <div className="grid grid-cols-12 gap-1.5 p-2 rounded-xl bg-black/10 backdrop-blur-xs">
+                {Array.from({ length: totalDots }).map((_, idx) => {
+                  const isDone = idx < completedDots;
+                  const isToday = idx === completedDots - 1;
                   return (
                     <div
-                      key={i}
-                      className="w-4 h-4 rounded-full transition-all flex items-center justify-center"
+                      key={idx}
+                      className="w-2.5 h-2.5 rounded-full transition-colors"
                       style={{
-                        backgroundColor: isDone ? currentTheme.dotDone : currentTheme.dotMiss,
+                        backgroundColor: isToday
+                          ? currentTheme.dotPhoto
+                          : isDone
+                          ? currentTheme.dotDone
+                          : currentTheme.dotMiss,
                       }}
                     />
                   );
                 })}
               </div>
-
-              {/* Stats Footer Row */}
-              <div className="flex items-center justify-between text-[11px] font-mono font-bold px-1 opacity-80">
-                <span>{totalDays} days captured</span>
-                <span>{consistency}% consistency</span>
+              <div className="flex items-center justify-between w-full px-2 text-[11px] opacity-75 font-mono">
+                <span>{totalPhotos} photos captured</span>
+                <span>{streak} consecutive</span>
               </div>
             </div>
 
-            {/* Hills Illustration & "Made with Avanza" footer */}
-            <div className="absolute inset-x-0 bottom-0 h-[100px] pointer-events-none overflow-hidden">
-              <svg viewBox="0 0 350 100" className="w-full h-full" preserveAspectRatio="none">
+            {/* Rolling Hills SVG Illustration at Bottom */}
+            <div className="absolute inset-x-0 bottom-0 h-[100px] pointer-events-none z-0 overflow-hidden">
+              <svg
+                viewBox="0 0 350 100"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                className="w-full h-full object-cover"
+              >
                 {/* Back Hill */}
                 <path
-                  d="M-40 100 Q100 20 280 65 Q330 80 390 100 Z"
+                  d="M0 100 L0 55 Q90 20 200 60 Q280 85 350 45 L350 100 Z"
                   fill={currentTheme.hillBack}
                   opacity="0.85"
                 />
                 {/* Front Hill */}
                 <path
-                  d="M-20 100 Q130 40 370 100 Z"
+                  d="M0 100 L0 75 Q120 40 240 70 Q300 82 350 65 L350 100 Z"
                   fill={currentTheme.hillFront}
+                  opacity="0.9"
                 />
               </svg>
+            </div>
 
-              <div className="absolute bottom-2 inset-x-0 text-center text-[10px] font-mono font-bold tracking-wider text-[#101114]">
-                Made with Avanza
-              </div>
+            {/* Footer Wordmark */}
+            <div className="flex items-center justify-center z-10 pt-2">
+              <span className="text-[10px] font-semibold tracking-wider uppercase opacity-60">
+                Made with Proofly
+              </span>
             </div>
           </div>
-        </div>
 
-        {/* Action Buttons: Share, Copy caption, Download PNG */}
-        <div className="flex flex-col gap-2.5 w-full max-w-[350px]">
-          <button
-            onClick={handleShare}
-            className="h-[52px] rounded-xl bg-[#C6F04A] text-[#101114] font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#C6F04A]/25 hover:scale-[1.01] active:scale-95 transition-all"
-          >
-            <Share2 size={18} /> Share to Instagram
-          </button>
-
-          <div className="grid grid-cols-2 gap-2.5">
+          {/* Action Buttons: Share & Copy Caption */}
+          <div className="flex flex-col w-full max-w-[350px] gap-2.5 pt-2">
+            <button
+              onClick={handleNativeShare}
+              className="h-12 rounded-full bg-[var(--pr)] text-[var(--on)] text-sm font-bold flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all shadow-md shadow-[var(--pr)]/20"
+            >
+              <Share2 size={16} /> Share
+            </button>
             <button
               onClick={handleCopyCaption}
-              className="h-11 rounded-xl bg-[var(--card)] border border-[var(--bd)] text-[var(--tx)] font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-[var(--chip)] transition-colors"
+              className="h-11 rounded-full border border-[var(--bd)] bg-[var(--card)] text-xs font-semibold text-[var(--tx)] hover:bg-[var(--chip)] transition-colors flex items-center justify-center gap-1.5"
             >
               <Copy size={14} /> Copy caption
             </button>
-
-            <button
-              onClick={handleDownloadImage}
-              disabled={isExporting}
-              className="h-11 rounded-xl bg-[var(--card)] border border-[var(--bd)] text-[var(--tx)] font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-[var(--chip)] transition-colors"
-            >
-              <Download size={14} />
-              {isExporting ? 'Exporting...' : 'Download PNG'}
-            </button>
           </div>
-        </div>
-      </main>
+        </main>
 
-      {/* Floating Toast Pill (Bottom pill above nav, inverted colors, auto-dismiss 2.2s) */}
-      {toastMessage && (
-        <div className="fixed bottom-[96px] left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[var(--tx)] text-[var(--bg)] font-semibold text-xs shadow-2xl flex items-center gap-2 animate-bounce">
-          <Check size={14} />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+        {/* Toast */}
+        {toastMessage && (
+          <div className="fixed bottom-[80px] left-0 right-0 z-50 max-w-[480px] mx-auto px-4 pointer-events-none">
+            <div className="px-4 py-2.5 rounded-full bg-[var(--tx)] text-[var(--bg)] text-sm font-semibold shadow-lg text-center mx-auto w-fit pointer-events-auto">
+              {toastMessage}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

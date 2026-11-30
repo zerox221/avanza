@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { api } from '../services/api';
 import { DashboardOverview, Tracker } from '../types';
 import { useAuth } from './AuthContext';
+import { SEED_TRACKERS } from '../lib/prooflySeeds';
 
 interface DashboardContextType {
   dashboard: DashboardOverview | null;
@@ -11,6 +12,7 @@ interface DashboardContextType {
   error: string | null;
   refreshDashboard: (silent?: boolean) => Promise<void>;
   deleteTracker: (id: string) => Promise<boolean>;
+  deletePhoto: (trackerId: string, photoId: string) => Promise<boolean>;
   updateTrackerStatus: (id: string, status: 'active' | 'paused' | 'archived') => Promise<void>;
   updateTrackerLocally: (tracker: Tracker) => void;
   removeTrackerLocally: (id: string) => void;
@@ -67,7 +69,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (dashRes?.success && dashRes.data) {
         setDashboard(dashRes.data);
       }
-      if (trackerRes?.success && Array.isArray(trackerRes.data)) {
+      if (trackerRes?.success && Array.isArray(trackerRes.data) && trackerRes.data.length > 0) {
+        setTrackers(trackerRes.data);
+      } else if ((!trackerRes?.data || trackerRes.data.length === 0) && user?.email === 'demo@proofly.app') {
+        setTrackers(SEED_TRACKERS as Tracker[]);
+      } else if (trackerRes?.success && Array.isArray(trackerRes.data)) {
         setTrackers(trackerRes.data);
       }
       setError(null);
@@ -189,6 +195,18 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   }, [removeTrackerLocally, fetchAll]);
 
+  const deletePhoto = useCallback(async (trackerId: string, photoId: string): Promise<boolean> => {
+    try {
+      await api.deletePhoto(trackerId, photoId);
+      fetchAll(true);
+      return true;
+    } catch (err) {
+      console.error('Failed to delete photo:', err);
+      fetchAll(true);
+      return false;
+    }
+  }, [fetchAll]);
+
   return (
     <DashboardContext.Provider
       value={{
@@ -199,6 +217,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         error,
         refreshDashboard,
         deleteTracker,
+        deletePhoto,
         updateTrackerStatus,
         updateTrackerLocally,
         removeTrackerLocally,

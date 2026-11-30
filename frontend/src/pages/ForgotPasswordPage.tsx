@@ -1,14 +1,14 @@
 /**
- * Avanza Visual Progress Tracking SaaS - Forgot & Reset Password Page
+ * Proofly Pro - Forgot & Reset Password Screen
  */
 
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
-import { AvanzaBrand } from '../components/common/AvanzaBrand';
-import { Mail, Lock, Key, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Mail, Lock, CheckCircle2 } from 'lucide-react';
 
 export const ForgotPasswordPage: React.FC = () => {
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -53,118 +53,134 @@ export const ForgotPasswordPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#101114] text-[#EEF0F2] flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-[#16181D] border border-[#23262D] rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col gap-6">
-        <div className="text-center flex flex-col items-center gap-1">
-          <Link to="/" className="mb-2 transition-transform hover:scale-105">
-            <AvanzaBrand size="lg" showSymbol={true} />
+    <div className="proofly-shell min-h-screen flex items-center justify-center p-0">
+      <div className="app-container min-h-screen flex flex-col justify-between px-6 py-6 bg-[var(--bg)] text-[var(--tx)]">
+        {/* Header */}
+        <div className="flex items-center justify-between pt-2">
+          <Link
+            to="/login"
+            aria-label="Back"
+            className="w-10 h-10 rounded-full flex items-center justify-center text-[var(--tx)] hover:bg-[var(--chip)] transition-colors -ml-2"
+          >
+            <ArrowLeft size={20} />
           </Link>
-          <h1 className="font-sora font-bold text-xl text-white">Reset Password</h1>
-          <p className="text-xs text-[#8E99A8]">Recover your Avanza account access</p>
+          <span className="font-bold text-xl tracking-tight text-[var(--tx)]">
+            proofly<span className="text-[var(--pr)]">.</span>
+          </span>
+          <div className="w-10" />
         </div>
 
-        {error && (
-          <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300">
-            {error}
+        {/* Content */}
+        <div className="flex flex-col my-auto py-6">
+          <div className="flex flex-col gap-1 mb-8">
+            <h1 className="font-bold text-[32px] leading-[1.1] tracking-[-0.03em] text-[var(--tx)]">
+              Reset
+              <br />
+              password
+            </h1>
+            <p className="text-sm text-[var(--tx2)]">
+              Recover access to your daily streaks.
+            </p>
           </div>
-        )}
 
-        {step === 'request' && (
-          <form onSubmit={handleRequestToken} className="flex flex-col gap-4">
-            <div>
-              <label className="text-[11px] font-semibold text-[#8E99A8] uppercase tracking-wider block mb-1">
-                Your Email Address
-              </label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-[#55606D] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          {error && (
+            <div className="mb-4 p-3 rounded-xl bg-[var(--er)]/10 border border-[var(--er)]/30 text-xs text-[var(--er)] animate-error-shake">
+              {error}
+            </div>
+          )}
+
+          {step === 'request' && (
+            <form onSubmit={handleRequestToken} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[12.5px] font-medium text-[var(--tx2)] uppercase tracking-wider">
+                  EMAIL
+                </label>
                 <input
                   type="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
-                  className="w-full bg-[#101114] border border-[#23262D] rounded-xl pl-10 pr-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#2547E8]"
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setError(null);
+                  }}
+                  placeholder="you@email.com"
+                  className="w-full h-12 px-4 rounded-xl bg-[var(--card)] border border-[var(--bd)] text-[var(--tx)] text-base placeholder:text-[var(--tx2)]/60 focus:outline-none focus:border-[var(--pr)] transition-colors"
                 />
               </div>
-            </div>
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="mt-2 bg-[#2547E8] hover:bg-[#1f3bc9] text-white py-3 rounded-xl text-xs font-bold transition-all disabled:opacity-50"
-            >
-              {isSubmitting ? 'Sending...' : 'Generate Reset Token'}
-            </button>
-          </form>
-        )}
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="mt-3 h-[50px] rounded-full bg-[var(--tx)] text-[var(--bg)] font-semibold text-[15px] flex items-center justify-center hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50"
+              >
+                {isSubmitting ? 'Sending instructions...' : 'Send reset instructions'}
+              </button>
+            </form>
+          )}
 
-        {step === 'reset' && (
-          <form onSubmit={handleResetPassword} className="flex flex-col gap-4">
-            <p className="text-xs text-[#C6F04A] bg-[#C6F04A]/10 p-3 rounded-xl border border-[#C6F04A]/30">
-              Reset token generated! Enter your token and new password below.
-            </p>
-
-            <div>
-              <label className="text-[11px] font-semibold text-[#8E99A8] uppercase tracking-wider block mb-1">
-                Reset Token
-              </label>
-              <div className="relative">
-                <Key className="w-4 h-4 text-[#55606D] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          {step === 'reset' && (
+            <form onSubmit={handleResetPassword} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[12.5px] font-medium text-[var(--tx2)] uppercase tracking-wider">
+                  RESET TOKEN
+                </label>
                 <input
                   type="text"
                   required
                   value={resetToken}
                   onChange={(e) => setResetToken(e.target.value)}
-                  className="w-full bg-[#101114] border border-[#23262D] rounded-xl pl-10 pr-3.5 py-2.5 text-xs text-white font-mono focus:outline-none focus:border-[#2547E8]"
+                  placeholder="Paste token received"
+                  className="w-full h-12 px-4 rounded-xl bg-[var(--card)] border border-[var(--bd)] text-[var(--tx)] text-base focus:outline-none focus:border-[var(--pr)] font-mono"
                 />
               </div>
-            </div>
 
-            <div>
-              <label className="text-[11px] font-semibold text-[#8E99A8] uppercase tracking-wider block mb-1">
-                New Password (min 6 chars)
-              </label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-[#55606D] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[12.5px] font-medium text-[var(--tx2)] uppercase tracking-wider">
+                  NEW PASSWORD (MIN 8 CHARS)
+                </label>
                 <input
                   type="password"
                   required
-                  minLength={6}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full bg-[#101114] border border-[#23262D] rounded-xl pl-10 pr-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#2547E8]"
+                  placeholder="New secure password"
+                  className="w-full h-12 px-4 rounded-xl bg-[var(--card)] border border-[var(--bd)] text-[var(--tx)] text-base focus:outline-none focus:border-[var(--pr)]"
                 />
               </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="mt-3 h-[50px] rounded-full bg-[var(--tx)] text-[var(--bg)] font-semibold text-[15px] flex items-center justify-center hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50"
+              >
+                {isSubmitting ? 'Updating...' : 'Set new password'}
+              </button>
+            </form>
+          )}
+
+          {step === 'success' && (
+            <div className="text-center flex flex-col items-center gap-4 py-4">
+              <div className="w-14 h-14 rounded-full bg-[var(--tint)] flex items-center justify-center text-[var(--pr)]">
+                <CheckCircle2 size={32} />
+              </div>
+              <h2 className="font-bold text-xl text-[var(--tx)]">Password reset successfully</h2>
+              <p className="text-xs text-[var(--tx2)] max-w-xs">
+                Your password has been updated. You can now log in with your new credentials.
+              </p>
+              <Link
+                to="/login"
+                className="mt-2 h-11 px-8 rounded-full bg-[var(--tx)] text-[var(--bg)] text-xs font-semibold flex items-center justify-center"
+              >
+                Log in now
+              </Link>
             </div>
+          )}
+        </div>
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="mt-2 bg-[#2547E8] hover:bg-[#1f3bc9] text-white py-3 rounded-xl text-xs font-bold transition-all disabled:opacity-50"
-            >
-              {isSubmitting ? 'Updating...' : 'Set New Password'}
-            </button>
-          </form>
-        )}
-
-        {step === 'success' && (
-          <div className="text-center py-4 flex flex-col items-center gap-3">
-            <CheckCircle2 className="w-12 h-12 text-[#C6F04A]" />
-            <h3 className="font-heading font-bold text-lg text-white">Password Updated</h3>
-            <p className="text-xs text-[#8E99A8]">{message}</p>
-            <Link
-              to="/login"
-              className="mt-2 bg-[#2547E8] hover:bg-[#1f3bc9] text-white px-6 py-2.5 rounded-xl text-xs font-bold"
-            >
-              Log In Now
-            </Link>
-          </div>
-        )}
-
-        <div className="text-center">
-          <Link to="/login" className="text-xs text-[#8E99A8] hover:text-[#EEF0F2]">
-            Back to Sign In
+        {/* Footer */}
+        <div className="text-center pb-2">
+          <Link to="/login" className="text-xs font-medium text-[var(--tx2)] hover:text-[var(--tx)]">
+            Remember password? <span className="font-semibold text-[var(--pr)] underline">Back to Log in</span>
           </Link>
         </div>
       </div>

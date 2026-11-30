@@ -15,7 +15,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     navigator.serviceWorker
       .register('/sw.js')
       .then((reg) => {
-        console.log('✅ Avanza PWA Service Worker registered:', reg.scope);
+        console.log('✅ Proofly Pro PWA Service Worker registered:', reg.scope);
       })
       .catch((err) => {
         console.warn('PWA registration failed:', err);

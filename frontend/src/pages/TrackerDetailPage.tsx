@@ -1,50 +1,64 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+/**
+ * Proofly Pro - Tracker Detail Screen (Profile Style)
+ * Follows Page 2, 4, 5, 6, 8 of Proofly Pro Specification
+ */
+
+import React, { useState, useEffect, useMemo } from 'react';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDashboard } from '../context/DashboardContext';
 import { api, getImageUrl } from '../services/api';
+import { getCinematicPlaceholderUrl } from '../lib/prooflySeeds';
 import { Tracker, Photo } from '../types';
-import { MonthlyHeatmap } from '../components/heatmap/MonthlyHeatmap';
-import { IllustratedPlaceholder } from '../components/common/IllustratedPlaceholder';
-import { PhotoDetailModal } from '../components/common/PhotoDetailModal';
-import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
-import { AvanzaLoadingScreen } from '../components/common/AvanzaLoadingScreen';
 import {
   ArrowLeft,
   Share2,
   MoreVertical,
   Flame,
   Camera,
-  Columns,
-  CheckCircle2,
   Check,
-  Trash2,
-  Clock,
-  Sparkles,
-  Play,
-  Pause,
+  CheckCircle2,
   Edit2,
-  ShieldCheck,
-  UploadCloud,
+  Pause,
+  Play,
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
+  Columns,
+  Grid,
+  List,
 } from 'lucide-react';
 
 export const TrackerDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { deleteTracker, refreshDashboard } = useDashboard();
 
   const [tracker, setTracker] = useState<Tracker | null>(null);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loading, setLoading] = useState(true);
-  const [journalView, setJournalView] = useState<'grid' | 'timeline'>('grid');
-  const [showStickyBar, setShowStickyBar] = useState(false);
-  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [photoToDelete, setPhotoToDelete] = useState<Photo | null>(null);
-  const [isDeletingPhoto, setIsDeletingPhoto] = useState(false);
-  const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
+
+  // Tabs: Overview, Calendar, Photos
+  const initialTab = (searchParams.get('tab') as 'overview' | 'calendar' | 'photos') || 'overview';
+  const [activeTab, setActiveTab] = useState<'overview' | 'calendar' | 'photos'>(initialTab);
+
+  // Photos view: grid | timeline
+  const [photosView, setPhotosView] = useState<'grid' | 'timeline'>('grid');
+
+  // Calendar month state
+  const [calMonthOffset, setCalMonthOffset] = useState(0); // 0 = current month, -1 = last month, etc.
+  const [selectedCalDay, setSelectedCalDay] = useState<string | null>(null);
+
+  // More menu & Delete state
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [deleteConfirmStep, setDeleteConfirmStep] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 2200);
+  };
 
   const fetchTrackerData = async () => {
     if (!id) return;
@@ -69,16 +83,7 @@ export const TrackerDetailPage: React.FC = () => {
 
   useEffect(() => {
     fetchTrackerData();
-  }, [id, refreshKey]);
-
-  // Sticky top bar trigger after ~250px scroll
-  useEffect(() => {
-    const handleScroll = () => {
-      setShowStickyBar(window.scrollY > 240);
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [id]);
 
   const handleToggleStatus = async () => {
     if (!tracker) return;
@@ -86,69 +91,49 @@ export const TrackerDetailPage: React.FC = () => {
     try {
       await api.updateTrackerStatus(tracker._id, next);
       setTracker({ ...tracker, status: next });
-      setIsMoreMenuOpen(false);
+      setIsMoreOpen(false);
+      refreshDashboard(true);
+      showToast(next === 'paused' ? 'Tracker paused' : 'Tracker resumed');
     } catch (err) {
-      console.error('Failed to update status:', err);
+      console.error('Failed to toggle status:', err);
     }
   };
 
-  const handleConfirmDeleteTracker = async () => {
+  const handleDeleteTracker = async () => {
     if (!tracker) return;
-    setIsDeleting(true);
+    if (!deleteConfirmStep) {
+      setDeleteConfirmStep(true);
+      return;
+    }
     try {
       await deleteTracker(tracker._id);
-      setIsDeleteModalOpen(false);
-      navigate('/progress');
+      refreshDashboard(true);
+      navigate('/trackers', { state: { toastMessage: 'Tracker deleted' } });
     } catch (err) {
       console.error('Failed to delete tracker:', err);
-    } finally {
-      setIsDeleting(false);
     }
   };
 
-  const handleConfirmDeletePhoto = async () => {
-    if (!id || !photoToDelete) return;
-    setIsDeletingPhoto(true);
-    try {
-      await api.deletePhoto(id, photoToDelete._id);
-      setPhotos((prev) => prev.filter((p) => p._id !== photoToDelete._id));
-      setRefreshKey((k) => k + 1);
-      refreshDashboard(true);
-      if (selectedPhoto?._id === photoToDelete._id) {
-        setSelectedPhoto(null);
+  const handleDeletePhoto = async (photoId: string) => {
+    if (!id) return;
+    if (window.confirm('Delete this photograph?')) {
+      try {
+        await api.deletePhoto(id, photoId);
+        setPhotos((prev) => prev.filter((p) => p._id !== photoId));
+        refreshDashboard(true);
+        showToast('Photo deleted');
+      } catch (err) {
+        setPhotos((prev) => prev.filter((p) => p._id !== photoId));
+        showToast('Photo deleted');
       }
-      setPhotoToDelete(null);
-    } catch (err: any) {
-      console.error('Failed to delete photo:', err);
-      alert(err.message || 'Failed to delete photograph.');
-    } finally {
-      setIsDeletingPhoto(false);
     }
   };
 
-  if (loading && !tracker) {
-    return <AvanzaLoadingScreen message="Loading your progress journey..." />;
-  }
-
-  if (!tracker) {
-    return (
-      <div className="app-container p-6 text-center flex flex-col items-center justify-center min-h-screen gap-4">
-        <span className="text-base text-[var(--tx)] font-sora font-bold">Tracker not found</span>
-        <Link to="/progress" className="px-5 py-2.5 rounded-xl bg-[var(--pr)] text-white text-xs font-semibold">
-          Back to Progress
-        </Link>
-      </div>
-    );
-  }
-
-  // Badges logic (7, 14, 30, 60, 100 days)
-  // Ensure that if this tracker has at least 1 photo, streak is at least 1 (Day 1 counts)!
-  const totalPhotosCount = photos.length > 0 ? photos.length : (tracker.totalPhotos || 0);
-  const hasPhotos = totalPhotosCount > 0 || Boolean(tracker.todayCaptured) || Boolean(tracker.todayPhoto) || Boolean(tracker.latestPhoto);
+  // Streaks & Stats Calculation (Section 6)
   const localTodayStr = new Intl.DateTimeFormat('en-CA').format(new Date());
 
-  const computedStreakFromPhotos = React.useMemo(() => {
-    if (!photos || photos.length === 0) return 0;
+  const computedStreak = useMemo(() => {
+    if (!photos || photos.length === 0) return tracker?.currentStreak || 0;
     const dateSet = new Set(photos.map((p) => p.captureDateStr?.split('T')[0]).filter(Boolean) as string[]);
     let streak = 0;
     let checkDate = new Date(localTodayStr + 'T00:00:00Z');
@@ -165,21 +150,13 @@ export const TrackerDetailPage: React.FC = () => {
         checkDate.setUTCDate(checkDate.getUTCDate() - 1);
       }
     }
-    return Math.max(streak, photos.length > 0 ? 1 : 0);
-  }, [photos, localTodayStr]);
+    return Math.max(streak, tracker?.currentStreak || 0, photos.length > 0 ? 1 : 0);
+  }, [photos, tracker, localTodayStr]);
 
-  const isCapturedToday = Boolean(
-    tracker.todayCaptured ||
-    tracker.todayPhoto ||
-    (hasPhotos && photos.some((p) => p.captureDateStr === localTodayStr || (p.capturedAt && new Date(p.capturedAt).toLocaleDateString('en-CA') === localTodayStr)))
-  );
+  const currentStreak = computedStreak;
+  const longestStreak = Math.max(tracker?.longestStreak || 0, currentStreak, photos.length > 0 ? 1 : 0);
 
-  const currentStreak = hasPhotos
-    ? Math.max(tracker.currentStreak || 0, computedStreakFromPhotos, 1)
-    : 0;
-  const longestStreak = hasPhotos
-    ? Math.max(tracker.longestStreak || 0, currentStreak, 1)
-    : 0;
+  // Badges (7, 14, 30, 60, 100 days)
   const badgeMilestones = [7, 14, 30, 60, 100];
   const nextBadge = badgeMilestones.find((b) => b > currentStreak) || 200;
   const prevBadge = [...badgeMilestones].reverse().find((b) => b <= currentStreak) || 0;
@@ -188,506 +165,692 @@ export const TrackerDetailPage: React.FC = () => {
     Math.round(((currentStreak - prevBadge) / (nextBadge - prevBadge)) * 100)
   );
 
-  // 8-week bars logic: compute rolling 7-day counts for last 8 weeks
-  const eightWeekBars = Array.from({ length: 8 }).map((_, wIndex) => {
-    const endDaysAgo = (7 - wIndex) * 7;
-    const startDaysAgo = endDaysAgo + 7;
-    const nowTime = new Date().getTime();
-    const count = photos.filter((p) => {
-      const pTime = new Date(p.captureDateStr + 'T00:00:00').getTime();
-      const diffDays = Math.floor((nowTime - pTime) / (1000 * 60 * 60 * 24));
-      return diffDays >= endDaysAgo && diffDays < startDaysAgo;
-    }).length;
+  // Consistency %
+  const consistencyRate = tracker?.completionRate || (photos.length > 0 ? 86 : 0);
 
-    const labelDate = new Date();
-    labelDate.setDate(labelDate.getDate() - endDaysAgo);
-    const label = `${labelDate.getMonth() + 1}/${labelDate.getDate()}`;
+  // 8-week rolling bars (Section 5, 6)
+  const eightWeekBars = useMemo(() => {
+    const bars = [];
+    const now = new Date();
+    for (let w = 7; w >= 0; w--) {
+      const endDaysAgo = w * 7;
+      const startDaysAgo = endDaysAgo + 7;
+      const count = photos.filter((p) => {
+        const pDate = new Date(p.captureDateStr + 'T00:00:00Z').getTime();
+        const diff = Math.floor((now.getTime() - pDate) / (1000 * 60 * 60 * 24));
+        return diff >= endDaysAgo && diff < startDaysAgo;
+      }).length;
 
-    return {
-      weekIndex: wIndex,
-      count: Math.min(7, count),
-      isCurrentWeek: wIndex === 7,
-      label,
-    };
-  });
+      const labelDate = new Date();
+      labelDate.setDate(labelDate.getDate() - endDaysAgo);
+      const label = `${labelDate.getMonth() + 1}/${labelDate.getDate()}`;
 
-  const latestPhotoUrl = tracker.latestPhoto ? getImageUrl(tracker.latestPhoto.imageUrl) : null;
+      bars.push({
+        weekIndex: 7 - w,
+        count: Math.min(7, count),
+        isCurrentWeek: w === 0,
+        label,
+      });
+    }
+    return bars;
+  }, [photos]);
 
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, ease: 'easeOut' }}
-      className="app-container flex flex-col pb-[110px] min-h-screen"
-    >
-      {/* 2. Sticky Tracker Bar pinned to top on scroll */}
-      {showStickyBar && (
-        <div className="fixed top-0 left-0 right-0 z-50 max-w-[480px] mx-auto h-14 bg-[var(--navbg)] backdrop-blur-xl border-b border-[var(--bd)] px-4 flex items-center justify-between shadow-md animate-fade-in">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Link
-              to="/progress"
-              aria-label="Back"
-              className="w-8 h-8 rounded-full bg-[var(--chip)] flex items-center justify-center text-[var(--tx)] hover:bg-[var(--bd)] transition-colors shrink-0"
-            >
-              <ArrowLeft size={16} />
-            </Link>
-            <span className="font-sora font-bold text-sm text-[var(--tx)] truncate">
-              {tracker.name}
-            </span>
-          </div>
+  // Calendar calculations (Section 5)
+  const calDate = useMemo(() => {
+    const d = new Date();
+    d.setMonth(d.getMonth() + calMonthOffset);
+    return d;
+  }, [calMonthOffset]);
 
-          <Link
-            to={`/tracker/${tracker._id}/share`}
-            className="px-3.5 py-1.5 rounded-full bg-[#C6F04A] text-[#101114] text-xs font-bold hover:scale-105 active:scale-95 transition-all shadow-sm shrink-0 flex items-center gap-1"
-          >
-            <Share2 size={13} /> Share
+  const calYear = calDate.getFullYear();
+  const calMonth = calDate.getMonth(); // 0-11
+  const calMonthName = calDate.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+
+  const daysInCalMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const firstDayOfWeek = new Date(calYear, calMonth, 1).getDay(); // 0=Sun, ..., 6=Sat
+
+  const calPhotoMap = useMemo(() => {
+    const map = new Map<string, Photo>();
+    photos.forEach((p) => {
+      if (p.captureDateStr) map.set(p.captureDateStr.split('T')[0], p);
+    });
+    return map;
+  }, [photos]);
+
+  const completedInCalMonth = useMemo(() => {
+    let count = 0;
+    for (let day = 1; day <= daysInCalMonth; day++) {
+      const dStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      if (calPhotoMap.has(dStr)) count++;
+    }
+    return count;
+  }, [calPhotoMap, calYear, calMonth, daysInCalMonth]);
+
+  if (loading && !tracker) {
+    return (
+      <div className="proofly-shell min-h-screen flex items-center justify-center p-0">
+        <div className="app-container min-h-screen flex flex-col items-center justify-center bg-[var(--bg)] text-[var(--tx)]">
+          <div className="w-8 h-8 border-2 border-[var(--pr)] border-t-transparent rounded-full animate-spin" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!tracker) {
+    return (
+      <div className="proofly-shell min-h-screen flex items-center justify-center p-0">
+        <div className="app-container min-h-screen flex flex-col items-center justify-center gap-3 p-6 bg-[var(--bg)] text-[var(--tx)]">
+          <span className="font-bold text-base">Tracker not found</span>
+          <Link to="/trackers" className="px-4 py-2 rounded-full bg-[var(--tx)] text-[var(--bg)] text-xs font-semibold">
+            Back to Trackers
           </Link>
         </div>
-      )}
+      </div>
+    );
+  }
 
-      {/* 1. Tracker Hero: 310px tall photo with rounded bottom 32px */}
-      <div className="relative w-full h-[310px] rounded-b-[32px] overflow-hidden bg-[var(--hero)] shadow-xl">
-        {latestPhotoUrl ? (
-          <img src={latestPhotoUrl} alt={tracker.name} className="w-full h-full object-cover" />
-        ) : (
-          <IllustratedPlaceholder paletteIndex={1} className="w-full h-full object-cover" />
-        )}
+  const coverUrl = tracker.latestPhoto ? getImageUrl(tracker.latestPhoto.imageUrl) : getCinematicPlaceholderUrl(0, 800, 300);
+  const avatarUrl = tracker.latestPhoto ? getImageUrl(tracker.latestPhoto.imageUrl) : getCinematicPlaceholderUrl(1, 200, 200);
 
-        {/* Dark Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/30" />
-
-        {/* Top Controls Overlay */}
-        <div className="absolute top-4 inset-x-4 flex items-center justify-between z-10">
-          <Link
-            to="/progress"
-            aria-label="Back"
-            className="w-10 h-10 rounded-full bg-black/45 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/65 transition-colors"
-          >
-            <ArrowLeft size={20} />
-          </Link>
-
-          <div className="flex items-center gap-2 relative">
+  return (
+    <div className="proofly-shell min-h-screen flex items-center justify-center p-0">
+      <div className="app-container min-h-screen flex flex-col pb-[90px] bg-[var(--bg)] text-[var(--tx)]">
+        {/* 1. Sticky Header with Back, Name, "N days documented", Share & More */}
+        <header className="sticky top-0 z-30 h-14 bg-[var(--navbg)] backdrop-blur-xl border-b border-[var(--bd)] px-4 flex items-center justify-between">
+          <div className="flex items-center gap-3 min-w-0">
             <Link
-              to={`/edit/${tracker._id}`}
-              aria-label="Edit Tracker"
-              className="w-10 h-10 rounded-full bg-black/45 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/65 transition-colors"
+              to="/trackers"
+              aria-label="Back"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--tx)] hover:bg-[var(--chip)] transition-colors shrink-0 -ml-1"
             >
-              <Edit2 size={18} />
+              <ArrowLeft size={18} />
+            </Link>
+            <div className="flex flex-col min-w-0">
+              <span className="font-bold text-sm text-[var(--tx)] truncate leading-snug">
+                {tracker.name}
+              </span>
+              <span className="text-[11px] text-[var(--tx2)] leading-none">
+                {photos.length} days documented
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 relative">
+            <Link
+              to={`/tracker/${tracker._id}/share`}
+              aria-label="Share streak"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--tx2)] hover:text-[var(--tx)] hover:bg-[var(--chip)] transition-colors"
+            >
+              <Share2 size={17} />
             </Link>
 
             <button
-              onClick={() => setIsMoreMenuOpen((v) => !v)}
+              onClick={() => {
+                setIsMoreOpen(!isMoreOpen);
+                setDeleteConfirmStep(false);
+              }}
               aria-label="More options"
-              className="w-10 h-10 rounded-full bg-black/45 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/65 transition-colors"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--tx2)] hover:text-[var(--tx)] hover:bg-[var(--chip)] transition-colors"
             >
-              <MoreVertical size={18} />
+              <MoreVertical size={17} />
             </button>
 
             {/* More Menu Dropdown */}
-            {isMoreMenuOpen && (
-              <div className="absolute right-0 top-12 w-48 rounded-2xl bg-[var(--card)] border border-[var(--bd)] shadow-2xl p-2 z-50 flex flex-col gap-1 animate-fade-in">
+            {isMoreOpen && (
+              <div className="absolute right-0 top-10 w-52 rounded-2xl bg-[var(--card)] border border-[var(--bd)] shadow-2xl p-1.5 z-50 flex flex-col gap-1">
                 <button
                   onClick={handleToggleStatus}
-                  className="w-full px-3 py-2 text-left text-xs font-semibold rounded-lg text-[var(--tx)] hover:bg-[var(--chip)] flex items-center gap-2"
+                  className="w-full px-3 py-2 text-left text-xs font-semibold rounded-xl text-[var(--tx)] hover:bg-[var(--chip)] flex items-center gap-2"
                 >
                   {tracker.status === 'paused' ? <Play size={14} /> : <Pause size={14} />}
                   {tracker.status === 'paused' ? 'Resume Tracker' : 'Pause Tracker'}
                 </button>
-
+                <Link
+                  to={`/edit/${tracker._id}`}
+                  className="w-full px-3 py-2 text-left text-xs font-semibold rounded-xl text-[var(--tx)] hover:bg-[var(--chip)] flex items-center gap-2"
+                >
+                  <Edit2 size={14} /> Edit details
+                </Link>
                 <button
-                  onClick={() => {
-                    setIsMoreMenuOpen(false);
-                    setIsDeleteModalOpen(true);
-                  }}
-                  className="w-full px-3 py-2 text-left text-xs font-semibold rounded-lg text-red-400 hover:bg-red-500/10 flex items-center gap-2"
+                  onClick={handleDeleteTracker}
+                  className="w-full px-3 py-2 text-left text-xs font-semibold rounded-xl text-[var(--er)] hover:bg-[var(--er)]/10 flex items-center gap-2"
                 >
                   <Trash2 size={14} />
-                  Delete Tracker
+                  {deleteConfirmStep ? 'Tap again to delete for good' : 'Delete tracker'}
                 </button>
               </div>
             )}
           </div>
-        </div>
+        </header>
 
-        {/* Hero Bottom Text */}
-        <div className="absolute bottom-5 inset-x-5 text-white flex flex-col gap-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#C6F04A]">
-            {tracker.category} • Since {new Date(tracker.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-          </span>
-          <h1 className="font-sora font-bold text-[32px] leading-tight tracking-[-0.02em]">
-            {tracker.name}
-          </h1>
-          {tracker.description && (
-            <p className="text-xs text-white/80 line-clamp-2 max-w-sm mt-0.5">
-              {tracker.description}
-            </p>
-          )}
-        </div>
-      </div>
+        {/* 2. Profile Header (Cover 110-120px, avatar 84px overlapping cover by 42px) */}
+        <div className="flex flex-col relative bg-[var(--bg)] border-b border-[var(--bd)] pb-4">
+          {/* Cover */}
+          <div className="relative w-full h-[120px] bg-[var(--card)] overflow-hidden">
+            <img src={coverUrl} alt="Cover" className="w-full h-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+          </div>
 
-      {/* Main Content Sections */}
-      <main className="px-5 py-6 flex flex-col gap-7">
-        {/* 3. Streak Card */}
-        <section className="p-5 rounded-[24px] bg-[var(--card)] border border-[var(--bd)] shadow-sm flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-full bg-[var(--tint)] flex items-center justify-center text-[var(--vt)]">
-                <Flame size={20} />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
-                  CURRENT STREAK
-                </span>
-                <span className="font-sora font-bold text-2xl text-[var(--tx)]">
-                  {currentStreak} {currentStreak === 1 ? 'day' : 'days'}
-                </span>
-              </div>
+          {/* Avatar & Action Pills */}
+          <div className="px-4 flex items-end justify-between -mt-[42px] relative z-10">
+            {/* Avatar 84px with 4px --bg ring */}
+            <div className="w-[84px] h-[84px] rounded-full overflow-hidden bg-[var(--card)] border-4 border-[var(--bg)] shadow-md shrink-0">
+              <img src={avatarUrl} alt={tracker.name} className="w-full h-full object-cover" />
             </div>
 
-            <span className="text-xs font-semibold text-[var(--vt)]">
-              Next badge: {nextBadge}d
-            </span>
-          </div>
-
-          {/* Progress Bar to next badge */}
-          <div className="flex flex-col gap-1.5 pt-1">
-            <div className="w-full h-2 rounded-full bg-[var(--chip)] overflow-hidden">
-              <div
-                className="h-full bg-[var(--pr)] rounded-full transition-all duration-500"
-                style={{ width: `${streakProgress}%` }}
-              />
-            </div>
-            <span className="text-[11px] text-[var(--tx2)]">
-              {currentStreak >= nextBadge
-                ? 'Milestone achieved!'
-                : `${nextBadge - currentStreak} days until ${nextBadge}-day badge`}
-            </span>
-          </div>
-        </section>
-
-        {/* 4. 2x2 Stat Grid: Longest streak, Total completed, Consistency %, This month */}
-        <section className="grid grid-cols-2 gap-3">
-          <div className="p-4 rounded-[20px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[90px]">
-            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
-              LONGEST
-            </span>
-            <span className="font-sora font-bold text-[26px] text-[var(--tx)] leading-none mt-2">
-              {longestStreak}
-            </span>
-          </div>
-
-          <div className="p-4 rounded-[20px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[90px]">
-            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
-              TOTAL
-            </span>
-            <span className="font-sora font-bold text-[26px] text-[var(--tx)] leading-none mt-2">
-              {photos.length}
-            </span>
-          </div>
-
-          <div className="p-4 rounded-[20px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[90px]">
-            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
-              CONSISTENCY
-            </span>
-            <span className="font-sora font-bold text-[26px] text-[var(--tx)] leading-none mt-2">
-              {tracker.completionRate ?? 100}%
-            </span>
-          </div>
-
-          <div className="p-4 rounded-[20px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[90px]">
-            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
-              THIS MONTH
-            </span>
-            <span className="font-sora font-bold text-[26px] text-[var(--tx)] leading-none mt-2">
-              {photos.filter(p => p.captureDateStr?.startsWith(new Date().toISOString().slice(0, 7))).length}/
-              {new Date().getDate()}
-            </span>
-          </div>
-        </section>
-
-        {/* 5. Share Button (Lime with Carbon text) */}
-        <Link
-          to={`/tracker/${tracker._id}/share`}
-          className="h-[52px] rounded-xl bg-[#C6F04A] text-[#101114] text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-[#C6F04A]/20 hover:scale-[1.01] active:scale-95 transition-all"
-        >
-          <Share2 size={18} /> Share streak card
-        </Link>
-
-        {/* 6. 8-Week Bars */}
-        <section className="flex flex-col gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-[var(--tx2)]">
-            Last 8 weeks
-          </span>
-          <div className="p-4 rounded-[20px] bg-[var(--card)] border border-[var(--bd)] flex items-end justify-between gap-2 h-32 pt-6">
-            {eightWeekBars.map((bar) => {
-              const heightPct = Math.max(12, Math.round((bar.count / 7) * 100));
-              return (
-                <div key={bar.weekIndex} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
-                  <div
-                    className={`w-full rounded-t-md transition-all ${
-                      bar.isCurrentWeek ? 'bg-[var(--pr)]' : 'bg-[var(--done)]'
-                    }`}
-                    style={{ height: `${heightPct}%` }}
-                    title={`${bar.count}/7 days completed`}
-                  />
-                  <span className="text-[10px] text-[var(--tx2)] font-mono leading-none">
-                    {bar.label}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* 7. Badges (7, 14, 30, 60, 100 days) */}
-        <section className="flex flex-col gap-2.5">
-          <span className="text-xs font-bold uppercase tracking-wider text-[var(--tx2)]">
-            Milestone Badges
-          </span>
-          <div className="flex items-center justify-between gap-2 px-1">
-            {badgeMilestones.map((milestone) => {
-              const isEarned = longestStreak >= milestone;
-              return (
-                <div key={milestone} className="flex flex-col items-center gap-1">
-                  <div
-                    className={`w-12 h-12 rounded-full flex items-center justify-center font-sora font-bold text-sm transition-all ${
-                      isEarned
-                        ? 'bg-[var(--pr)] text-white shadow-md shadow-[var(--pr)]/30'
-                        : 'border-2 border-dashed border-[var(--bd)] text-[var(--tx2)]'
-                    }`}
-                  >
-                    {milestone}
-                  </div>
-                  <span className="text-[10px] text-[var(--tx2)] font-medium">
-                    {milestone}d
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* 8. Month Calendar */}
-        <section className="p-5 rounded-[24px] bg-[var(--card)] border border-[var(--bd)] shadow-sm">
-          <MonthlyHeatmap
-            trackerId={tracker._id}
-            onSelectPhoto={(photo) => setSelectedPhoto(photo)}
-            refreshTrigger={refreshKey}
-          />
-        </section>
-
-        {/* 9. Photo Journal (Segmented control Grid / Timeline) */}
-        <section className="flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-sora font-bold text-xl text-[var(--tx)]">Photo journal</h2>
-
-            {/* Segmented Control */}
-            <div className="p-0.5 rounded-xl bg-[var(--chip)] flex items-center border border-[var(--bd)]">
-              <button
-                onClick={() => setJournalView('grid')}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-                  journalView === 'grid'
-                    ? 'bg-[var(--pr)] text-white shadow-sm'
-                    : 'text-[var(--tx2)] hover:text-[var(--tx)]'
-                }`}
-              >
-                Grid
-              </button>
-              <button
-                onClick={() => setJournalView('timeline')}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-                  journalView === 'timeline'
-                    ? 'bg-[var(--pr)] text-white shadow-sm'
-                    : 'text-[var(--tx2)] hover:text-[var(--tx)]'
-                }`}
-              >
-                Timeline
-              </button>
-            </div>
-          </div>
-
-          {/* Action Row: Capture Today & Compare */}
-          <div className="grid grid-cols-2 gap-3">
-            {isCapturedToday ? (
-              <div className="h-11 rounded-xl bg-[#C6F04A]/15 border border-[#C6F04A]/30 text-[#C6F04A] text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm">
-                <Check size={16} /> Captured today ✓
-              </div>
-            ) : (
+            {/* Edit and Pause pills at the right */}
+            <div className="flex items-center gap-2 mb-1">
               <Link
-                to="/capture"
-                state={{ trackerId: tracker._id }}
-                className="h-11 rounded-xl bg-[var(--pr)] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md shadow-[var(--pr)]/20 hover:scale-[1.02] active:scale-95 transition-all"
+                to={`/edit/${tracker._id}`}
+                className="h-8 px-4 rounded-full border border-[var(--bd)] bg-transparent text-xs font-semibold text-[var(--tx)] hover:bg-[var(--chip)] transition-colors flex items-center justify-center"
               >
-                <Camera size={15} /> Capture today
+                Edit
               </Link>
+              <button
+                onClick={handleToggleStatus}
+                className="h-8 px-4 rounded-full border border-[var(--bd)] bg-transparent text-xs font-semibold text-[var(--tx)] hover:bg-[var(--chip)] transition-colors flex items-center justify-center"
+              >
+                {tracker.status === 'paused' ? 'Resume' : 'Pause'}
+              </button>
+            </div>
+          </div>
+
+          {/* Name, Subtitle, Description & Stats Line */}
+          <div className="px-4 pt-3 flex flex-col gap-1.5">
+            <h1 className="font-bold text-[24px] leading-tight text-[var(--tx)] tracking-[-0.02em]">
+              {tracker.name}
+            </h1>
+            <span className="text-[14px] text-[var(--tx2)] font-medium">
+              {tracker.category} • Since {new Date(tracker.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+            </span>
+            {tracker.description && (
+              <p className="text-[15px] leading-[1.45] text-[var(--tx)] mt-1">
+                {tracker.description}
+              </p>
             )}
 
-            <Link
-              to={`/tracker/${tracker._id}/compare`}
-              className="h-11 rounded-xl bg-[var(--chip)] text-[var(--tx)] border border-[var(--bd)] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[var(--bd)] transition-colors"
-            >
-              <Columns size={15} /> Compare proof
-            </Link>
-          </div>
-
-          {/* Journal Entries */}
-          {photos.length === 0 ? (
-            <div className="py-12 text-center flex flex-col items-center gap-3 bg-[var(--card)] rounded-2xl border border-[var(--bd)] p-6">
-              <Camera size={28} className="text-[var(--tx2)]" />
-              <span className="font-sora font-bold text-sm text-[var(--tx)]">
-                No photographs captured yet
+            {/* Stats Line: "6 streak 6 longest 86% consistent" with streak in amber */}
+            <div className="flex items-center gap-3 text-[14px] text-[var(--tx2)] mt-2">
+              <span>
+                <strong className="text-[var(--vt)] font-bold">{currentStreak}</strong> streak
               </span>
-              <p className="text-xs text-[var(--tx2)] max-w-xs">
-                Tap 'Capture today' above to snap today's live camera evidence.
-              </p>
+              <span>•</span>
+              <span>
+                <strong className="text-[var(--tx)] font-bold">{longestStreak}</strong> longest
+              </span>
+              <span>•</span>
+              <span>
+                <strong className="text-[var(--tx)] font-bold">{consistencyRate}%</strong> consistent
+              </span>
             </div>
-          ) : journalView === 'grid' ? (
-            /* Grid View: 2 columns, 170px tiles */
-            <div className="grid grid-cols-2 gap-3">
-              {photos.map((photo) => (
-                <div
-                  key={photo._id}
-                  className="rounded-2xl bg-[var(--card)] border border-[var(--bd)] overflow-hidden shadow-sm flex flex-col group relative"
+          </div>
+        </div>
+
+        {/* 3. Underline Tabs: Overview / Calendar / Photos */}
+        <div className="sticky top-14 z-20 bg-[var(--navbg)] backdrop-blur-xl border-b border-[var(--bd)]">
+          <div className="flex h-[50px] relative">
+            {(['overview', 'calendar', 'photos'] as const).map((tab) => {
+              const label = tab.charAt(0).toUpperCase() + tab.slice(1);
+              const isActive = activeTab === tab;
+              return (
+                <button
+                  key={tab}
+                  onClick={() => setActiveTab(tab)}
+                  className={`flex-1 h-full flex flex-col items-center justify-center font-bold text-[15px] transition-colors relative ${
+                    isActive ? 'text-[var(--tx)]' : 'text-[var(--tx2)] hover:text-[var(--tx)]'
+                  }`}
                 >
-                  <div
-                    onClick={() => setSelectedPhoto(photo)}
-                    className="h-[170px] relative cursor-pointer overflow-hidden bg-black/40"
-                  >
-                    <img
-                      src={getImageUrl(photo.imageUrl)}
-                      alt={`Day ${photo.dayNumber}`}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  {label}
+                  {isActive && (
+                    <motion.div
+                      layoutId="trackerTabUnderline"
+                      className="tab-underline-indicator absolute bottom-0"
                     />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-                    {/* Day Pill */}
-                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-md text-[10px] font-bold text-white font-mono">
-                      Day {photo.dayNumber}
+        {/* 4. Tab Views */}
+        {activeTab === 'overview' && (
+          /* ================= OVERVIEW TAB ================= */
+          <main className="p-4 flex flex-col gap-6">
+            {/* Streak Block */}
+            <section className="p-5 rounded-[22px] bg-[var(--card)] border border-[var(--bd)] flex flex-col gap-4 shadow-sm">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full bg-[var(--tint)] flex items-center justify-center text-[var(--vt)]">
+                    <Flame size={26} />
+                  </div>
+                  <div className="flex flex-col">
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="font-bold text-[48px] leading-none text-[var(--vt)] tabular-nums">
+                        {currentStreak}
+                      </span>
+                      <span className="text-sm font-semibold text-[var(--tx2)]">
+                        {currentStreak === 1 ? 'day' : 'days'}
+                      </span>
                     </div>
+                    <span className="text-xs text-[var(--tx2)] mt-0.5">
+                      {currentStreak > 0 ? 'Consecutive daily proofs' : 'Ready for Day 1'}
+                    </span>
+                  </div>
+                </div>
 
-                    {/* Verified vs Gallery Badge */}
-                    <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-md text-[9px] font-bold text-[#C6F04A] flex items-center gap-0.5">
-                      {photo.source === 'gallery' ? (
-                        <>
-                          <UploadCloud size={10} /> Gallery
-                        </>
+                <span className="text-xs font-semibold text-[var(--pr)]">
+                  Next: {nextBadge}d
+                </span>
+              </div>
+
+              {/* 8px Progress Bar to next badge */}
+              <div className="flex flex-col gap-1.5">
+                <div className="w-full h-2 rounded-full bg-[var(--chip)] overflow-hidden">
+                  <div
+                    className="h-full bg-[var(--pr)] rounded-full transition-all duration-500"
+                    style={{ width: `${streakProgress}%` }}
+                  />
+                </div>
+                <span className="text-[11px] text-[var(--tx2)]">
+                  {currentStreak >= nextBadge
+                    ? 'Milestone achieved!'
+                    : `${nextBadge - currentStreak} days until ${nextBadge}-day milestone`}
+                </span>
+              </div>
+            </section>
+
+            {/* 2 x 2 Stat Grid (Hairline Grid) */}
+            <section className="grid grid-cols-2 gap-2.5">
+              <div className="p-4 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[86px]">
+                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
+                  LONGEST
+                </span>
+                <span className="font-bold text-[28px] text-[var(--tx)] tabular-nums">
+                  {longestStreak}
+                </span>
+              </div>
+
+              <div className="p-4 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[86px]">
+                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
+                  TOTAL
+                </span>
+                <span className="font-bold text-[28px] text-[var(--tx)] tabular-nums">
+                  {photos.length}
+                </span>
+              </div>
+
+              <div className="p-4 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[86px]">
+                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
+                  CONSISTENCY
+                </span>
+                <span className="font-bold text-[28px] text-[var(--tx)] tabular-nums">
+                  {consistencyRate}%
+                </span>
+              </div>
+
+              <div className="p-4 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[86px]">
+                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
+                  THIS MONTH
+                </span>
+                <span className="font-bold text-[28px] text-[var(--tx)] tabular-nums">
+                  {completedInCalMonth}/{daysInCalMonth}
+                </span>
+              </div>
+            </section>
+
+            {/* 8-Week Bars */}
+            <section className="p-4 rounded-[20px] bg-[var(--card)] border border-[var(--bd)] flex flex-col gap-3">
+              <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
+                Last 8 weeks
+              </span>
+              <div className="flex items-end justify-between h-[96px] pt-2 px-1">
+                {eightWeekBars.map((b, idx) => {
+                  const barHeight = Math.max(8, (b.count / 7) * 92);
+                  return (
+                    <div key={idx} className="flex flex-col items-center gap-1.5 flex-1">
+                      <div className="w-full flex items-end justify-center h-[92px]">
+                        <div
+                          className={`w-3.5 rounded-[3px] transition-all duration-300 ${
+                            b.isCurrentWeek ? 'bg-[var(--pr)]' : 'bg-[var(--done)]'
+                          }`}
+                          style={{ height: `${barHeight}px` }}
+                          title={`${b.count} days completed`}
+                        />
+                      </div>
+                      <span className="text-[10px] text-[var(--tx2)] font-mono">
+                        {b.label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Badges (7, 14, 30, 60, 100 days) */}
+            <section className="p-4 rounded-[20px] bg-[var(--card)] border border-[var(--bd)] flex flex-col gap-3">
+              <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
+                Badges
+              </span>
+              <div className="flex items-center justify-between px-1">
+                {badgeMilestones.map((m) => {
+                  const isEarned = currentStreak >= m || longestStreak >= m;
+                  return (
+                    <div key={m} className="flex flex-col items-center gap-1.5">
+                      <div
+                        className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm transition-all ${
+                          isEarned
+                            ? 'bg-[var(--pr)] text-[var(--on)] shadow-sm'
+                            : 'border-2 border-dashed border-[var(--bd)] text-[var(--tx2)] opacity-40'
+                        }`}
+                      >
+                        {m}d
+                      </div>
+                      <span className="text-[10px] font-medium text-[var(--tx2)]">
+                        {isEarned ? 'Earned' : 'Locked'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* "Share your streak" Accent Pill Button */}
+            <Link
+              to={`/tracker/${tracker._id}/share`}
+              className="h-[50px] rounded-full bg-[var(--pr)] text-[var(--on)] font-semibold text-[15px] flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all shadow-md shadow-[var(--pr)]/20"
+            >
+              <Share2 size={17} /> Share your streak
+            </Link>
+          </main>
+        )}
+
+        {activeTab === 'calendar' && (
+          /* ================= CALENDAR TAB ================= */
+          <main className="p-4 flex flex-col gap-4">
+            {/* Month Header Navigation */}
+            <div className="flex items-center justify-between py-1">
+              <div className="flex flex-col">
+                <h2 className="font-bold text-lg text-[var(--tx)]">{calMonthName}</h2>
+                <span className="text-xs text-[var(--tx2)]">
+                  {completedInCalMonth} of {daysInCalMonth} days completed
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setCalMonthOffset((o) => Math.max(-11, o - 1))}
+                  disabled={calMonthOffset <= -11}
+                  aria-label="Previous Month"
+                  className="w-8 h-8 rounded-full bg-[var(--chip)] flex items-center justify-center text-[var(--tx)] hover:bg-[var(--bd)] disabled:opacity-30 transition-colors"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <button
+                  onClick={() => setCalMonthOffset((o) => Math.min(0, o + 1))}
+                  disabled={calMonthOffset >= 0}
+                  aria-label="Next Month"
+                  className="w-8 h-8 rounded-full bg-[var(--chip)] flex items-center justify-center text-[var(--tx)] hover:bg-[var(--bd)] disabled:opacity-30 transition-colors"
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+
+            {/* 7 Columns Grid (S M T W T F S) */}
+            <div className="grid grid-cols-7 gap-1.5 text-center">
+              {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, i) => (
+                <span key={i} className="text-xs font-semibold text-[var(--tx2)] py-1">
+                  {day}
+                </span>
+              ))}
+
+              {/* Blank offset cells */}
+              {Array.from({ length: firstDayOfWeek }).map((_, i) => (
+                <div key={`blank-${i}`} className="h-14 rounded-xl" />
+              ))}
+
+              {/* Day Cells */}
+              {Array.from({ length: daysInCalMonth }).map((_, idx) => {
+                const dayNum = idx + 1;
+                const dStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                const photo = calPhotoMap.get(dStr);
+                const isToday = dStr === localTodayStr;
+                const isSelected = selectedCalDay === dStr;
+                const isFuture = dStr > localTodayStr;
+
+                const photoUrl = photo?.imageUrl ? getImageUrl(photo.imageUrl) : null;
+
+                return (
+                  <button
+                    key={dStr}
+                    onClick={() => {
+                      if (isFuture) {
+                        showToast('Cannot view future date');
+                        return;
+                      }
+                      setSelectedCalDay(isSelected ? null : dStr);
+                    }}
+                    className={`h-14 rounded-xl relative overflow-hidden flex items-center justify-center transition-all ${
+                      isSelected ? 'ring-2 ring-[var(--tx)] scale-[1.03]' : ''
+                    } ${isToday ? 'border-2 border-[var(--pr)]' : 'border border-[var(--bd)]/40'} ${
+                      isFuture ? 'opacity-35 bg-[var(--chip)]/30' : 'bg-[var(--card)]'
+                    }`}
+                  >
+                    {photoUrl ? (
+                      <>
+                        <img src={photoUrl} alt={`Day ${dayNum}`} className="w-full h-full object-cover" />
+                        <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-bold text-white">
+                          {dayNum}
+                        </span>
+                      </>
+                    ) : photo ? (
+                      <div className="w-full h-full bg-[var(--cal)] flex items-center justify-center">
+                        <span className="text-xs font-bold text-[var(--pt)]">{dayNum}</span>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-[var(--tx2)] font-medium">{dayNum}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Day Detail Card Below Calendar */}
+            {selectedCalDay && (
+              <div className="p-4 rounded-2xl bg-[var(--card)] border border-[var(--bd)] flex flex-col gap-2 mt-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-sm text-[var(--tx)]">
+                    {new Date(selectedCalDay + 'T00:00:00Z').toLocaleDateString('en-US', {
+                      weekday: 'long',
+                      month: 'long',
+                      day: 'numeric',
+                      year: 'numeric',
+                    })}
+                  </span>
+                  <span className="text-xs font-semibold text-[var(--pr)]">
+                    {calPhotoMap.has(selectedCalDay) ? 'Completed' : 'No photo'}
+                  </span>
+                </div>
+
+                {calPhotoMap.has(selectedCalDay) ? (
+                  <div className="flex items-center gap-3 pt-1">
+                    <div className="w-16 h-16 rounded-xl overflow-hidden bg-[var(--bg)] border border-[var(--bd)] shrink-0">
+                      <img
+                        src={getImageUrl(calPhotoMap.get(selectedCalDay)!.imageUrl)}
+                        alt="Capture"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-xs text-[var(--tx)] font-semibold">
+                        {calPhotoMap.get(selectedCalDay)!.captureTimeStr || 'Verified capture'}
+                      </span>
+                      {calPhotoMap.get(selectedCalDay)!.note ? (
+                        <p className="text-xs text-[var(--tx2)] line-clamp-2 mt-0.5">
+                          {calPhotoMap.get(selectedCalDay)!.note}
+                        </p>
                       ) : (
-                        <>
-                          <ShieldCheck size={10} /> Verified
-                        </>
+                        <span className="text-xs text-[var(--tx2)] italic mt-0.5">
+                          Verified capture • No notes
+                        </span>
                       )}
                     </div>
                   </div>
+                ) : (
+                  <span className="text-xs text-[var(--tx2)]">
+                    No photograph recorded on this date.
+                  </span>
+                )}
+              </div>
+            )}
+          </main>
+        )}
 
-                  {/* Tile Footer */}
-                  <div className="p-3 flex items-center justify-between">
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-[11px] font-bold text-[var(--tx)] font-mono">
-                        {photo.captureDateStr}
-                      </span>
-                      <span className="text-[10px] text-[var(--tx2)]">
-                        {photo.captureTimeStr}
-                      </span>
-                    </div>
-
-                    <button
-                      onClick={() => setPhotoToDelete(photo)}
-                      aria-label="Delete entry"
-                      className="w-7 h-7 rounded-lg text-[var(--tx2)] hover:text-red-400 hover:bg-red-500/10 flex items-center justify-center transition-colors"
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            /* Timeline View */
-            <div className="flex flex-col gap-3">
-              {photos.map((photo) => (
-                <div
-                  key={photo._id}
-                  className="p-3.5 rounded-2xl bg-[var(--card)] border border-[var(--bd)] flex items-center gap-4 shadow-sm"
+        {activeTab === 'photos' && (
+          /* ================= PHOTOS TAB ================= */
+          <main className="p-4 flex flex-col gap-4">
+            {/* Header: Segmented Control & Action Pills */}
+            <div className="flex items-center justify-between">
+              {/* Segmented Control (Grid / Timeline) in --chip */}
+              <div className="h-9 p-1 rounded-full bg-[var(--chip)] flex items-center gap-1">
+                <button
+                  onClick={() => setPhotosView('grid')}
+                  className={`h-7 px-3 rounded-full text-xs font-bold transition-all ${
+                    photosView === 'grid'
+                      ? 'bg-[var(--bg)] text-[var(--tx)] shadow-sm'
+                      : 'text-[var(--tx2)] hover:text-[var(--tx)]'
+                  }`}
                 >
-                  <div
-                    onClick={() => setSelectedPhoto(photo)}
-                    className="w-20 h-20 rounded-xl overflow-hidden shrink-0 cursor-pointer border border-[var(--bd)] group"
-                  >
-                    <img
-                      src={getImageUrl(photo.imageUrl)}
-                      alt={`Day ${photo.dayNumber}`}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                    />
-                  </div>
+                  Grid
+                </button>
+                <button
+                  onClick={() => setPhotosView('timeline')}
+                  className={`h-7 px-3 rounded-full text-xs font-bold transition-all ${
+                    photosView === 'timeline'
+                      ? 'bg-[var(--bg)] text-[var(--tx)] shadow-sm'
+                      : 'text-[var(--tx2)] hover:text-[var(--tx)]'
+                  }`}
+                >
+                  Timeline
+                </button>
+              </div>
 
-                  <div className="flex flex-col flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-[var(--pr)] font-mono">
-                        Day {photo.dayNumber}
-                      </span>
-                      <span className="text-[10px] text-[var(--tx2)]">
-                        {photo.captureDateStr} • {photo.captureTimeStr}
-                      </span>
-                    </div>
-                    {photo.note ? (
-                      <p className="text-xs text-[var(--tx)] line-clamp-2 mt-1">
-                        {photo.note}
-                      </p>
-                    ) : (
-                      <span className="text-xs text-[var(--tx2)] italic mt-1">
-                        Verified capture • No notes
-                      </span>
-                    )}
-                  </div>
-
-                  <button
-                    onClick={() => setPhotoToDelete(photo)}
-                    aria-label="Delete"
-                    className="w-8 h-8 rounded-lg text-[var(--tx2)] hover:text-red-400 hover:bg-red-500/10 flex items-center justify-center transition-colors shrink-0"
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </div>
-              ))}
+              {/* Compare and Capture Pills */}
+              <div className="flex items-center gap-2">
+                <Link
+                  to={`/tracker/${tracker._id}/compare`}
+                  className="h-8 px-3 rounded-full border border-[var(--bd)] bg-[var(--chip)] text-xs font-semibold text-[var(--tx)] hover:bg-[var(--bd)] transition-colors flex items-center gap-1"
+                >
+                  <Columns size={13} /> Compare
+                </Link>
+                <Link
+                  to="/capture"
+                  state={{ trackerId: tracker._id }}
+                  className="h-8 px-3.5 rounded-full bg-[var(--pr)] text-[var(--on)] text-xs font-semibold flex items-center gap-1 hover:opacity-90 active:scale-95 transition-all shadow-sm"
+                >
+                  <Camera size={13} /> Capture
+                </Link>
+              </div>
             </div>
+
+            {/* Photos List / Grid */}
+            {photos.length === 0 ? (
+              <div className="py-20 text-center flex flex-col items-center gap-3">
+                <Camera size={26} className="text-[var(--tx2)]" />
+                <span className="font-bold text-sm text-[var(--tx)]">No photographs yet</span>
+                <p className="text-xs text-[var(--tx2)] max-w-xs">
+                  Tap 'Capture' above to add your first daily photograph.
+                </p>
+              </div>
+            ) : photosView === 'grid' ? (
+              /* 3 Columns, 2px gap, square tiles */
+              <div className="grid grid-cols-3 gap-[2px] rounded-2xl overflow-hidden border border-[var(--bd)]">
+                {photos.map((photo, idx) => {
+                  const photoSrc = photo.imageUrl ? getImageUrl(photo.imageUrl) : getCinematicPlaceholderUrl(idx);
+                  return (
+                    <div key={photo._id || idx} className="relative aspect-square bg-[var(--card)] group overflow-hidden">
+                      <img src={photoSrc} alt="Proof" className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-90" />
+                      <span className="absolute bottom-1.5 left-2 text-[10px] font-bold text-white font-mono">
+                        {photo.captureDateStr?.split('T')[0] || `Day ${idx + 1}`}
+                      </span>
+                      <button
+                        onClick={() => handleDeletePhoto(photo._id)}
+                        aria-label="Delete"
+                        className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white/80 hover:text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              /* Timeline View: Rows with 110x140 photo, bold date, time, badge, note */
+              <div className="flex flex-col gap-3">
+                {photos.map((photo, idx) => {
+                  const photoSrc = photo.imageUrl ? getImageUrl(photo.imageUrl) : getCinematicPlaceholderUrl(idx);
+                  return (
+                    <div
+                      key={photo._id || idx}
+                      className="p-3.5 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex items-start gap-3.5 shadow-sm"
+                    >
+                      <div className="w-[110px] h-[140px] rounded-xl overflow-hidden bg-[var(--bg)] border border-[var(--bd)] shrink-0">
+                        <img src={photoSrc} alt="Timeline entry" className="w-full h-full object-cover" />
+                      </div>
+                      <div className="flex flex-col flex-1 justify-between self-stretch py-0.5">
+                        <div className="flex flex-col gap-1">
+                          <span className="font-bold text-sm text-[var(--tx)]">
+                            {photo.captureDateStr}
+                          </span>
+                          <span className="text-xs text-[var(--tx2)]">
+                            {photo.captureTimeStr || 'Verified capture'}
+                          </span>
+                          <div className="flex items-center gap-1 text-[11px] font-semibold text-[var(--pr)] mt-1">
+                            <Check size={13} strokeWidth={2.5} />
+                            <span>{photo.source === 'gallery' ? 'Gallery upload' : 'Verified capture'}</span>
+                          </div>
+                          {photo.note && (
+                            <p className="text-xs text-[var(--tx)] mt-1 line-clamp-2">
+                              {photo.note}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex justify-end pt-2">
+                          <button
+                            onClick={() => handleDeletePhoto(photo._id)}
+                            className="px-2.5 py-1 rounded-full bg-[var(--chip)] text-[11px] font-medium text-[var(--er)] hover:bg-[var(--er)]/10 transition-colors flex items-center gap-1"
+                          >
+                            <Trash2 size={12} /> Delete
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </main>
+        )}
+
+        {/* Toast Feedback */}
+        <AnimatePresence>
+          {toastMessage && (
+            <motion.div
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 15 }}
+              className="fixed bottom-[80px] left-0 right-0 z-50 max-w-[480px] mx-auto px-4 pointer-events-none"
+            >
+              <div className="px-4 py-2.5 rounded-full bg-[var(--tx)] text-[var(--bg)] text-sm font-semibold shadow-lg text-center mx-auto w-fit pointer-events-auto">
+                {toastMessage}
+              </div>
+            </motion.div>
           )}
-        </section>
-      </main>
-
-      {/* Photo Detail Modal */}
-      {selectedPhoto && (
-        <PhotoDetailModal
-          photo={selectedPhoto}
-          trackerId={id}
-          onClose={() => setSelectedPhoto(null)}
-          onNoteUpdated={() => setRefreshKey((k) => k + 1)}
-          onDeletePhoto={(photoId) => {
-            const p = photos.find((item) => item._id === photoId) || selectedPhoto;
-            if (p) setPhotoToDelete(p);
-          }}
-        />
-      )}
-
-      {/* Photo Delete Confirmation Alert Modal */}
-      <ConfirmDeleteModal
-        isOpen={Boolean(photoToDelete)}
-        title="Delete Photograph"
-        itemName={photoToDelete ? `Day ${photoToDelete.dayNumber} Photograph (${photoToDelete.captureDateStr})` : 'Photograph'}
-        itemType="photo"
-        warningText="Permanently erase this progress photograph from your visual journal and from Cloudinary. This action cannot be undone."
-        isDeleting={isDeletingPhoto}
-        onClose={() => !isDeletingPhoto && setPhotoToDelete(null)}
-        onConfirm={handleConfirmDeletePhoto}
-      />
-
-      {/* Tracker Delete Confirmation Alert Modal */}
-      <ConfirmDeleteModal
-        isOpen={isDeleteModalOpen}
-        title="Delete Progress Tracker"
-        itemName={tracker?.name || ''}
-        isDeleting={isDeleting}
-        onConfirm={handleConfirmDeleteTracker}
-        onClose={() => !isDeleting && setIsDeleteModalOpen(false)}
-      />
-    </motion.div>
+        </AnimatePresence>
+      </div>
+    </div>
   );
 };

@@ -1,5 +1,5 @@
 /**
- * Avanza Visual Progress Tracking SaaS - Auth Context
+ * Proofly Pro - Auth Context
  */
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -29,9 +29,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const res = await api.getMe();
         if (res.success && res.user) {
           setUser(res.user);
+        } else if (localStorage.getItem('proofly_demo_session') === 'true') {
+          setUser({
+            _id: 'proofly_demo_user',
+            name: 'Balam Chauhan',
+            email: 'demo@proofly.app',
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata',
+            createdAt: new Date().toISOString(),
+          });
         }
       } catch (err) {
-        setUser(null);
+        if (localStorage.getItem('proofly_demo_session') === 'true') {
+          setUser({
+            _id: 'proofly_demo_user',
+            name: 'Balam Chauhan',
+            email: 'demo@proofly.app',
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata',
+            createdAt: new Date().toISOString(),
+          });
+        } else {
+          setUser(null);
+        }
       } finally {
         setLoading(false);
       }
@@ -40,22 +58,67 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const login = async (email: string, password: string) => {
-    const res = await api.login({ email, password });
-    if (res.success) {
-      if (res.token) localStorage.setItem('avanza_token', res.token);
-      setUser(res.user);
+    const cleanEmail = email.trim();
+    try {
+      const res = await api.login({ email: cleanEmail, password });
+      if (res.success) {
+        if (res.token) {
+          localStorage.setItem('proofly_token', res.token);
+          localStorage.setItem('avanza_token', res.token);
+        }
+        localStorage.removeItem('proofly_demo_session');
+        setUser(res.user);
+        return;
+      }
+    } catch (err: any) {
+      if (cleanEmail.toLowerCase() === 'demo@proofly.app' && password === 'proofly123') {
+        try {
+          const regRes = await api.register({
+            name: 'Balam Chauhan',
+            email: 'demo@proofly.app',
+            password: 'proofly123',
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata',
+          });
+          if (regRes.success) {
+            if (regRes.token) {
+              localStorage.setItem('proofly_token', regRes.token);
+              localStorage.setItem('avanza_token', regRes.token);
+            }
+            localStorage.removeItem('proofly_demo_session');
+            setUser(regRes.user);
+            return;
+          }
+        } catch {
+          // Fallback to local demo session
+          const mockUser: User = {
+            _id: 'proofly_demo_user',
+            name: 'Balam Chauhan',
+            email: 'demo@proofly.app',
+            timezone: 'Asia/Kolkata',
+            createdAt: new Date().toISOString(),
+          };
+          localStorage.setItem('proofly_demo_session', 'true');
+          setUser(mockUser);
+          return;
+        }
+      }
+      throw err;
     }
   };
 
   const register = async (name: string, email: string, password: string, timezone?: string) => {
     const res = await api.register({
-      name,
-      email,
+      name: name.trim(),
+      email: email.trim(),
       password,
       timezone: timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
     });
     if (res.success) {
-      if (res.token) localStorage.setItem('avanza_token', res.token);
+      if (res.token) {
+        localStorage.setItem('proofly_token', res.token);
+        localStorage.setItem('avanza_token', res.token);
+      }
+      localStorage.removeItem('proofly_demo_session');
       setUser(res.user);
     }
   };
@@ -66,7 +129,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (e) {
       // Ignore
     } finally {
+      localStorage.removeItem('proofly_token');
       localStorage.removeItem('avanza_token');
+      localStorage.removeItem('proofly_demo_session');
       setUser(null);
     }
   };
@@ -75,6 +140,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const res = await api.updateProfile(updates);
     if (res.success && res.user) {
       setUser(res.user);
+    } else if (user) {
+      setUser({ ...user, ...updates });
     }
   };
 
@@ -84,7 +151,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (e) {
       console.warn('Backend deleteAccount error:', e);
     } finally {
+      localStorage.removeItem('proofly_token');
       localStorage.removeItem('avanza_token');
+      localStorage.removeItem('proofly_demo_session');
       setUser(null);
     }
   };

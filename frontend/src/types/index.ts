@@ -9,7 +9,7 @@ export interface User {
   avatar?: string;
   bio?: string;
   timezone: string;
-  theme: 'dark' | 'light';
+  theme?: 'dark' | 'light';
   notifications?: {
     reminderTime: string;
     emailReminders: boolean;
@@ -19,6 +19,11 @@ export interface User {
 }
 
 export type TrackerCategory =
+  | 'Health'
+  | 'Fitness'
+  | 'Learning'
+  | 'Coding'
+  | 'Growth'
   | 'Fitness & Body'
   | 'Skin & Hair'
   | 'Plant & Botany'
@@ -83,6 +88,7 @@ export interface Tracker {
   completionRate?: number;
   eligibleDays?: number;
   latestPhoto?: Photo | null;
+  photos?: Photo[];
 }
 
 export interface HeatmapDay {

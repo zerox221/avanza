@@ -18,7 +18,7 @@ export const PwaInstallPrompt: React.FC = () => {
       e.preventDefault();
       setDeferredPrompt(e);
       // Show prompt banner after 3 seconds if not dismissed
-      const dismissed = localStorage.getItem('avanza_pwa_dismissed');
+      const dismissed = localStorage.getItem('proofly_pwa_dismissed');
       if (!dismissed) {
         setTimeout(() => setShowBanner(true), 2500);
       }
@@ -50,7 +50,7 @@ export const PwaInstallPrompt: React.FC = () => {
 
   const handleDismiss = () => {
     setShowBanner(false);
-    localStorage.setItem('avanza_pwa_dismissed', 'true');
+    localStorage.setItem('proofly_pwa_dismissed', 'true');
   };
 
   if (isInstalled || !showBanner) return null;
@@ -64,14 +64,12 @@ export const PwaInstallPrompt: React.FC = () => {
         className="fixed top-3 left-4 right-4 z-50 max-w-[440px] mx-auto p-3.5 rounded-2xl bg-[var(--card)]/95 backdrop-blur-xl border border-[var(--bd)] shadow-2xl flex items-center justify-between gap-3"
       >
         <div className="flex items-center gap-3 min-w-0">
-          <img
-            src="/pwa-192x192.png"
-            alt="Avanza"
-            className="w-10 h-10 rounded-xl object-cover shadow-sm border border-[var(--bd)] shrink-0"
-          />
+          <div className="w-10 h-10 rounded-xl bg-[var(--tint)] flex items-center justify-center font-bold text-sm text-[var(--pr)] border border-[var(--bd)] shrink-0">
+            P
+          </div>
           <div className="flex flex-col min-w-0">
-            <span className="font-sora font-bold text-xs text-[var(--tx)] truncate">
-              Install Avanza App
+            <span className="font-bold text-xs text-[var(--tx)] truncate">
+              Install Proofly App
             </span>
             <span className="text-[11px] text-[var(--tx2)] truncate">
               Add to Home Screen for quick daily proof
@@ -82,7 +80,7 @@ export const PwaInstallPrompt: React.FC = () => {
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={handleInstallClick}
-            className="px-3.5 py-1.5 rounded-xl bg-[var(--pr)] text-white text-xs font-bold shadow-md shadow-[var(--pr)]/30 hover:scale-105 active:scale-95 transition-all"
+            className="px-3.5 py-1.5 rounded-full bg-[var(--pr)] text-[var(--on)] text-xs font-bold shadow-md shadow-[var(--pr)]/30 hover:scale-105 active:scale-95 transition-all"
           >
             Install
           </button>
