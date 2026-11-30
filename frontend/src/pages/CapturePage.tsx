@@ -15,8 +15,6 @@ import {
   Camera,
   RotateCcw,
   Check,
-  Upload,
-  Smartphone,
   Flame,
   Share2,
   ArrowRight,
@@ -44,7 +42,6 @@ export const CapturePage: React.FC = () => {
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const galleryInputRef = useRef<HTMLInputElement>(null);
   const phoneCameraInputRef = useRef<HTMLInputElement>(null);
 
   // Sync trackers
@@ -75,7 +72,9 @@ export const CapturePage: React.FC = () => {
     }
   };
 
+  // Directly start camera on mount
   useEffect(() => {
+    startCamera();
     return () => {
       stopStream();
     };
@@ -139,14 +138,14 @@ export const CapturePage: React.FC = () => {
     setCameraState('preview');
   };
 
-  // Gallery fallback
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, source: 'camera' | 'gallery') => {
+  // Direct device camera capture
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const fileDate = file.lastModified ? new Date(file.lastModified) : new Date();
+    const fileDate = new Date();
     setCapturedAt(fileDate);
-    setCaptureSource(source);
+    setCaptureSource('camera');
 
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -218,21 +217,14 @@ export const CapturePage: React.FC = () => {
 
   return (
     <div className="app-container min-h-screen flex flex-col justify-between bg-black text-[#E8EAEB]">
-        {/* Hidden Fallback Inputs */}
-        <input
-          ref={galleryInputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={(e) => handleFileSelect(e, 'gallery')}
-        />
+        {/* Hidden Direct Phone Camera Input (native camera only) */}
         <input
           ref={phoneCameraInputRef}
           type="file"
           accept="image/*"
           capture="environment"
           className="hidden"
-          onChange={(e) => handleFileSelect(e, 'camera')}
+          onChange={handleFileSelect}
         />
 
         {/* 1. Header (Close, Tracker Name, Tracker Chips) */}
@@ -321,7 +313,7 @@ export const CapturePage: React.FC = () => {
                   </span>
                   <span className="text-xs font-semibold bg-[#2DD4A7] text-[#00110C] px-2.5 py-1 rounded-lg flex items-center gap-1">
                     <Check size={12} strokeWidth={2.5} />
-                    {captureSource === 'gallery' ? 'Gallery upload' : 'Verified capture'}
+                    Verified capture
                   </span>
                 </div>
               </div>
@@ -407,50 +399,38 @@ export const CapturePage: React.FC = () => {
               </div>
             </div>
           ) : (
-            /* ================= IDLE / LAUNCH SCREEN ================= */
+            /* ================= DIRECT CAMERA TRIGGER SCREEN ================= */
             <div className="w-full max-w-[380px] p-8 rounded-3xl bg-[#0E1013] border border-[#23272C] flex flex-col items-center text-center gap-6 shadow-2xl">
               <div className="w-20 h-20 rounded-full bg-[#16191D] border border-[#23272C] flex items-center justify-center text-[#2DD4A7]">
                 <Camera size={36} />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <h3 className="font-bold text-xl text-white">Take a live photo.</h3>
+                <h3 className="font-bold text-xl text-white">Open Camera</h3>
                 <p className="text-xs text-[#7E858C] leading-relaxed max-w-xs">
-                  {cameraState === 'denied'
-                    ? 'Camera permission denied. Use Phone Camera or Gallery upload below.'
-                    : cameraState === 'unavailable'
-                    ? 'Live viewfinder unavailable on this device. Use Phone Camera or Gallery below.'
-                    : 'Open camera to record today’s genuine transformation proof.'}
+                  {cameraState === 'starting'
+                    ? 'Connecting to live camera...'
+                    : cameraState === 'denied' || cameraState === 'unavailable'
+                    ? 'Tap below to launch your phone camera directly.'
+                    : 'Take today’s daily photograph to document your proof.'}
                 </p>
               </div>
 
-              {/* "Open camera" Primary Button */}
-              {cameraState !== 'denied' && cameraState !== 'unavailable' && (
-                <button
-                  onClick={startCamera}
-                  disabled={cameraState === 'starting'}
-                  className="w-full h-12 rounded-full bg-[#2DD4A7] text-[#00110C] font-bold text-sm flex items-center justify-center gap-2 hover:opacity-90 active:scale-95 transition-all shadow-lg shadow-[#2DD4A7]/20 disabled:opacity-50"
-                >
-                  <Camera size={18} />
-                  {cameraState === 'starting' ? 'Starting camera...' : 'Open camera'}
-                </button>
-              )}
-
-              {/* Fallback Buttons: Phone camera & Gallery */}
-              <div className="grid grid-cols-2 gap-3 w-full pt-1">
-                <button
-                  onClick={() => phoneCameraInputRef.current?.click()}
-                  className="h-11 rounded-full bg-[#16191D] border border-[#23272C] text-xs font-semibold text-white hover:bg-[#23272C] flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <Smartphone size={14} /> Phone
-                </button>
-                <button
-                  onClick={() => galleryInputRef.current?.click()}
-                  className="h-11 rounded-full bg-[#16191D] border border-[#23272C] text-xs font-semibold text-white hover:bg-[#23272C] flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <Upload size={14} /> Gallery
-                </button>
-              </div>
+              {/* Direct Camera Shutter Button */}
+              <button
+                onClick={() => {
+                  if (cameraState === 'unavailable' || cameraState === 'denied') {
+                    phoneCameraInputRef.current?.click();
+                  } else {
+                    startCamera();
+                  }
+                }}
+                disabled={cameraState === 'starting'}
+                className="w-full h-12 rounded-full bg-[#2DD4A7] text-[#00110C] font-bold text-sm flex items-center justify-center gap-2 hover:opacity-90 active:scale-95 transition-all shadow-lg shadow-[#2DD4A7]/20 disabled:opacity-50"
+              >
+                <Camera size={18} />
+                {cameraState === 'starting' ? 'Starting camera...' : 'Launch camera'}
+              </button>
 
               <span className="text-[11px] text-[#7E858C]">
                 The time is saved when you tap

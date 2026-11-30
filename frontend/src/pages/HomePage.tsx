@@ -304,91 +304,95 @@ export const HomePage: React.FC = () => {
                       initial={{ opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.9, y: -16, transition: { duration: 0.22 } }}
-                      className="p-4 flex flex-col gap-3"
+                      className="px-4 py-3.5 flex items-start gap-3 border-b border-[var(--bd)] hover:bg-[var(--chip)]/30 transition-colors"
                     >
-                      {/* Header Row: Avatar, Name + Metadata */}
-                      <div className="flex items-center justify-between">
-                        <div
-                          onClick={() => navigate(`/tracker/${tracker._id}?tab=photos`)}
-                          className="flex items-center gap-3 cursor-pointer group"
-                        >
-                          <div className="w-[42px] h-[42px] rounded-full overflow-hidden bg-[var(--card)] border border-[var(--bd)] shrink-0">
-                            <img
-                              src={photoSrc}
-                              alt={tracker.name}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                            />
-                          </div>
-                          <div className="flex flex-col min-w-0">
-                            <span className="font-bold text-[15px] text-[var(--tx)] group-hover:text-[var(--pr)] transition-colors truncate">
-                              {tracker.name}
-                            </span>
-                            <span className="text-[13.5px] text-[var(--tx2)] truncate">
-                              {tracker.category} • {photo.captureDateStr === localTodayStr ? 'Today' : photo.captureDateStr} {photo.captureTimeStr ? `• ${photo.captureTimeStr}` : ''}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Optional Note */}
-                      {photo.note && (
-                        <p className="text-[15px] leading-[1.45] text-[var(--tx)] px-0.5">
-                          {photo.note}
-                        </p>
-                      )}
-
-                      {/* Post Photo (medium size: 200px tall, radius 16, 1px --bd border) */}
+                      {/* Left: 42px Avatar (X / Threads Style) */}
                       <div
                         onClick={() => navigate(`/tracker/${tracker._id}?tab=photos`)}
-                        className="relative w-full h-[200px] rounded-[16px] overflow-hidden bg-[var(--card)] border border-[var(--bd)] cursor-pointer shadow-sm group"
+                        className="w-[42px] h-[42px] rounded-full overflow-hidden bg-[var(--card)] border border-[var(--bd)] shrink-0 mt-0.5 cursor-pointer group"
                       >
                         <img
                           src={photoSrc}
                           alt={tracker.name}
-                          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />
                       </div>
 
-                      {/* Action Row: Streak (amber), Badge (mint), Share, Trash */}
-                      <div className="flex items-center justify-between pt-1">
-                        <div className="flex items-center gap-3">
-                          {/* Amber Streak */}
-                          <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--vt)]">
-                            <Flame size={15} />
-                            <span>{streakNum}-day streak</span>
-                          </div>
-
-                          {/* Mint Verification Badge */}
-                          <div className="flex items-center gap-1 text-xs font-semibold text-[var(--pt)]">
-                            <Check size={14} strokeWidth={2.5} />
-                            <span>{isGallery ? 'Gallery upload' : 'Verified capture'}</span>
-                          </div>
+                      {/* Right: Author + Note + Medium Photo + Actions */}
+                      <div className="flex-1 min-w-0 flex flex-col gap-2">
+                        {/* Author Header */}
+                        <div
+                          onClick={() => navigate(`/tracker/${tracker._id}?tab=photos`)}
+                          className="flex items-center gap-1.5 flex-wrap cursor-pointer group leading-tight"
+                        >
+                          <span className="font-bold text-[15px] text-[var(--tx)] group-hover:text-[var(--pr)] transition-colors truncate">
+                            {tracker.name}
+                          </span>
+                          <span className="text-[13.5px] text-[var(--tx2)] truncate">
+                            • {tracker.category} • {photo.captureDateStr === localTodayStr ? 'Today' : photo.captureDateStr} {photo.captureTimeStr ? `• ${photo.captureTimeStr}` : ''}
+                          </span>
                         </div>
 
-                        {/* Right icons: Share & Delete */}
-                        <div className="flex items-center gap-1">
-                          <button
-                            onClick={() => navigate(`/tracker/${tracker._id}/share`)}
-                            aria-label="Share"
-                            className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--tx2)] hover:text-[var(--tx)] hover:bg-[var(--chip)] transition-colors"
-                          >
-                            <Share2 size={16} />
-                          </button>
-                          <button
-                            onClick={() =>
-                              handleDeleteEntry(
-                                tracker._id,
-                                photo._id,
-                                photoSrc,
-                                photo.captureDateStr || 'Today',
-                                tracker.name
-                              )
-                            }
-                            aria-label="Delete entry"
-                            className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--tx2)] hover:text-[var(--er)] hover:bg-[var(--chip)] transition-colors"
-                          >
-                            <Trash2 size={16} />
-                          </button>
+                        {/* Optional Note */}
+                        {photo.note && (
+                          <p className="text-[15px] leading-[1.45] text-[var(--tx)]">
+                            {photo.note}
+                          </p>
+                        )}
+
+                        {/* Post Photo (X-style medium card, radius 16, 1px --bd border) */}
+                        <div
+                          onClick={() => navigate(`/tracker/${tracker._id}?tab=photos`)}
+                          className="relative w-full h-[210px] rounded-[16px] overflow-hidden bg-[var(--card)] border border-[var(--bd)] cursor-pointer shadow-sm group mt-0.5"
+                        >
+                          <img
+                            src={photoSrc}
+                            alt={tracker.name}
+                            className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                          />
+                        </div>
+
+                        {/* Action Row: Streak (amber), Badge (mint), Share, Trash */}
+                        <div className="flex items-center justify-between pt-1">
+                          <div className="flex items-center gap-3">
+                            {/* Amber Streak */}
+                            <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--vt)]">
+                              <Flame size={15} />
+                              <span>{streakNum}-day streak</span>
+                            </div>
+
+                            {/* Mint Verification Badge */}
+                            <div className="flex items-center gap-1 text-xs font-semibold text-[var(--pt)]">
+                              <Check size={14} strokeWidth={2.5} />
+                              <span>Verified capture</span>
+                            </div>
+                          </div>
+
+                          {/* Right icons: Share & Delete */}
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={() => navigate(`/tracker/${tracker._id}/share`)}
+                              aria-label="Share"
+                              className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--tx2)] hover:text-[var(--tx)] hover:bg-[var(--chip)] transition-colors"
+                            >
+                              <Share2 size={15} />
+                            </button>
+                            <button
+                              onClick={() =>
+                                handleDeleteEntry(
+                                  tracker._id,
+                                  photo._id,
+                                  photoSrc,
+                                  photo.captureDateStr || 'Today',
+                                  tracker.name
+                                )
+                              }
+                              aria-label="Delete entry"
+                              className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--tx2)] hover:text-[var(--er)] hover:bg-[var(--chip)] transition-colors"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </motion.article>
