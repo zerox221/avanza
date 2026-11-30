@@ -73,6 +73,7 @@ export interface Tracker {
   startDate: string;
   startDateStr: string;
   targetDays: number | null;
+  frequency?: string;
   coverImage?: string;
   coverIcon: string;
   coverColor: string;

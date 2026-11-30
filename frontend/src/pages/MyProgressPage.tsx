@@ -56,32 +56,21 @@ export const MyProgressPage: React.FC = () => {
     <div className="app-container min-h-screen flex flex-col pb-[90px] bg-[var(--bg)] text-[var(--tx)]">
         {/* Sticky Top Header */}
         <header className="sticky top-0 z-20 h-14 bg-[var(--navbg)] backdrop-blur-xl border-b border-[var(--bd)] px-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-xl tracking-tight text-[var(--tx)]">
-              proofly<span className="text-[var(--pr)]">.</span>
-            </span>
-            <span className="text-xs text-[var(--tx2)] font-medium">/ trackers</span>
-          </div>
+          <h1 className="font-bold text-xl text-[var(--tx)]">
+            Trackers
+          </h1>
 
           <Link
             to="/new"
-            className="h-8 px-3.5 rounded-full bg-[var(--tx)] text-[var(--bg)] text-xs font-semibold flex items-center gap-1 hover:opacity-90 active:scale-95 transition-all shadow-sm"
+            aria-label="Create tracker"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--tx)] hover:bg-[var(--chip)] transition-colors"
           >
-            <Plus size={14} /> New
+            <Plus size={20} />
           </Link>
         </header>
 
         {/* Content */}
-        <main className="p-4 flex flex-col gap-4">
-          <div className="flex flex-col gap-0.5">
-            <h1 className="font-bold text-2xl text-[var(--tx)] tracking-[-0.02em]">
-              Your Trackers
-            </h1>
-            <p className="text-xs text-[var(--tx2)]">
-              Manage your visual progress routines and streaks.
-            </p>
-          </div>
-
+        <main className="p-4 flex flex-col gap-3">
           {loading && trackers.length === 0 ? (
             <div className="py-20 text-center flex flex-col items-center justify-center gap-3">
               <div className="w-7 h-7 border-2 border-[var(--pr)] border-t-transparent rounded-full animate-spin" />
@@ -100,9 +89,9 @@ export const MyProgressPage: React.FC = () => {
               </div>
               <Link
                 to="/new"
-                className="mt-2 h-10 px-6 rounded-full bg-[var(--tx)] text-[var(--bg)] text-xs font-semibold flex items-center gap-1.5"
+                className="mt-2 h-12 w-full rounded-full bg-[var(--tx)] text-[var(--bg)] text-sm font-semibold flex items-center justify-center gap-1.5"
               >
-                <Plus size={15} /> Create tracker
+                <Plus size={16} /> New tracker
               </Link>
             </div>
           ) : (
@@ -122,15 +111,15 @@ export const MyProgressPage: React.FC = () => {
                       initial={{ opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.9, y: -12, transition: { duration: 0.22 } }}
-                      className={`rounded-[18px] bg-[var(--card)] border border-[var(--bd)] p-4 flex flex-col gap-3.5 shadow-sm transition-all ${
+                      className={`rounded-[18px] bg-[var(--card)] border border-[var(--bd)] p-4 flex flex-col gap-3 shadow-sm transition-all ${
                         isPaused ? 'opacity-60' : ''
                       }`}
                     >
                       <div className="flex items-center gap-3.5">
-                        {/* Thumbnail */}
+                        {/* 44px Round Avatar */}
                         <Link
                           to={`/tracker/${tracker._id}`}
-                          className="w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-[var(--bd)] bg-[var(--bg)] group"
+                          className="w-11 h-11 rounded-full overflow-hidden shrink-0 border border-[var(--bd)] bg-[var(--bg)] group"
                         >
                           <img
                             src={photoSrc}
@@ -141,48 +130,49 @@ export const MyProgressPage: React.FC = () => {
 
                         {/* Details */}
                         <div className="flex flex-col flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--pr)] bg-[var(--tint)] px-2 py-0.5 rounded-full">
-                              {tracker.category}
-                            </span>
-                            {isPaused && (
-                              <span className="text-[10px] font-semibold text-[var(--tx2)] bg-[var(--chip)] px-2 py-0.5 rounded-full">
-                                Paused
-                              </span>
-                            )}
-                          </div>
-
                           <Link
                             to={`/tracker/${tracker._id}`}
-                            className="font-bold text-base text-[var(--tx)] truncate hover:text-[var(--pr)] transition-colors mt-1"
+                            className="font-bold text-[15px] text-[var(--tx)] truncate hover:text-[var(--pr)] transition-colors"
                           >
                             {tracker.name}
                           </Link>
 
+                          <span className="text-[12.5px] text-[var(--tx2)] truncate">
+                            {tracker.category} · {tracker.frequency === 'weekdays' ? 'Selected weekdays' : 'Every day'}
+                          </span>
+
                           <span className="text-xs text-[var(--tx2)] flex items-center gap-1.5 mt-0.5">
                             <Flame size={13} className="text-[var(--vt)]" />
                             <span className="font-semibold text-[var(--vt)]">
-                              {isPaused ? 'Paused' : `${streak}-day streak`}
+                              {streak}-day streak
                             </span>
-                            <span>•</span>
-                            <span>{tracker.totalPhotos || 0} photos</span>
+                            <span>·</span>
+                            <span>{tracker.totalPhotos || 0} days</span>
                           </span>
                         </div>
+
+                        {/* Chevron Right */}
+                        <Link
+                          to={`/tracker/${tracker._id}`}
+                          className="text-[var(--tx2)] hover:text-[var(--tx)] transition-colors p-1"
+                        >
+                          <ArrowRight size={16} />
+                        </Link>
                       </div>
 
                       {/* Actions Row */}
-                      <div className="flex items-center justify-between pt-2 border-t border-[var(--bd)]/60">
+                      <div className="flex items-center justify-between pt-2.5 border-t border-[var(--bd)]/60">
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => togglePause(tracker._id, tracker.status)}
-                            className="h-7 px-3 rounded-full bg-[var(--chip)] text-xs font-medium text-[var(--tx)] hover:bg-[var(--bd)] transition-colors flex items-center gap-1"
+                            className="h-7 px-3.5 rounded-full bg-[var(--chip)] text-xs font-medium text-[var(--tx)] hover:bg-[var(--bd)] transition-colors flex items-center gap-1"
                           >
                             {isPaused ? <Play size={11} /> : <Pause size={11} />}
                             {isPaused ? 'Resume' : 'Pause'}
                           </button>
                           <Link
                             to={`/edit/${tracker._id}`}
-                            className="h-7 px-3 rounded-full bg-[var(--chip)] text-xs font-medium text-[var(--tx)] hover:bg-[var(--bd)] transition-colors flex items-center gap-1"
+                            className="h-7 px-3.5 rounded-full bg-[var(--chip)] text-xs font-medium text-[var(--tx)] hover:bg-[var(--bd)] transition-colors flex items-center gap-1"
                           >
                             <Edit2 size={11} /> Edit
                           </Link>
@@ -194,18 +184,19 @@ export const MyProgressPage: React.FC = () => {
                             <Trash2 size={12} />
                           </button>
                         </div>
-
-                        <Link
-                          to={`/tracker/${tracker._id}`}
-                          className="text-xs font-semibold text-[var(--tx2)] hover:text-[var(--tx)] flex items-center gap-0.5"
-                        >
-                          View <ArrowRight size={13} />
-                        </Link>
                       </div>
                     </motion.div>
                   );
                 })}
               </AnimatePresence>
+
+              {/* Bottom Big Pill Button: New tracker */}
+              <Link
+                to="/new"
+                className="w-full h-12 rounded-full bg-[var(--tx)] text-[var(--bg)] font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all shadow-sm mt-1"
+              >
+                <Plus size={16} /> New tracker
+              </Link>
             </div>
           )}
         </main>

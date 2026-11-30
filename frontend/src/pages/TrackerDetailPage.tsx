@@ -433,44 +433,37 @@ export const TrackerDetailPage: React.FC = () => {
           <main className="p-4 flex flex-col gap-6">
             {/* Streak Block */}
             <section className="p-5 rounded-[22px] bg-[var(--card)] border border-[var(--bd)] flex flex-col gap-4 shadow-sm">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-[var(--tint)] flex items-center justify-center text-[var(--vt)]">
-                    <Flame size={26} />
-                  </div>
-                  <div className="flex flex-col">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="font-bold text-[48px] leading-none text-[var(--vt)] tabular-nums">
-                        {currentStreak}
-                      </span>
-                      <span className="text-sm font-semibold text-[var(--tx2)]">
-                        {currentStreak === 1 ? 'day' : 'days'}
-                      </span>
-                    </div>
-                    <span className="text-xs text-[var(--tx2)] mt-0.5">
-                      {currentStreak > 0 ? 'Consecutive daily proofs' : 'Ready for Day 1'}
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-[var(--tint)] flex items-center justify-center text-[var(--vt)] shrink-0">
+                  <Flame size={26} />
+                </div>
+                <div className="flex flex-col">
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="font-bold text-[36px] leading-none text-[var(--vt)] tabular-nums">
+                      {currentStreak}
+                    </span>
+                    <span className="text-sm font-semibold text-[var(--tx2)]">
+                      {currentStreak === 1 ? 'day' : 'days'}
                     </span>
                   </div>
+                  <span className="text-xs text-[var(--tx2)] mt-0.5">
+                    {currentStreak > 0 ? 'Great start. Keep it going.' : 'Ready for Day 1'}
+                  </span>
                 </div>
-
-                <span className="text-xs font-semibold text-[var(--pr)]">
-                  Next: {nextBadge}d
-                </span>
               </div>
 
-              {/* 8px Progress Bar to next badge */}
+              {/* Progress Bar with Next badge info */}
               <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[var(--tx2)]">Next badge: {nextBadge} days</span>
+                  <span className="font-semibold text-[var(--tx)]">{currentStreak} / {nextBadge}</span>
+                </div>
                 <div className="w-full h-2 rounded-full bg-[var(--chip)] overflow-hidden">
                   <div
                     className="h-full bg-[var(--pr)] rounded-full transition-all duration-500"
-                    style={{ width: `${streakProgress}%` }}
+                    style={{ width: `${Math.min(100, Math.round((currentStreak / nextBadge) * 100))}%` }}
                   />
                 </div>
-                <span className="text-[11px] text-[var(--tx2)]">
-                  {currentStreak >= nextBadge
-                    ? 'Milestone achieved!'
-                    : `${nextBadge - currentStreak} days until ${nextBadge}-day milestone`}
-                </span>
               </div>
             </section>
 
@@ -478,7 +471,7 @@ export const TrackerDetailPage: React.FC = () => {
             <section className="grid grid-cols-2 gap-2.5">
               <div className="p-4 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[86px]">
                 <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
-                  LONGEST
+                  Longest streak
                 </span>
                 <span className="font-bold text-[28px] text-[var(--tx)] tabular-nums">
                   {longestStreak}
@@ -487,7 +480,7 @@ export const TrackerDetailPage: React.FC = () => {
 
               <div className="p-4 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[86px]">
                 <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
-                  TOTAL
+                  Total completed
                 </span>
                 <span className="font-bold text-[28px] text-[var(--tx)] tabular-nums">
                   {photos.length}
@@ -496,7 +489,7 @@ export const TrackerDetailPage: React.FC = () => {
 
               <div className="p-4 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[86px]">
                 <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
-                  CONSISTENCY
+                  Consistency
                 </span>
                 <span className="font-bold text-[28px] text-[var(--tx)] tabular-nums">
                   {consistencyRate}%
@@ -505,7 +498,7 @@ export const TrackerDetailPage: React.FC = () => {
 
               <div className="p-4 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[86px]">
                 <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
-                  THIS MONTH
+                  This month
                 </span>
                 <span className="font-bold text-[28px] text-[var(--tx)] tabular-nums">
                   {completedInCalMonth}/{daysInCalMonth}
@@ -515,9 +508,14 @@ export const TrackerDetailPage: React.FC = () => {
 
             {/* 8-Week Bars */}
             <section className="p-4 rounded-[20px] bg-[var(--card)] border border-[var(--bd)] flex flex-col gap-3">
-              <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
-                Last 8 weeks
-              </span>
+              <div className="flex items-center justify-between">
+                <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
+                  Last 8 weeks
+                </span>
+                <span className="text-xs text-[var(--tx2)]">
+                  Best week {Math.max(...eightWeekBars.map((b) => b.count), 0)}/7
+                </span>
+              </div>
               <div className="flex items-end justify-between h-[96px] pt-2 px-1">
                 {eightWeekBars.map((b, idx) => {
                   const barHeight = Math.max(8, (b.count / 7) * 92);
@@ -543,9 +541,14 @@ export const TrackerDetailPage: React.FC = () => {
 
             {/* Badges (7, 14, 30, 60, 100 days) */}
             <section className="p-4 rounded-[20px] bg-[var(--card)] border border-[var(--bd)] flex flex-col gap-3">
-              <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
-                Badges
-              </span>
+              <div className="flex items-center justify-between">
+                <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
+                  Badges
+                </span>
+                <span className="text-xs text-[var(--tx2)]">
+                  {badgeMilestones.filter((m) => currentStreak >= m || longestStreak >= m).length} of 5 earned
+                </span>
+              </div>
               <div className="flex items-center justify-between px-1">
                 {badgeMilestones.map((m) => {
                   const isEarned = currentStreak >= m || longestStreak >= m;
@@ -778,8 +781,8 @@ export const TrackerDetailPage: React.FC = () => {
                 </p>
               </div>
             ) : photosView === 'grid' ? (
-              /* 3 Columns, 2px gap, square tiles */
-              <div className="grid grid-cols-3 gap-[2px] rounded-2xl overflow-hidden border border-[var(--bd)]">
+              /* 2 Columns grid, rounded-2xl tiles matching screenshot */
+              <div className="grid grid-cols-2 gap-3">
                 <AnimatePresence>
                   {photos.map((photo, idx) => {
                     const photoSrc = photo.imageUrl ? getImageUrl(photo.imageUrl) : getCinematicPlaceholderUrl(idx);
@@ -791,17 +794,21 @@ export const TrackerDetailPage: React.FC = () => {
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.2 } }}
-                        className="relative aspect-square bg-[var(--card)] group overflow-hidden"
+                        className="relative aspect-square rounded-[18px] overflow-hidden bg-[var(--card)] border border-[var(--bd)] group shadow-sm"
                       >
-                        <img src={photoSrc} alt="Proof" className="w-full h-full object-cover" />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-90" />
-                        <span className="absolute bottom-1.5 left-2 text-[10px] font-bold text-white font-mono">
+                        <img src={photoSrc} alt="Proof" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-80" />
+                        
+                        {/* Date pill bottom-left */}
+                        <span className="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md text-[11px] font-semibold text-white">
                           {dateDisplay}
                         </span>
+
+                        {/* Delete cross top-right */}
                         <button
                           onClick={() => handleDeletePhoto(photo._id, photoSrc, dateDisplay)}
                           aria-label="Delete photo"
-                          className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-black/70 text-white/90 hover:text-white hover:bg-[var(--er)] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all shadow-md"
+                          className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 text-white/90 hover:text-white hover:bg-[var(--er)] flex items-center justify-center transition-all shadow-md"
                         >
                           <Trash2 size={13} />
                         </button>
