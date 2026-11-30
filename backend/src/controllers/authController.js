@@ -186,7 +186,7 @@ exports.updateProfile = async (req, res) => {
     const updateFields = {};
     if (name) {
       updateFields.name = name.trim();
-      if (!avatar) {
+      if (!avatar && !req.user.avatar) {
         updateFields.avatar = `https://api.dicebear.com/11.x/planets/svg?seed=${encodeURIComponent(name.trim())}`;
       }
     }

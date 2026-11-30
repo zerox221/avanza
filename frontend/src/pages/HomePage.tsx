@@ -159,7 +159,11 @@ export const HomePage: React.FC = () => {
             aria-label="Profile"
             className="w-8 h-8 rounded-full bg-[var(--card)] border border-[var(--bd)] flex items-center justify-center font-bold text-xs text-[var(--tx)] hover:scale-105 transition-transform overflow-hidden shadow-sm"
           >
-            {user?.name ? user.name.charAt(0).toUpperCase() : 'B'}
+            {user?.avatar ? (
+              <img src={user.avatar} alt="Profile" className="w-full h-full object-cover" />
+            ) : (
+              user?.name ? user.name.charAt(0).toUpperCase() : 'B'
+            )}
           </Link>
 
           {/* Wordmark */}

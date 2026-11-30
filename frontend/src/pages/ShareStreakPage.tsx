@@ -21,6 +21,8 @@ import {
   Download,
   Star,
   Sparkles,
+  User,
+  Image as ImageIcon,
 } from 'lucide-react';
 import {
   CrimsonClubCard,
@@ -54,6 +56,7 @@ export const ShareStreakPage: React.FC = () => {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedTheme, setSelectedTheme] = useState<BadgeTheme>('red');
+  const [photoSource, setPhotoSource] = useState<'avatar' | 'poster'>('avatar');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
 
@@ -89,10 +92,13 @@ export const ShareStreakPage: React.FC = () => {
   const totalPhotos = photos.length || (tracker?.totalPhotos ?? streak);
   const consistency = tracker?.completionRate || 100;
 
-  // Always use the user's chosen tracker poster/thumbnail image
-  const posterImage = tracker?.coverImage || (photos.length > 0 && photos[photos.length - 1]?.imageUrl
+  // User profile avatar or tracker poster image
+  const userAvatar = user?.avatar;
+  const trackerPoster = tracker?.coverImage || (photos.length > 0 && photos[photos.length - 1]?.imageUrl
     ? getImageUrl(photos[photos.length - 1].imageUrl)
     : getCinematicPlaceholderUrl(0, 800, 800));
+
+  const displayImage = photoSource === 'avatar' && userAvatar ? userAvatar : trackerPoster;
 
   const trackerName = tracker?.name || 'Daily Routine';
   const category = tracker?.category || 'Wellness';
@@ -151,7 +157,7 @@ export const ShareStreakPage: React.FC = () => {
     longest,
     totalPhotos,
     consistency,
-    posterImage,
+    posterImage: displayImage,
     userName,
     year: currentYear,
   };
@@ -207,6 +213,42 @@ export const ShareStreakPage: React.FC = () => {
               </button>
             );
           })}
+        </div>
+
+        {/* Photo Switcher: User Profile Photo vs Tracker Poster */}
+        <div className="w-full max-w-[340px] flex items-center justify-between p-1.5 rounded-2xl bg-[#16191D] border border-[#23272C] text-xs">
+          <span className="text-[11px] font-semibold text-[#7E858C] pl-2">Pass Photo:</span>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => {
+                if (!userAvatar) {
+                  navigate('/profile');
+                } else {
+                  setPhotoSource('avatar');
+                }
+              }}
+              className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 ${
+                photoSource === 'avatar' && userAvatar
+                  ? 'bg-white text-black shadow-sm'
+                  : 'text-[#7E858C] hover:text-white'
+              }`}
+            >
+              <User size={13} />
+              {userAvatar ? 'My Profile' : '+ Add Profile'}
+            </button>
+
+            <button
+              onClick={() => setPhotoSource('poster')}
+              className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 ${
+                photoSource === 'poster' || !userAvatar
+                  ? 'bg-white text-black shadow-sm'
+                  : 'text-[#7E858C] hover:text-white'
+              }`}
+            >
+              <ImageIcon size={13} />
+              Tracker Poster
+            </button>
+          </div>
         </div>
 
         {/* Lanyard Top Strings Effect for authentic feel */}

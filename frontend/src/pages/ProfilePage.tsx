@@ -3,7 +3,7 @@
  * Follows Page 2, 5, 7, 8 of Proofly Pro Specification
  */
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
@@ -23,6 +23,8 @@ import {
   LogOut,
   X,
   Check,
+  Camera,
+  Upload,
 } from 'lucide-react';
 
 export const ProfilePage: React.FC = () => {
@@ -42,6 +44,31 @@ export const ProfilePage: React.FC = () => {
   // Edit profile form
   const [name, setName] = useState(user?.name || '');
   const [bio, setBio] = useState(user?.bio || '');
+  const [avatar, setAvatar] = useState(user?.avatar || '');
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+
+  const handleAvatarFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploadingAvatar(true);
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const dataUrl = event.target?.result as string;
+      setAvatar(dataUrl);
+      try {
+        await updateUser({ avatar: dataUrl });
+        showToast('Profile photo updated!');
+      } catch (err) {
+        showToast('Photo saved locally');
+      } finally {
+        setIsUploadingAvatar(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   // Password form
   const [currentPassword, setCurrentPassword] = useState('');
@@ -57,7 +84,7 @@ export const ProfilePage: React.FC = () => {
     e.preventDefault();
     if (!name.trim()) return;
     try {
-      await updateUser({ name: name.trim(), bio: bio.trim() });
+      await updateUser({ name: name.trim(), bio: bio.trim(), avatar });
       setIsEditProfileOpen(false);
       showToast('Profile updated');
     } catch (err: any) {
@@ -138,16 +165,61 @@ export const ProfilePage: React.FC = () => {
 
         {/* Profile Info Row: Avatar & Edit Button */}
         <div className="px-4 flex items-end justify-between -mt-[38px] relative z-10">
-          <div className="w-[76px] h-[76px] rounded-full overflow-hidden bg-[var(--card)] border-4 border-[var(--bg)] shadow-md flex items-center justify-center font-bold text-2xl text-[var(--tx)]">
-            {user?.name ? user.name.charAt(0).toUpperCase() : 'B'}
+          {/* Avatar Container with Tap to Change Photo */}
+          <div className="relative group">
+            <div
+              onClick={() => avatarInputRef.current?.click()}
+              className="w-[84px] h-[84px] rounded-full overflow-hidden bg-[var(--card)] border-4 border-[var(--bg)] shadow-md flex items-center justify-center font-bold text-2xl text-[var(--tx)] cursor-pointer group-hover:opacity-90 transition-opacity"
+            >
+              {user?.avatar ? (
+                <img src={user.avatar} alt="Profile" className="w-full h-full object-cover" />
+              ) : (
+                user?.name ? user.name.charAt(0).toUpperCase() : 'B'
+              )}
+            </div>
+
+            {/* Quick Camera badge overlay */}
+            <button
+              type="button"
+              onClick={() => avatarInputRef.current?.click()}
+              className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-[var(--pr)] text-[var(--on)] border-2 border-[var(--bg)] flex items-center justify-center shadow-md hover:scale-110 active:scale-95 transition-transform"
+              title="Upload photo"
+            >
+              <Camera size={13} strokeWidth={2.5} />
+            </button>
           </div>
 
-          <button
-            onClick={() => setIsEditProfileOpen(true)}
-            className="h-8 px-4 rounded-full border border-[var(--bd)] bg-transparent text-xs font-semibold text-[var(--tx)] hover:bg-[var(--chip)] transition-colors mb-1"
-          >
-            Edit profile
-          </button>
+          <input
+            ref={avatarInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handleAvatarFile}
+          />
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="user"
+            className="hidden"
+            onChange={handleAvatarFile}
+          />
+
+          <div className="flex items-center gap-2 mb-1">
+            <button
+              onClick={() => avatarInputRef.current?.click()}
+              className="h-8 px-3 rounded-full border border-[var(--bd)] bg-[var(--card)] text-xs font-semibold text-[var(--tx)] hover:bg-[var(--chip)] transition-colors flex items-center gap-1.5"
+            >
+              <Upload size={13} /> Change photo
+            </button>
+
+            <button
+              onClick={() => setIsEditProfileOpen(true)}
+              className="h-8 px-4 rounded-full border border-[var(--bd)] bg-transparent text-xs font-semibold text-[var(--tx)] hover:bg-[var(--chip)] transition-colors"
+            >
+              Edit profile
+            </button>
+          </div>
         </div>
 
         {/* Name, Email and Stats Line */}
