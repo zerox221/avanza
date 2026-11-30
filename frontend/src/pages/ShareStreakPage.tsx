@@ -25,7 +25,7 @@ import {
   Image as ImageIcon,
 } from 'lucide-react';
 import {
-  IdolLanyardCard,
+  ScarletPassCard,
   HapeCollectibleCard,
   CyberpunkHoloCard,
   EditorialAuraCard,
@@ -41,10 +41,10 @@ interface ThemeTab {
 }
 
 const THEME_TABS: ThemeTab[] = [
-  { id: 'red', label: 'Idol Pass', badge: 'VIP Lanyard', color: '#DC2626' },
-  { id: 'blue', label: '3D Hape', badge: 'NFT Card', color: '#1E6BFF' },
-  { id: 'green', label: 'Cyberpunk', badge: 'Neo-Tokyo', color: '#00F0FF' },
-  { id: 'yellow', label: 'Editorial', badge: 'Luxe Journal', color: '#D4AF37' },
+  { id: 'red', label: 'Scarlet Acid', badge: 'Streetwear', color: '#EF4444' },
+  { id: 'blue', label: '3D Hape', badge: 'NFT Vault', color: '#1A62FF' },
+  { id: 'green', label: 'Cyber Holo', badge: 'Neo-Tokyo', color: '#00F0FF' },
+  { id: 'yellow', label: 'Vogue Luxe', badge: 'Art Journal', color: '#D4AF37' },
 ];
 
 export const ShareStreakPage: React.FC = () => {
@@ -106,17 +106,17 @@ export const ShareStreakPage: React.FC = () => {
   const userName = user?.name || 'MEMBER';
 
   const handleCopyCaption = () => {
-    const caption = `⭐ VIP Membership Card — ${streak}-day streak on my "${trackerName}" routine! Documenting daily proofs on @proofly.app #ProoflyVIP #Streak #Consistency`;
+    const caption = `🔥 ${streak}-day streak on my "${trackerName}" routine! Documenting daily visual proof on @proofly.app #Proofly #Streak #Consistency`;
     navigator.clipboard.writeText(caption);
     showToast('Caption copied for Instagram!');
   };
 
   const handleNativeShare = async () => {
-    const caption = `⭐ VIP Membership Card — ${streak}-day streak on my "${trackerName}" routine on Proofly!`;
+    const caption = `🔥 ${streak}-day streak on my "${trackerName}" routine on Proofly!`;
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `Proofly VIP — ${trackerName}`,
+          title: `Proofly — ${trackerName}`,
           text: caption,
           url: window.location.href,
         });
@@ -137,10 +137,10 @@ export const ShareStreakPage: React.FC = () => {
         cacheBust: true,
       });
       const link = document.createElement('a');
-      link.download = `proofly-vip-pass-${selectedTheme}-${trackerName.toLowerCase().replace(/\s+/g, '-')}.png`;
+      link.download = `proofly-card-${selectedTheme}-${trackerName.toLowerCase().replace(/\s+/g, '-')}.png`;
       link.href = dataUrl;
       link.click();
-      showToast('VIP Pass saved! Ready for Insta 📸');
+      showToast('Card saved! Ready for Insta 📸');
     } catch (err) {
       console.error('Failed to export card:', err);
       showToast('Export failed, try again');
@@ -175,7 +175,7 @@ export const ShareStreakPage: React.FC = () => {
         </button>
 
         <div className="flex flex-col items-center">
-          <span className="font-bold text-sm text-white">VIP Membership Passes</span>
+          <span className="font-bold text-sm text-white">Aesthetic Story Cards</span>
           <span className="text-[10px] text-[#7E858C] font-mono">4 Themes · 9:16 Insta Story</span>
         </div>
 
@@ -253,16 +253,11 @@ export const ShareStreakPage: React.FC = () => {
 
         {/* Card Display Container */}
         <div className="relative flex flex-col items-center">
-          {/* Lanyard Top Strings Effect for the Idol lanyard card */}
-          {selectedTheme === 'red' && (
-            <div className="w-4 h-6 border-x-2 border-dashed border-white/20 mb-[-6px] z-0" />
-          )}
-
           {/* ==============================================================
-              THE SELECTED VIP MEMBERSHIP CARD CANVAS (4 Unique Energies)
+              THE SELECTED SHARE CARD CANVAS (4 Unique Concise Energies)
              ============================================================== */}
           <div className="relative z-10 drop-shadow-2xl">
-            {selectedTheme === 'red' && <IdolLanyardCard {...cardProps} />}
+            {selectedTheme === 'red' && <ScarletPassCard {...cardProps} />}
             {selectedTheme === 'blue' && <HapeCollectibleCard {...cardProps} />}
             {selectedTheme === 'green' && <CyberpunkHoloCard {...cardProps} />}
             {selectedTheme === 'yellow' && <EditorialAuraCard {...cardProps} />}
@@ -277,7 +272,7 @@ export const ShareStreakPage: React.FC = () => {
             className="h-12 rounded-full bg-white text-black text-sm font-bold flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all shadow-xl disabled:opacity-50"
           >
             <Download size={16} />
-            {isExporting ? 'Generating VIP Pass...' : 'Save Pass for Instagram'}
+            {isExporting ? 'Generating Card...' : 'Save Card for Instagram'}
           </button>
 
           <div className="grid grid-cols-2 gap-2">
@@ -285,7 +280,7 @@ export const ShareStreakPage: React.FC = () => {
               onClick={handleNativeShare}
               className="h-11 rounded-full border border-[#23272C] bg-[#16191D] text-xs font-semibold text-white hover:bg-[#23272C] transition-colors flex items-center justify-center gap-1.5"
             >
-              <Share2 size={14} /> Share pass
+              <Share2 size={14} /> Share card
             </button>
             <button
               onClick={handleCopyCaption}
