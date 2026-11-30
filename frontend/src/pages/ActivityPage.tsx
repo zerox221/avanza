@@ -239,7 +239,7 @@ export const ActivityPage: React.FC = () => {
 
                     <div
                       onClick={() => navigate(`/tracker/${tracker._id}?tab=photos`)}
-                      className="w-full h-[300px] rounded-[16px] overflow-hidden bg-[var(--card)] border border-[var(--bd)] cursor-pointer shadow-sm group"
+                      className="w-full h-[200px] rounded-[16px] overflow-hidden bg-[var(--card)] border border-[var(--bd)] cursor-pointer shadow-sm group"
                     >
                       <img
                         src={photoSrc}
@@ -311,7 +311,7 @@ export const ActivityPage: React.FC = () => {
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 15 }}
-              className="fixed bottom-[80px] left-0 right-0 z-50 max-w-[600px] mx-auto px-4 pointer-events-none"
+              className="fixed bottom-[80px] left-0 right-0 z-50 max-w-[480px] mx-auto px-4 pointer-events-none"
             >
               <div className="px-4 py-2.5 rounded-full bg-[var(--tx)] text-[var(--bg)] text-sm font-semibold shadow-lg text-center mx-auto w-fit pointer-events-auto">
                 {toastMessage}

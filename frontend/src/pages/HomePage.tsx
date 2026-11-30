@@ -337,10 +337,10 @@ export const HomePage: React.FC = () => {
                         </p>
                       )}
 
-                      {/* Post Photo (300px tall, radius 16, 1px --bd border) */}
+                      {/* Post Photo (medium size: 200px tall, radius 16, 1px --bd border) */}
                       <div
                         onClick={() => navigate(`/tracker/${tracker._id}?tab=photos`)}
-                        className="relative w-full h-[300px] rounded-[16px] overflow-hidden bg-[var(--card)] border border-[var(--bd)] cursor-pointer shadow-sm group"
+                        className="relative w-full h-[200px] rounded-[16px] overflow-hidden bg-[var(--card)] border border-[var(--bd)] cursor-pointer shadow-sm group"
                       >
                         <img
                           src={photoSrc}
@@ -508,7 +508,7 @@ export const HomePage: React.FC = () => {
                           <Link
                             to="/capture"
                             state={{ trackerId: tracker._id }}
-                            className="px-4 h-8 rounded-full bg-[var(--tx)] text-[var(--bg)] text-xs font-semibold flex items-center gap-1.5 hover:opacity-90 active:scale-95 transition-all shrink-0 shadow-sm"
+                            className="px-4 h-8 rounded-full bg-[var(--pr)] text-[var(--on)] text-xs font-semibold flex items-center gap-1.5 hover:opacity-90 active:scale-95 transition-all shrink-0 shadow-sm"
                           >
                             <Camera size={13} /> Capture
                           </Link>
@@ -529,7 +529,7 @@ export const HomePage: React.FC = () => {
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 15 }}
-              className="fixed bottom-[80px] left-0 right-0 z-50 max-w-[600px] mx-auto px-4 pointer-events-none"
+              className="fixed bottom-[80px] left-0 right-0 z-50 max-w-[480px] mx-auto px-4 pointer-events-none"
             >
               <div className="px-4 py-2.5 rounded-full bg-[var(--tx)] text-[var(--bg)] text-sm font-semibold shadow-lg text-center mx-auto w-fit pointer-events-auto">
                 {toastMessage}

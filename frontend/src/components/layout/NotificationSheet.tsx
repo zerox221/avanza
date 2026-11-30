@@ -12,7 +12,7 @@ export const NotificationSheet: React.FC<NotificationSheetProps> = ({ isOpen, on
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
       <div
-        className="w-full max-w-[600px] bg-[var(--card)] border-t border-[var(--bd)] rounded-t-[32px] p-6 shadow-2xl flex flex-col gap-4 max-h-[85vh] overflow-y-auto animate-slide-up"
+        className="w-full max-w-[480px] bg-[var(--card)] border-t border-[var(--bd)] rounded-t-[32px] p-6 shadow-2xl flex flex-col gap-4 max-h-[85vh] overflow-y-auto animate-slide-up"
       >
         <div className="flex items-center justify-between pb-3 border-b border-[var(--bd)]">
           <div className="flex items-center gap-2">

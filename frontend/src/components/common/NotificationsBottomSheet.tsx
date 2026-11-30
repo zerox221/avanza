@@ -59,13 +59,13 @@ export const NotificationsBottomSheet: React.FC<NotificationsBottomSheetProps> =
             className="fixed inset-0 bg-black/55 backdrop-blur-sm"
           />
 
-          {/* Bottom Sheet max-w-[600px] with radius 24 top corners */}
+          {/* Bottom Sheet max-w-[480px] with radius 24 top corners */}
           <motion.div
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-            className="relative z-10 w-full max-w-[600px] bg-[var(--bg)] border-t border-[var(--bd)] rounded-t-[24px] p-5 pb-8 flex flex-col gap-4 shadow-2xl max-h-[85vh] overflow-y-auto"
+            className="relative z-10 w-full max-w-[480px] bg-[var(--bg)] border-t border-[var(--bd)] rounded-t-[24px] p-5 pb-8 flex flex-col gap-4 shadow-2xl max-h-[85vh] overflow-y-auto"
           >
             {/* Grab Handle */}
             <div className="w-10 h-1 rounded-full bg-[var(--bd)] mx-auto mb-1 opacity-70" />

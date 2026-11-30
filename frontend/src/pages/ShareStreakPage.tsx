@@ -318,7 +318,7 @@ export const ShareStreakPage: React.FC = () => {
 
         {/* Toast */}
         {toastMessage && (
-          <div className="fixed bottom-[80px] left-0 right-0 z-50 max-w-[600px] mx-auto px-4 pointer-events-none">
+          <div className="fixed bottom-[80px] left-0 right-0 z-50 max-w-[480px] mx-auto px-4 pointer-events-none">
             <div className="px-4 py-2.5 rounded-full bg-[var(--tx)] text-[var(--bg)] text-sm font-semibold shadow-lg text-center mx-auto w-fit pointer-events-auto">
               {toastMessage}
             </div>

@@ -48,7 +48,7 @@ export const FloatingNav: React.FC = () => {
       {/* Floating 58px Capture Button (right 18, bottom 74 + safe-area) */}
       {isCaptureButtonShown && (
         <div
-          className="fixed z-40 max-w-[600px] w-full mx-auto left-0 right-0 pointer-events-none"
+          className="fixed z-40 max-w-[480px] w-full mx-auto left-0 right-0 pointer-events-none"
           style={{ bottom: 'calc(74px + env(safe-area-inset-bottom, 0px))' }}
         >
           <div className="relative w-full h-0">
@@ -68,7 +68,7 @@ export const FloatingNav: React.FC = () => {
       {/* Icon-only Bottom Bar (54px + safe-area, blurred --navbg, 1px top border) */}
       <nav
         aria-label="Bottom Bar"
-        className="fixed bottom-0 left-0 right-0 z-30 max-w-[600px] mx-auto bg-[var(--navbg)] backdrop-blur-xl border-t border-[var(--bd)]"
+        className="fixed bottom-0 left-0 right-0 z-30 max-w-[480px] mx-auto bg-[var(--navbg)] backdrop-blur-xl border-t border-[var(--bd)]"
         style={{
           height: 'calc(54px + env(safe-area-inset-bottom, 0px))',
           paddingBottom: 'env(safe-area-inset-bottom, 0px)',
