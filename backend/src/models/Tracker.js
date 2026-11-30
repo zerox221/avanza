@@ -61,6 +61,10 @@ const trackerSchema = new mongoose.Schema(
       type: Number,
       default: null, // null = open-ended / ongoing
     },
+    coverImage: {
+      type: String,
+      default: '',
+    },
     coverIcon: {
       type: String,
       default: 'Camera',

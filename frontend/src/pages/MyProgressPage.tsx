@@ -111,7 +111,7 @@ export const MyProgressPage: React.FC = () => {
                 {trackers.map((tracker, idx) => {
                   const photoSrc = tracker.latestPhoto
                     ? getImageUrl(tracker.latestPhoto.imageUrl)
-                    : getCinematicPlaceholderUrl(idx);
+                    : (tracker.coverImage || getCinematicPlaceholderUrl(idx));
                   const isPaused = tracker.status === 'paused';
                   const streak = Math.max(tracker.currentStreak || 0, tracker.totalPhotos ? 1 : 0);
 

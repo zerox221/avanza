@@ -39,6 +39,7 @@ export const CapturePage: React.FC = () => {
   const [note, setNote] = useState<string>('');
   const [newStreak, setNewStreak] = useState<number>(1);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [shutterFlash, setShutterFlash] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -80,34 +81,70 @@ export const CapturePage: React.FC = () => {
     };
   }, []);
 
+  // Ensure stream connects whenever video element mounts or cameraState becomes 'on'
+  useEffect(() => {
+    if (cameraState === 'on' && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      videoRef.current.play().catch((err) => {
+        console.warn('Video play error on state change:', err);
+      });
+    }
+  }, [cameraState]);
+
   const selectedTracker = trackers.find((t) => t._id === selectedTrackerId);
 
-  // Request rear camera stream (getUserMedia)
+  // Callback ref to guarantee stream is attached immediately when <video> mounts into DOM
+  const setVideoRef = (node: HTMLVideoElement | null) => {
+    videoRef.current = node;
+    if (node && streamRef.current) {
+      node.srcObject = streamRef.current;
+      node.play().catch((err) => {
+        console.warn('Video play error on callback ref:', err);
+      });
+    }
+  };
+
+  // Request camera stream with resilient fallback
   const startCamera = async () => {
     setCameraState('starting');
     setErrorMsg(null);
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        console.warn('getUserMedia not supported in this environment');
         setCameraState('unavailable');
         return;
       }
+
       stopStream();
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: 'environment' },
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
-        },
-        audio: false,
-      });
+
+      let stream: MediaStream | null = null;
+      try {
+        // 1. Try environment / rear camera first
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false,
+        });
+      } catch (err1) {
+        // 2. Fallback to basic video constraint (essential for desktop webcams)
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false,
+          });
+        } catch (err2) {
+          throw err2;
+        }
+      }
 
       streamRef.current = stream;
+      setCameraState('on');
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+        await videoRef.current.play().catch(console.warn);
       }
-      setCameraState('on');
     } catch (err: any) {
+      console.error('Camera stream access failed:', err);
       if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
         setCameraState('denied');
       } else {
@@ -119,6 +156,7 @@ export const CapturePage: React.FC = () => {
   // Instant shutter tap -> canvas snapshot
   const takeSnapshot = () => {
     if (!videoRef.current) return;
+    setShutterFlash(true);
     const now = new Date();
     setCapturedAt(now);
 
@@ -132,10 +170,13 @@ export const CapturePage: React.FC = () => {
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
 
-    stopStream();
-    setCapturedImage(dataUrl);
-    setCaptureSource('camera');
-    setCameraState('preview');
+    setTimeout(() => {
+      setShutterFlash(false);
+      stopStream();
+      setCapturedImage(dataUrl);
+      setCaptureSource('camera');
+      setCameraState('preview');
+    }, 80);
   };
 
   // Direct device camera capture
@@ -275,15 +316,23 @@ export const CapturePage: React.FC = () => {
             /* ================= LIVE STREAMING VIEW ================= */
             <div className="relative w-full max-w-[420px] aspect-[3/4] rounded-2xl overflow-hidden bg-[#0E1013] border border-[#23272C] shadow-2xl flex items-center justify-center">
               <video
-                ref={videoRef}
+                ref={setVideoRef}
                 playsInline
                 muted
                 autoPlay
+                onLoadedMetadata={(e) => {
+                  (e.target as HTMLVideoElement).play().catch(() => {});
+                }}
                 className="w-full h-full object-cover"
               />
 
               {/* Viewfinder crosshairs */}
               <div className="absolute inset-8 border border-white/20 rounded-xl pointer-events-none" />
+
+              {/* Shutter flash effect */}
+              {shutterFlash && (
+                <div className="absolute inset-0 bg-white pointer-events-none z-30 transition-opacity" />
+              )}
 
               {/* Shutter Button */}
               <div className="absolute bottom-6 inset-x-0 flex items-center justify-center">

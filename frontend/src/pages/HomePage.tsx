@@ -185,7 +185,7 @@ export const HomePage: React.FC = () => {
           <div className="flex items-center gap-3.5 min-w-max">
             {trackers.map((t, idx) => {
               const isDone = isTrackerDoneToday(t);
-              const photoSrc = t.latestPhoto ? getImageUrl(t.latestPhoto.imageUrl) : getCinematicPlaceholderUrl(idx);
+              const photoSrc = t.latestPhoto ? getImageUrl(t.latestPhoto.imageUrl) : (t.coverImage || getCinematicPlaceholderUrl(idx));
 
               return (
                 <button
@@ -293,7 +293,7 @@ export const HomePage: React.FC = () => {
             ) : (
               <AnimatePresence>
                 {feedPhotos.map(({ photo, tracker }, idx) => {
-                  const photoSrc = photo.imageUrl ? getImageUrl(photo.imageUrl) : getCinematicPlaceholderUrl(idx);
+                  const photoSrc = photo.imageUrl ? getImageUrl(photo.imageUrl) : (tracker.coverImage || getCinematicPlaceholderUrl(idx));
                   const isGallery = photo.source === 'gallery';
                   const streakNum = tracker.currentStreak || 1;
 

@@ -157,6 +157,7 @@ exports.createTracker = async (req, res) => {
       title,
       description,
       category,
+      coverImage,
       targetDays,
       coverIcon,
       coverColor,
@@ -182,6 +183,7 @@ exports.createTracker = async (req, res) => {
       title: trackerName,
       description: (description || '').trim(),
       category: category || 'Personal Growth',
+      coverImage: coverImage || '',
       status: 'active',
       startDate: now,
       startDateStr,
@@ -226,6 +228,7 @@ exports.updateTracker = async (req, res) => {
       name,
       description,
       category,
+      coverImage,
       targetDays,
       coverIcon,
       coverColor,
@@ -236,6 +239,7 @@ exports.updateTracker = async (req, res) => {
     if (name) updateFields.name = name.trim();
     if (description !== undefined) updateFields.description = description.trim();
     if (category) updateFields.category = category;
+    if (coverImage !== undefined) updateFields.coverImage = coverImage;
     if (targetDays !== undefined) {
       updateFields.targetDays = targetDays ? parseInt(targetDays, 10) : null;
     }

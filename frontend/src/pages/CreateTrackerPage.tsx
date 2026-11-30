@@ -5,9 +5,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { X } from 'lucide-react';
+import { X, Image as ImageIcon, Search, Sparkles, Check } from 'lucide-react';
 import { api } from '../services/api';
 import { useDashboard } from '../context/DashboardContext';
+import { searchPexelsPhotos } from '../services/pexels';
 
 const CATEGORIES = ['Health', 'Fitness', 'Learning', 'Coding', 'Growth', 'Custom'];
 const FREQUENCIES = ['Every day', 'Weekdays', 'Custom'];
@@ -21,13 +22,43 @@ export const CreateTrackerPage: React.FC = () => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('Health');
+  const [coverImage, setCoverImage] = useState<string>('');
   const [startDate, setStartDate] = useState(
     new Intl.DateTimeFormat('en-CA').format(new Date())
   );
   const [frequency, setFrequency] = useState('Every day');
 
+  // Pexels Cover state
+  const [pexelsCovers, setPexelsCovers] = useState<string[]>([]);
+  const [pexelsSearchQuery, setPexelsSearchQuery] = useState('');
+  const [isLoadingCovers, setIsLoadingCovers] = useState(false);
+  const [isLivePexels, setIsLivePexels] = useState(false);
+
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Fetch covers from Pexels API
+  const fetchCovers = async (q: string) => {
+    setIsLoadingCovers(true);
+    try {
+      const res = await searchPexelsPhotos(q, 8);
+      setPexelsCovers(res.photos);
+      setIsLivePexels(res.isLivePexels);
+      if (!coverImage && res.photos.length > 0) {
+        setCoverImage(res.photos[0]);
+      }
+    } catch (e) {
+      console.warn('Failed to fetch covers:', e);
+    } finally {
+      setIsLoadingCovers(false);
+    }
+  };
+
+  // Fetch initial covers based on category or name
+  useEffect(() => {
+    const q = pexelsSearchQuery.trim() || name.trim() || category;
+    fetchCovers(q);
+  }, [category]);
 
   // Load existing tracker details if editing
   useEffect(() => {
@@ -37,6 +68,9 @@ export const CreateTrackerPage: React.FC = () => {
           setName(res.data.name || '');
           setDescription(res.data.description || '');
           setCategory(res.data.category || 'Health');
+          if (res.data.coverImage) {
+            setCoverImage(res.data.coverImage);
+          }
           if (res.data.startDate) {
             setStartDate(new Date(res.data.startDate).toISOString().split('T')[0]);
           }
@@ -61,6 +95,7 @@ export const CreateTrackerPage: React.FC = () => {
           name: name.trim(),
           description: description.trim(),
           category: category as any,
+          coverImage,
           startDate,
         });
         refreshDashboard(true);
@@ -70,6 +105,7 @@ export const CreateTrackerPage: React.FC = () => {
           name: name.trim(),
           description: description.trim(),
           category: category as any,
+          coverImage,
           startDate,
           targetDays: 30,
         });
@@ -167,6 +203,101 @@ export const CreateTrackerPage: React.FC = () => {
                   </button>
                 );
               })}
+            </div>
+          </div>
+
+          {/* Cover Image from Pexels */}
+          <div className="flex flex-col gap-2.5">
+            <div className="flex items-center justify-between">
+              <label className="text-[12.5px] font-medium text-[var(--tx2)] uppercase tracking-wider flex items-center gap-1.5">
+                <ImageIcon size={14} /> COVER IMAGE
+              </label>
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[var(--tint)] text-[var(--pr)] font-semibold flex items-center gap-1">
+                <Sparkles size={11} /> {isLivePexels ? 'Pexels Live' : 'Pexels API'}
+              </span>
+            </div>
+
+            {/* Selected Cover Banner Preview */}
+            {coverImage && (
+              <div className="relative w-full h-[120px] rounded-2xl overflow-hidden border border-[var(--bd)] bg-[var(--card)] shadow-sm group">
+                <img
+                  src={coverImage}
+                  alt="Selected Cover"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white text-xs">
+                  <span className="font-semibold drop-shadow truncate">
+                    {name.trim() || category} • Banner Preview
+                  </span>
+                  <span className="text-[10px] bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-md font-mono">
+                    Selected
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Pexels Search Input */}
+            <div className="relative w-full">
+              <input
+                type="text"
+                value={pexelsSearchQuery}
+                onChange={(e) => setPexelsSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (pexelsSearchQuery.trim()) fetchCovers(pexelsSearchQuery.trim());
+                  }
+                }}
+                placeholder="Search covers on Pexels... (e.g. running, journal, matcha)"
+                className="w-full h-10 pl-3.5 pr-20 rounded-xl bg-[var(--card)] border border-[var(--bd)] text-xs text-[var(--tx)] placeholder:text-[var(--tx2)] focus:outline-none focus:border-[var(--pr)] transition-colors"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (pexelsSearchQuery.trim()) fetchCovers(pexelsSearchQuery.trim());
+                }}
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 h-7 px-3 rounded-lg bg-[var(--chip)] hover:bg-[var(--bd)] text-[11px] font-semibold text-[var(--tx)] flex items-center gap-1 transition-colors"
+              >
+                <Search size={11} /> Find
+              </button>
+            </div>
+
+            {/* Pexels Photo Suggestions Grid */}
+            <div className="grid grid-cols-4 gap-2 pt-1">
+              {isLoadingCovers ? (
+                <div className="col-span-4 py-6 text-center text-xs text-[var(--tx2)] flex items-center justify-center gap-2">
+                  <div className="w-4 h-4 border-2 border-[var(--pr)] border-t-transparent rounded-full animate-spin" />
+                  Loading Pexels covers...
+                </div>
+              ) : (
+                pexelsCovers.map((imgUrl, i) => {
+                  const isPicked = coverImage === imgUrl;
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setCoverImage(imgUrl)}
+                      className={`relative aspect-[16/10] rounded-xl overflow-hidden border-2 transition-all group ${
+                        isPicked
+                          ? 'border-[var(--pr)] ring-2 ring-[var(--pr)]/30 scale-[1.02]'
+                          : 'border-[var(--bd)] hover:border-[var(--tx2)] opacity-80 hover:opacity-100'
+                      }`}
+                    >
+                      <img
+                        src={imgUrl}
+                        alt="Cover option"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+                      {isPicked && (
+                        <div className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[var(--pr)] text-[var(--on)] flex items-center justify-center shadow-md">
+                          <Check size={10} strokeWidth={3} />
+                        </div>
+                      )}
+                    </button>
+                  );
+                })
+              )}
             </div>
           </div>
 
