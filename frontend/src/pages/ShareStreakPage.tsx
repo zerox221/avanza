@@ -9,6 +9,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { toPng } from 'html-to-image';
 import { api, getImageUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -196,21 +197,29 @@ export const ShareStreakPage: React.FC = () => {
           {THEME_TABS.map((tab) => {
             const isSel = selectedTheme === tab.id;
             return (
-              <button
+              <motion.button
                 key={tab.id}
+                whileTap={{ scale: 0.94 }}
                 onClick={() => setSelectedTheme(tab.id)}
-                className={`py-2 px-1 rounded-xl text-[11px] font-bold transition-all flex flex-col items-center gap-1 ${
+                className={`relative py-2 px-1 rounded-xl text-[11px] font-bold transition-colors flex flex-col items-center gap-1 z-10 ${
                   isSel
-                    ? 'bg-white text-black shadow-md'
+                    ? 'text-black'
                     : 'text-[#7E858C] hover:text-white'
                 }`}
               >
+                {isSel && (
+                  <motion.span
+                    layoutId="shareThemePill"
+                    transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                    className="absolute inset-0 rounded-xl bg-white shadow-md -z-10"
+                  />
+                )}
                 <span
                   className="w-2.5 h-2.5 rounded-full"
                   style={{ backgroundColor: tab.color }}
                 />
                 <span className="truncate max-w-[70px]">{tab.label.split(' ')[0]}</span>
-              </button>
+              </motion.button>
             );
           })}
         </div>
@@ -219,7 +228,8 @@ export const ShareStreakPage: React.FC = () => {
         <div className="w-full max-w-[340px] flex items-center justify-between p-1.5 rounded-2xl bg-[#16191D] border border-[#23272C] text-xs">
           <span className="text-[11px] font-semibold text-[#7E858C] pl-2">Pass Photo:</span>
           <div className="flex items-center gap-1">
-            <button
+            <motion.button
+              whileTap={{ scale: 0.94 }}
               onClick={() => {
                 if (!userAvatar) {
                   navigate('/profile');
@@ -227,27 +237,42 @@ export const ShareStreakPage: React.FC = () => {
                   setPhotoSource('avatar');
                 }
               }}
-              className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 ${
+              className={`relative px-3 py-1.5 rounded-xl font-bold transition-colors flex items-center gap-1.5 z-10 ${
                 photoSource === 'avatar' && userAvatar
-                  ? 'bg-white text-black shadow-sm'
+                  ? 'text-black'
                   : 'text-[#7E858C] hover:text-white'
               }`}
             >
+              {photoSource === 'avatar' && userAvatar && (
+                <motion.span
+                  layoutId="photoSourcePill"
+                  transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                  className="absolute inset-0 rounded-xl bg-white shadow-sm -z-10"
+                />
+              )}
               <User size={13} />
               {userAvatar ? 'My Profile' : '+ Add Profile'}
-            </button>
+            </motion.button>
 
-            <button
+            <motion.button
+              whileTap={{ scale: 0.94 }}
               onClick={() => setPhotoSource('poster')}
-              className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 ${
+              className={`relative px-3 py-1.5 rounded-xl font-bold transition-colors flex items-center gap-1.5 z-10 ${
                 photoSource === 'poster' || !userAvatar
-                  ? 'bg-white text-black shadow-sm'
+                  ? 'text-black'
                   : 'text-[#7E858C] hover:text-white'
               }`}
             >
+              {(photoSource === 'poster' || !userAvatar) && (
+                <motion.span
+                  layoutId="photoSourcePill"
+                  transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                  className="absolute inset-0 rounded-xl bg-white shadow-sm -z-10"
+                />
+              )}
               <ImageIcon size={13} />
               Tracker Poster
-            </button>
+            </motion.button>
           </div>
         </div>
 
@@ -256,50 +281,71 @@ export const ShareStreakPage: React.FC = () => {
           {/* ==============================================================
               THE SELECTED SHARE CARD CANVAS (4 Unique Concise Energies)
              ============================================================== */}
-          <div className="relative z-10 drop-shadow-2xl">
-            {selectedTheme === 'red' && <ScarletPassCard {...cardProps} />}
-            {selectedTheme === 'blue' && <HapeCollectibleCard {...cardProps} />}
-            {selectedTheme === 'green' && <CyberpunkHoloCard {...cardProps} />}
-            {selectedTheme === 'yellow' && <EditorialAuraCard {...cardProps} />}
-          </div>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`${selectedTheme}-${photoSource}`}
+              initial={{ opacity: 0, scale: 0.93, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: -10 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 26 }}
+              whileHover={{ y: -3 }}
+              className="relative z-10 drop-shadow-2xl"
+            >
+              {selectedTheme === 'red' && <ScarletPassCard {...cardProps} />}
+              {selectedTheme === 'blue' && <HapeCollectibleCard {...cardProps} />}
+              {selectedTheme === 'green' && <CyberpunkHoloCard {...cardProps} />}
+              {selectedTheme === 'yellow' && <EditorialAuraCard {...cardProps} />}
+            </motion.div>
+          </AnimatePresence>
         </div>
 
         {/* 3. Action Buttons */}
         <div className="flex flex-col w-full max-w-[340px] gap-2.5 pt-2">
-          <button
+          <motion.button
+            whileHover={{ scale: 1.015 }}
+            whileTap={{ scale: 0.96 }}
             onClick={handleDownloadPNG}
             disabled={isExporting}
-            className="h-12 rounded-full bg-white text-black text-sm font-bold flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all shadow-xl disabled:opacity-50"
+            className="h-12 rounded-full bg-white text-black text-sm font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity shadow-xl disabled:opacity-50"
           >
             <Download size={16} />
             {isExporting ? 'Generating Card...' : 'Save Card for Instagram'}
-          </button>
+          </motion.button>
 
           <div className="grid grid-cols-2 gap-2">
-            <button
+            <motion.button
+              whileTap={{ scale: 0.95 }}
               onClick={handleNativeShare}
               className="h-11 rounded-full border border-[#23272C] bg-[#16191D] text-xs font-semibold text-white hover:bg-[#23272C] transition-colors flex items-center justify-center gap-1.5"
             >
               <Share2 size={14} /> Share card
-            </button>
-            <button
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.95 }}
               onClick={handleCopyCaption}
               className="h-11 rounded-full border border-[#23272C] bg-[#16191D] text-xs font-semibold text-white hover:bg-[#23272C] transition-colors flex items-center justify-center gap-1.5"
             >
               <Copy size={14} /> Copy caption
-            </button>
+            </motion.button>
           </div>
         </div>
       </main>
 
       {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-[80px] left-0 right-0 z-50 max-w-[480px] mx-auto px-4 pointer-events-none">
-          <div className="px-4 py-2.5 rounded-full bg-white text-black text-sm font-bold shadow-2xl text-center mx-auto w-fit pointer-events-auto">
-            {toastMessage}
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 15 }}
+            className="fixed bottom-[80px] left-0 right-0 z-50 max-w-[480px] mx-auto px-4 pointer-events-none"
+          >
+            <div className="px-4 py-2.5 rounded-full bg-white text-black text-sm font-bold shadow-2xl text-center mx-auto w-fit pointer-events-auto">
+              {toastMessage}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

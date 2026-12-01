@@ -146,7 +146,8 @@ export const ActivityPage: React.FC = () => {
 
           {/* Filter Chips: All Trackers, plus tracker names */}
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-            <button
+            <motion.button
+              whileTap={{ scale: 0.93 }}
               onClick={() => setSelectedTrackerId('all')}
               className={`h-[34px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all border ${
                 selectedTrackerId === 'all'
@@ -155,10 +156,11 @@ export const ActivityPage: React.FC = () => {
               }`}
             >
               All trackers
-            </button>
+            </motion.button>
             {trackers.map((t) => (
-              <button
+              <motion.button
                 key={t._id}
+                whileTap={{ scale: 0.93 }}
                 onClick={() => setSelectedTrackerId(t._id)}
                 className={`h-[34px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all border ${
                   selectedTrackerId === t._id
@@ -167,7 +169,7 @@ export const ActivityPage: React.FC = () => {
                 }`}
               >
                 {t.name}
-              </button>
+              </motion.button>
             ))}
           </div>
 
@@ -177,8 +179,9 @@ export const ActivityPage: React.FC = () => {
               const label = range === 'today' ? 'Today' : range === '7days' ? 'Last 7 days' : 'All time';
               const isSelected = selectedRange === range;
               return (
-                <button
+                <motion.button
                   key={range}
+                  whileTap={{ scale: 0.93 }}
                   onClick={() => setSelectedRange(range)}
                   className={`h-7 px-3 rounded-full text-[11px] font-semibold whitespace-nowrap transition-all ${
                     isSelected
@@ -187,7 +190,7 @@ export const ActivityPage: React.FC = () => {
                   }`}
                 >
                   {label}
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -274,13 +277,17 @@ export const ActivityPage: React.FC = () => {
                         </div>
 
                         <div className="flex items-center gap-1">
-                          <button
+                          <motion.button
+                            whileHover={{ scale: 1.1 }}
+                            whileTap={{ scale: 0.86 }}
                             onClick={() => navigate(`/tracker/${tracker._id}/share`)}
                             className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--tx2)] hover:text-[var(--tx)] hover:bg-[var(--chip)] transition-colors"
                           >
                             <Share2 size={15} />
-                          </button>
-                          <button
+                          </motion.button>
+                          <motion.button
+                            whileHover={{ scale: 1.1 }}
+                            whileTap={{ scale: 0.86 }}
                             onClick={() =>
                               handleDelete(
                                 tracker._id,
@@ -293,7 +300,7 @@ export const ActivityPage: React.FC = () => {
                             className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--tx2)] hover:text-[var(--er)] hover:bg-[var(--chip)] transition-colors"
                           >
                             <Trash2 size={15} />
-                          </button>
+                          </motion.button>
                         </div>
                       </div>
                     </div>

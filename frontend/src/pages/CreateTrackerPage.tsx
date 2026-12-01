@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { X, Image as ImageIcon, Search, Sparkles, Check } from 'lucide-react';
 import { api } from '../services/api';
 import { useDashboard } from '../context/DashboardContext';
@@ -189,18 +190,26 @@ export const CreateTrackerPage: React.FC = () => {
               {CATEGORIES.map((cat) => {
                 const isSelected = category === cat;
                 return (
-                  <button
+                  <motion.button
                     key={cat}
                     type="button"
+                    whileTap={{ scale: 0.93 }}
                     onClick={() => setCategory(cat)}
-                    className={`h-[34px] px-3.5 rounded-full text-xs font-semibold transition-all border ${
+                    className={`relative h-[34px] px-3.5 rounded-full text-xs font-semibold transition-colors border z-10 ${
                       isSelected
-                        ? 'bg-[var(--tx)] text-[var(--bg)] border-transparent shadow-sm'
+                        ? 'text-[var(--bg)] border-transparent'
                         : 'bg-[var(--card)] text-[var(--tx2)] border-[var(--bd)] hover:text-[var(--tx)]'
                     }`}
                   >
+                    {isSelected && (
+                      <motion.span
+                        layoutId="categoryChipPill"
+                        transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                        className="absolute inset-0 rounded-full bg-[var(--tx)] shadow-sm -z-10"
+                      />
+                    )}
                     {cat}
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
@@ -218,24 +227,32 @@ export const CreateTrackerPage: React.FC = () => {
             </div>
 
             {/* Selected Cover Banner Preview */}
-            {coverImage && (
-              <div className="relative w-full h-[120px] rounded-2xl overflow-hidden border border-[var(--bd)] bg-[var(--card)] shadow-sm group">
-                <img
-                  src={coverImage}
-                  alt="Selected Cover"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white text-xs">
-                  <span className="font-semibold drop-shadow truncate">
-                    {name.trim() || category} • Banner Preview
-                  </span>
-                  <span className="text-[10px] bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-md font-mono">
-                    Selected
-                  </span>
-                </div>
-              </div>
-            )}
+            <AnimatePresence mode="wait">
+              {coverImage && (
+                <motion.div
+                  key={coverImage}
+                  initial={{ opacity: 0.5, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.22 }}
+                  className="relative w-full h-[120px] rounded-2xl overflow-hidden border border-[var(--bd)] bg-[var(--card)] shadow-sm group"
+                >
+                  <img
+                    src={coverImage}
+                    alt="Selected Cover"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                  <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white text-xs">
+                    <span className="font-semibold drop-shadow truncate">
+                      {name.trim() || category} • Banner Preview
+                    </span>
+                    <span className="text-[10px] bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-md font-mono">
+                      Selected
+                    </span>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Unsplash Search Input */}
             <div className="relative w-full">
@@ -274,11 +291,15 @@ export const CreateTrackerPage: React.FC = () => {
                 unsplashCovers.map((imgUrl, i) => {
                   const isPicked = coverImage === imgUrl;
                   return (
-                    <button
+                    <motion.button
                       key={i}
                       type="button"
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: Math.min(i * 0.03, 0.2), type: 'spring', stiffness: 360, damping: 24 }}
+                      whileTap={{ scale: 0.92 }}
                       onClick={() => setCoverImage(imgUrl)}
-                      className={`relative aspect-[16/10] rounded-xl overflow-hidden border-2 transition-all group ${
+                      className={`relative aspect-[16/10] rounded-xl overflow-hidden border-2 transition-colors group ${
                         isPicked
                           ? 'border-[var(--pr)] ring-2 ring-[var(--pr)]/30 scale-[1.02]'
                           : 'border-[var(--bd)] hover:border-[var(--tx2)] opacity-80 hover:opacity-100'
@@ -287,14 +308,22 @@ export const CreateTrackerPage: React.FC = () => {
                       <img
                         src={imgUrl}
                         alt="Cover option"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
-                      {isPicked && (
-                        <div className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[var(--pr)] text-[var(--on)] flex items-center justify-center shadow-md">
-                          <Check size={10} strokeWidth={3} />
-                        </div>
-                      )}
-                    </button>
+                      <AnimatePresence>
+                        {isPicked && (
+                          <motion.div
+                            initial={{ scale: 0, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0, opacity: 0 }}
+                            transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+                            className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[var(--pr)] text-[var(--on)] flex items-center justify-center shadow-md"
+                          >
+                            <Check size={10} strokeWidth={3} />
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </motion.button>
                   );
                 })
               )}
@@ -323,18 +352,26 @@ export const CreateTrackerPage: React.FC = () => {
               {FREQUENCIES.map((freq) => {
                 const isSelected = frequency === freq;
                 return (
-                  <button
+                  <motion.button
                     key={freq}
                     type="button"
+                    whileTap={{ scale: 0.93 }}
                     onClick={() => setFrequency(freq)}
-                    className={`h-[34px] px-3.5 rounded-full text-xs font-semibold transition-all border ${
+                    className={`relative h-[34px] px-3.5 rounded-full text-xs font-semibold transition-colors border z-10 ${
                       isSelected
-                        ? 'bg-[var(--tx)] text-[var(--bg)] border-transparent shadow-sm'
+                        ? 'text-[var(--bg)] border-transparent'
                         : 'bg-[var(--card)] text-[var(--tx2)] border-[var(--bd)] hover:text-[var(--tx)]'
                     }`}
                   >
+                    {isSelected && (
+                      <motion.span
+                        layoutId="frequencyChipPill"
+                        transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                        className="absolute inset-0 rounded-full bg-[var(--tx)] shadow-sm -z-10"
+                      />
+                    )}
                     {freq}
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>

@@ -4,7 +4,8 @@
  */
 
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { MotionConfig, AnimatePresence, motion } from 'framer-motion';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { DashboardProvider } from './context/DashboardContext';
@@ -65,14 +66,16 @@ const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return <>{children}</>;
 };
 
-export const App: React.FC = () => {
+const RouteShell: React.FC = () => {
+  const location = useLocation();
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <DashboardProvider>
-          <BrowserRouter>
-            <div className="proofly-shell min-h-screen">
-              <Routes>
+    <motion.div
+      key={location.pathname}
+      initial={{ opacity: 0.7 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.18, ease: 'easeOut' }}
+    >
+      <Routes location={location}>
                 {/* Home Screen (Stories row + Feed / Today tabs) */}
                 <Route
                   path="/"
@@ -213,15 +216,29 @@ export const App: React.FC = () => {
 
                 {/* Catch-all */}
                 <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
+      </Routes>
+    </motion.div>
+  );
+};
 
-              {/* Floating Bottom Nav & Capture Button */}
-              <FloatingNav />
-            </div>
-          </BrowserRouter>
-        </DashboardProvider>
-      </AuthProvider>
-    </ThemeProvider>
+export const App: React.FC = () => {
+  return (
+    <MotionConfig reducedMotion="user">
+      <ThemeProvider>
+        <AuthProvider>
+          <DashboardProvider>
+            <BrowserRouter>
+              <div className="proofly-shell min-h-screen">
+                <RouteShell />
+
+                {/* Floating Bottom Nav & Capture Button */}
+                <FloatingNav />
+              </div>
+            </BrowserRouter>
+          </DashboardProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </MotionConfig>
   );
 };
 

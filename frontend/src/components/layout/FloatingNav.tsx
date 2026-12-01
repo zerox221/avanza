@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Home, LayoutGrid, Search, User, Camera } from 'lucide-react';
 
 export const FloatingNav: React.FC = () => {
@@ -46,24 +46,36 @@ export const FloatingNav: React.FC = () => {
   return (
     <>
       {/* Floating 58px Capture Button (right 18, bottom 74 + safe-area) */}
-      {isCaptureButtonShown && (
-        <div
-          className="fixed z-40 max-w-[480px] w-full mx-auto left-0 right-0 pointer-events-none"
-          style={{ bottom: 'calc(74px + env(safe-area-inset-bottom, 0px))' }}
-        >
-          <div className="relative w-full h-0">
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.94 }}
-              onClick={() => navigate('/capture')}
-              aria-label="Capture Daily Proof"
-              className="pointer-events-auto absolute right-4 bottom-0 w-[58px] h-[58px] rounded-full bg-[var(--pr)] text-[var(--on)] flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.35)] hover:opacity-90 transition-opacity focus:outline-none"
-            >
-              <Camera size={26} strokeWidth={2.2} />
-            </motion.button>
+      <AnimatePresence>
+        {isCaptureButtonShown && (
+          <div
+            className="fixed z-40 max-w-[480px] w-full mx-auto left-0 right-0 pointer-events-none"
+            style={{ bottom: 'calc(74px + env(safe-area-inset-bottom, 0px))' }}
+          >
+            <div className="relative w-full h-0">
+              <motion.button
+                initial={{ scale: 0.6, opacity: 0, y: 16 }}
+                animate={{ scale: 1, opacity: 1, y: 0 }}
+                exit={{ scale: 0.6, opacity: 0, y: 16 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                whileHover={{ scale: 1.07 }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => navigate('/capture')}
+                aria-label="Capture Daily Proof"
+                className="pointer-events-auto absolute right-4 bottom-0 w-[58px] h-[58px] rounded-full bg-[var(--pr)] text-[var(--on)] flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.35)] hover:opacity-95 transition-opacity focus:outline-none"
+              >
+                <motion.span
+                  aria-hidden="true"
+                  animate={{ scale: [1, 1.24, 1], opacity: [0.35, 0, 0.35] }}
+                  transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
+                  className="absolute inset-0 rounded-full bg-[var(--pr)] -z-10"
+                />
+                <Camera size={26} strokeWidth={2.2} />
+              </motion.button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
 
       {/* Icon-only Bottom Bar (54px + safe-area, blurred --navbg, 1px top border) */}
       <nav
@@ -86,13 +98,29 @@ export const FloatingNav: React.FC = () => {
                 key={item.label}
                 to={item.path}
                 aria-label={item.label}
-                className="flex items-center justify-center w-12 h-12 transition-colors select-none"
+                className="relative flex items-center justify-center w-12 h-12 select-none"
               >
-                <Icon
-                  size={24}
-                  strokeWidth={isActive ? 2.5 : 1.8}
-                  className={isActive ? 'text-[var(--tx)]' : 'text-[var(--tx2)] hover:text-[var(--tx)]'}
-                />
+                <motion.div
+                  whileTap={{ scale: 0.84 }}
+                  animate={isActive ? { y: -1, scale: 1.06 } : { y: 0, scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 28 }}
+                  className="relative flex items-center justify-center"
+                >
+                  <Icon
+                    size={24}
+                    strokeWidth={isActive ? 2.5 : 1.8}
+                    className={`transition-colors duration-150 ${
+                      isActive ? 'text-[var(--tx)]' : 'text-[var(--tx2)] hover:text-[var(--tx)]'
+                    }`}
+                  />
+                  {isActive && (
+                    <motion.span
+                      layoutId="bottomNavActiveDot"
+                      transition={{ type: 'spring', stiffness: 480, damping: 32 }}
+                      className="absolute -bottom-2 w-1.5 h-1.5 rounded-full bg-[var(--pr)]"
+                    />
+                  )}
+                </motion.div>
               </NavLink>
             );
           })}

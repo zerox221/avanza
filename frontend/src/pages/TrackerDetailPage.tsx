@@ -316,33 +316,41 @@ export const TrackerDetailPage: React.FC = () => {
             </button>
 
             {/* More Menu Dropdown */}
-            {isMoreOpen && (
-              <div className="absolute right-0 top-10 w-52 rounded-2xl bg-[var(--card)] border border-[var(--bd)] shadow-2xl p-1.5 z-50 flex flex-col gap-1">
-                <button
-                  onClick={handleToggleStatus}
-                  className="w-full px-3 py-2 text-left text-xs font-semibold rounded-xl text-[var(--tx)] hover:bg-[var(--chip)] flex items-center gap-2"
+            <AnimatePresence>
+              {isMoreOpen && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.92, y: -6 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.92, y: -6 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+                  className="absolute right-0 top-10 w-52 rounded-2xl bg-[var(--card)] border border-[var(--bd)] shadow-2xl p-1.5 z-50 flex flex-col gap-1 origin-top-right"
                 >
-                  {tracker.status === 'paused' ? <Play size={14} /> : <Pause size={14} />}
-                  {tracker.status === 'paused' ? 'Resume Tracker' : 'Pause Tracker'}
-                </button>
-                <Link
-                  to={`/edit/${tracker._id}`}
-                  className="w-full px-3 py-2 text-left text-xs font-semibold rounded-xl text-[var(--tx)] hover:bg-[var(--chip)] flex items-center gap-2"
-                >
-                  <Edit2 size={14} /> Edit details
-                </Link>
-                <button
-                  onClick={() => {
-                    setIsMoreOpen(false);
-                    setIsDeleteTrackerOpen(true);
-                  }}
-                  className="w-full px-3 py-2 text-left text-xs font-semibold rounded-xl text-[var(--er)] hover:bg-[var(--er)]/10 flex items-center gap-2"
-                >
-                  <Trash2 size={14} />
-                  Delete tracker
-                </button>
-              </div>
-            )}
+                  <button
+                    onClick={handleToggleStatus}
+                    className="w-full px-3 py-2 text-left text-xs font-semibold rounded-xl text-[var(--tx)] hover:bg-[var(--chip)] flex items-center gap-2 transition-colors"
+                  >
+                    {tracker.status === 'paused' ? <Play size={14} /> : <Pause size={14} />}
+                    {tracker.status === 'paused' ? 'Resume Tracker' : 'Pause Tracker'}
+                  </button>
+                  <Link
+                    to={`/edit/${tracker._id}`}
+                    className="w-full px-3 py-2 text-left text-xs font-semibold rounded-xl text-[var(--tx)] hover:bg-[var(--chip)] flex items-center gap-2 transition-colors"
+                  >
+                    <Edit2 size={14} /> Edit details
+                  </Link>
+                  <button
+                    onClick={() => {
+                      setIsMoreOpen(false);
+                      setIsDeleteTrackerOpen(true);
+                    }}
+                    className="w-full px-3 py-2 text-left text-xs font-semibold rounded-xl text-[var(--er)] hover:bg-[var(--er)]/10 flex items-center gap-2 transition-colors"
+                  >
+                    <Trash2 size={14} />
+                    Delete tracker
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </header>
 
@@ -350,16 +358,28 @@ export const TrackerDetailPage: React.FC = () => {
         <div className="flex flex-col relative bg-[var(--bg)] border-b border-[var(--bd)] pb-4">
           {/* Cover */}
           <div className="relative w-full h-[120px] bg-[var(--card)] overflow-hidden">
-            <img src={coverUrl} alt="Cover" className="w-full h-full object-cover" />
+            <motion.img
+              initial={{ scale: 1.06, opacity: 0.8 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.45, ease: 'easeOut' }}
+              src={coverUrl}
+              alt="Cover"
+              className="w-full h-full object-cover"
+            />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
           </div>
 
           {/* Avatar & Action Pills */}
           <div className="px-4 flex items-end justify-between -mt-[42px] relative z-10">
             {/* Avatar 84px with 4px --bg ring */}
-            <div className="w-[84px] h-[84px] rounded-full overflow-hidden bg-[var(--card)] border-4 border-[var(--bg)] shadow-md shrink-0">
+            <motion.div
+              initial={{ scale: 0.85, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+              className="w-[84px] h-[84px] rounded-full overflow-hidden bg-[var(--card)] border-4 border-[var(--bg)] shadow-md shrink-0"
+            >
               <img src={avatarUrl} alt={tracker.name} className="w-full h-full object-cover" />
-            </div>
+            </motion.div>
 
             {/* Edit and Pause pills at the right */}
             <div className="flex items-center gap-2 mb-1">
@@ -437,15 +457,32 @@ export const TrackerDetailPage: React.FC = () => {
         </div>
 
         {/* 4. Tab Views */}
+        <AnimatePresence mode="wait">
         {activeTab === 'overview' && (
           /* ================= OVERVIEW TAB ================= */
-          <main className="p-4 flex flex-col gap-6">
+          <motion.main
+            key="overview-tab"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="p-4 flex flex-col gap-6"
+          >
             {/* Streak Block */}
-            <section className="p-5 rounded-[22px] bg-[var(--card)] border border-[var(--bd)] flex flex-col gap-4 shadow-sm">
+            <motion.section
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+              className="p-5 rounded-[22px] bg-[var(--card)] border border-[var(--bd)] flex flex-col gap-4 shadow-sm"
+            >
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-[var(--tint)] flex items-center justify-center text-[var(--vt)] shrink-0">
+                <motion.div
+                  animate={{ scale: [1, 1.08, 1] }}
+                  transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
+                  className="w-12 h-12 rounded-full bg-[var(--tint)] flex items-center justify-center text-[var(--vt)] shrink-0"
+                >
                   <Flame size={26} />
-                </div>
+                </motion.div>
                 <div className="flex flex-col">
                   <div className="flex items-baseline gap-1.5">
                     <span className="font-bold text-[36px] leading-none text-[var(--vt)] tabular-nums">
@@ -468,51 +505,40 @@ export const TrackerDetailPage: React.FC = () => {
                   <span className="font-semibold text-[var(--tx)]">{currentStreak} / {nextBadge}</span>
                 </div>
                 <div className="w-full h-2 rounded-full bg-[var(--chip)] overflow-hidden">
-                  <div
-                    className="h-full bg-[var(--pr)] rounded-full transition-all duration-500"
-                    style={{ width: `${Math.min(100, Math.round((currentStreak / nextBadge) * 100))}%` }}
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.min(100, Math.round((currentStreak / nextBadge) * 100))}%` }}
+                    transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
+                    className="h-full bg-[var(--pr)] rounded-full"
                   />
                 </div>
               </div>
-            </section>
+            </motion.section>
 
             {/* 2 x 2 Stat Grid (Hairline Grid) */}
             <section className="grid grid-cols-2 gap-2.5">
-              <div className="p-4 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[86px]">
-                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
-                  Longest streak
-                </span>
-                <span className="font-bold text-[28px] text-[var(--tx)] tabular-nums">
-                  {longestStreak}
-                </span>
-              </div>
-
-              <div className="p-4 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[86px]">
-                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
-                  Total completed
-                </span>
-                <span className="font-bold text-[28px] text-[var(--tx)] tabular-nums">
-                  {photos.length}
-                </span>
-              </div>
-
-              <div className="p-4 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[86px]">
-                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
-                  Consistency
-                </span>
-                <span className="font-bold text-[28px] text-[var(--tx)] tabular-nums">
-                  {consistencyRate}%
-                </span>
-              </div>
-
-              <div className="p-4 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[86px]">
-                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
-                  This month
-                </span>
-                <span className="font-bold text-[28px] text-[var(--tx)] tabular-nums">
-                  {completedInCalMonth}/{daysInCalMonth}
-                </span>
-              </div>
+              {[
+                { label: 'Longest streak', value: longestStreak },
+                { label: 'Total completed', value: photos.length },
+                { label: 'Consistency', value: `${consistencyRate}%` },
+                { label: 'This month', value: `${completedInCalMonth}/${daysInCalMonth}` },
+              ].map((stat, idx) => (
+                <motion.div
+                  key={stat.label}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.05 + idx * 0.04, type: 'spring', stiffness: 360, damping: 26 }}
+                  whileHover={{ y: -2 }}
+                  className="p-4 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[86px]"
+                >
+                  <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
+                    {stat.label}
+                  </span>
+                  <span className="font-bold text-[28px] text-[var(--tx)] tabular-nums">
+                    {stat.value}
+                  </span>
+                </motion.div>
+              ))}
             </section>
 
             {/* 8-Week Bars */}
@@ -531,11 +557,17 @@ export const TrackerDetailPage: React.FC = () => {
                   return (
                     <div key={idx} className="flex flex-col items-center gap-1.5 flex-1">
                       <div className="w-full flex items-end justify-center h-[92px]">
-                        <div
-                          className={`w-3.5 rounded-[3px] transition-all duration-300 ${
-                            b.isCurrentWeek ? 'bg-[var(--pr)]' : 'bg-[var(--done)]'
+                        <motion.div
+                          initial={{ height: 0, opacity: 0.4 }}
+                          animate={{ height: barHeight, opacity: 1 }}
+                          transition={{
+                            duration: 0.45,
+                            delay: 0.08 + idx * 0.045,
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                          className={`w-3.5 rounded-[3px] ${
+                            b.isCurrentWeek ? 'bg-[var(--pr)] shadow-[0_0_8px_rgba(45,212,167,0.3)]' : 'bg-[var(--done)]'
                           }`}
-                          style={{ height: `${barHeight}px` }}
                           title={`${b.count} days completed`}
                         />
                       </div>
@@ -559,14 +591,21 @@ export const TrackerDetailPage: React.FC = () => {
                 </span>
               </div>
               <div className="flex items-center justify-between px-1">
-                {badgeMilestones.map((m) => {
+                {badgeMilestones.map((m, idx) => {
                   const isEarned = currentStreak >= m || longestStreak >= m;
                   return (
-                    <div key={m} className="flex flex-col items-center gap-1.5">
+                    <motion.div
+                      key={m}
+                      initial={{ scale: 0.85, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ delay: 0.08 + idx * 0.05, type: 'spring', stiffness: 380, damping: 22 }}
+                      whileHover={isEarned ? { scale: 1.08, y: -2 } : undefined}
+                      className="flex flex-col items-center gap-1.5"
+                    >
                       <div
                         className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm transition-all ${
                           isEarned
-                            ? 'bg-[var(--pr)] text-[var(--on)] shadow-sm'
+                            ? 'bg-[var(--pr)] text-[var(--on)] shadow-md shadow-[var(--pr)]/25'
                             : 'border-2 border-dashed border-[var(--bd)] text-[var(--tx2)] opacity-40'
                         }`}
                       >
@@ -575,25 +614,34 @@ export const TrackerDetailPage: React.FC = () => {
                       <span className="text-[10px] font-medium text-[var(--tx2)]">
                         {isEarned ? 'Earned' : 'Locked'}
                       </span>
-                    </div>
+                    </motion.div>
                   );
                 })}
               </div>
             </section>
 
             {/* "Share your streak" Accent Pill Button */}
-            <Link
-              to={`/tracker/${tracker._id}/share`}
-              className="h-[50px] rounded-full bg-[var(--pr)] text-[var(--on)] font-semibold text-[15px] flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all shadow-md shadow-[var(--pr)]/20"
-            >
-              <Share2 size={17} /> Share your streak
-            </Link>
-          </main>
+            <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.97 }}>
+              <Link
+                to={`/tracker/${tracker._id}/share`}
+                className="h-[50px] rounded-full bg-[var(--pr)] text-[var(--on)] font-semibold text-[15px] flex items-center justify-center gap-2 hover:opacity-90 transition-all shadow-md shadow-[var(--pr)]/20"
+              >
+                <Share2 size={17} /> Share your streak
+              </Link>
+            </motion.div>
+          </motion.main>
         )}
 
         {activeTab === 'calendar' && (
           /* ================= CALENDAR TAB ================= */
-          <main className="p-4 flex flex-col gap-4">
+          <motion.main
+            key="calendar-tab"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="p-4 flex flex-col gap-4"
+          >
             {/* Month Header Navigation */}
             <div className="flex items-center justify-between py-1">
               <div className="flex flex-col">
@@ -648,8 +696,9 @@ export const TrackerDetailPage: React.FC = () => {
                 const photoUrl = photo?.imageUrl ? getImageUrl(photo.imageUrl) : null;
 
                 return (
-                  <button
+                  <motion.button
                     key={dStr}
+                    whileTap={{ scale: 0.9 }}
                     onClick={() => {
                       if (isFuture) {
                         showToast('Cannot view future date');
@@ -677,100 +726,117 @@ export const TrackerDetailPage: React.FC = () => {
                     ) : (
                       <span className="text-xs text-[var(--tx2)] font-medium">{dayNum}</span>
                     )}
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
 
             {/* Day Detail Card Below Calendar */}
-            {selectedCalDay && (
-              <div className="p-4 rounded-2xl bg-[var(--card)] border border-[var(--bd)] flex flex-col gap-2 mt-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-sm text-[var(--tx)]">
-                    {new Date(selectedCalDay + 'T00:00:00Z').toLocaleDateString('en-US', {
-                      weekday: 'long',
-                      month: 'long',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })}
-                  </span>
-                  <span className="text-xs font-semibold text-[var(--pr)]">
-                    {calPhotoMap.has(selectedCalDay) ? 'Completed' : 'No photo'}
-                  </span>
-                </div>
-
-                {calPhotoMap.has(selectedCalDay) ? (
-                  <div
-                    onClick={() => {
-                      const selPhoto = calPhotoMap.get(selectedCalDay)!;
-                      setPreviewModal({
-                        imageUrl: getImageUrl(selPhoto.imageUrl),
-                        title: tracker.name,
-                        subtitle: `${selectedCalDay} · ${selPhoto.captureTimeStr || 'Verified capture'}`,
-                        note: selPhoto.note,
-                      });
-                    }}
-                    className="flex items-center gap-3 pt-1 cursor-pointer group hover:bg-[var(--chip)]/30 p-1.5 rounded-xl transition-colors"
-                  >
-                    <div className="w-16 h-16 rounded-xl overflow-hidden bg-[var(--bg)] border border-[var(--bd)] shrink-0">
-                      <img
-                        src={getImageUrl(calPhotoMap.get(selectedCalDay)!.imageUrl)}
-                        alt="Capture"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                      />
-                    </div>
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-xs text-[var(--tx)] font-semibold group-hover:text-[var(--pr)] transition-colors">
-                        {calPhotoMap.get(selectedCalDay)!.captureTimeStr || 'Verified capture'}
-                      </span>
-                      {calPhotoMap.get(selectedCalDay)!.note ? (
-                        <p className="text-xs text-[var(--tx2)] line-clamp-2 mt-0.5">
-                          {calPhotoMap.get(selectedCalDay)!.note}
-                        </p>
-                      ) : (
-                        <span className="text-xs text-[var(--tx2)] italic mt-0.5">
-                          Verified capture • Tap to view full size
-                        </span>
-                      )}
-                    </div>
+            <AnimatePresence>
+              {selectedCalDay && (
+                <motion.div
+                  key={selectedCalDay}
+                  initial={{ opacity: 0, y: 10, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 26 }}
+                  className="p-4 rounded-2xl bg-[var(--card)] border border-[var(--bd)] flex flex-col gap-2 mt-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-sm text-[var(--tx)]">
+                      {new Date(selectedCalDay + 'T00:00:00Z').toLocaleDateString('en-US', {
+                        weekday: 'long',
+                        month: 'long',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })}
+                    </span>
+                    <span className="text-xs font-semibold text-[var(--pr)]">
+                      {calPhotoMap.has(selectedCalDay) ? 'Completed' : 'No photo'}
+                    </span>
                   </div>
-                ) : (
-                  <span className="text-xs text-[var(--tx2)]">
-                    No photograph recorded on this date.
-                  </span>
-                )}
-              </div>
-            )}
-          </main>
+
+                  {calPhotoMap.has(selectedCalDay) ? (
+                    <div
+                      onClick={() => {
+                        const selPhoto = calPhotoMap.get(selectedCalDay)!;
+                        setPreviewModal({
+                          imageUrl: getImageUrl(selPhoto.imageUrl),
+                          title: tracker.name,
+                          subtitle: `${selectedCalDay} · ${selPhoto.captureTimeStr || 'Verified capture'}`,
+                          note: selPhoto.note,
+                        });
+                      }}
+                      className="flex items-center gap-3 pt-1 cursor-pointer group hover:bg-[var(--chip)]/30 p-1.5 rounded-xl transition-colors"
+                    >
+                      <div className="w-16 h-16 rounded-xl overflow-hidden bg-[var(--bg)] border border-[var(--bd)] shrink-0">
+                        <img
+                          src={getImageUrl(calPhotoMap.get(selectedCalDay)!.imageUrl)}
+                          alt="Capture"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        />
+                      </div>
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-xs text-[var(--tx)] font-semibold group-hover:text-[var(--pr)] transition-colors">
+                          {calPhotoMap.get(selectedCalDay)!.captureTimeStr || 'Verified capture'}
+                        </span>
+                        {calPhotoMap.get(selectedCalDay)!.note ? (
+                          <p className="text-xs text-[var(--tx2)] line-clamp-2 mt-0.5">
+                            {calPhotoMap.get(selectedCalDay)!.note}
+                          </p>
+                        ) : (
+                          <span className="text-xs text-[var(--tx2)] italic mt-0.5">
+                            Verified capture • Tap to view full size
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <span className="text-xs text-[var(--tx2)]">
+                      No photograph recorded on this date.
+                    </span>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.main>
         )}
 
         {activeTab === 'photos' && (
           /* ================= PHOTOS TAB ================= */
-          <main className="p-4 flex flex-col gap-4">
+          <motion.main
+            key="photos-tab"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="p-4 flex flex-col gap-4"
+          >
             {/* Header: Segmented Control & Action Pills */}
             <div className="flex items-center justify-between">
               {/* Segmented Control (Grid / Timeline) in --chip */}
-              <div className="h-9 p-1 rounded-full bg-[var(--chip)] flex items-center gap-1">
-                <button
-                  onClick={() => setPhotosView('grid')}
-                  className={`h-7 px-3 rounded-full text-xs font-bold transition-all ${
-                    photosView === 'grid'
-                      ? 'bg-[var(--bg)] text-[var(--tx)] shadow-sm'
-                      : 'text-[var(--tx2)] hover:text-[var(--tx)]'
-                  }`}
-                >
-                  Grid
-                </button>
-                <button
-                  onClick={() => setPhotosView('timeline')}
-                  className={`h-7 px-3 rounded-full text-xs font-bold transition-all ${
-                    photosView === 'timeline'
-                      ? 'bg-[var(--bg)] text-[var(--tx)] shadow-sm'
-                      : 'text-[var(--tx2)] hover:text-[var(--tx)]'
-                  }`}
-                >
-                  Timeline
-                </button>
+              <div className="h-9 p-1 rounded-full bg-[var(--chip)] flex items-center gap-1 relative">
+                {(['grid', 'timeline'] as const).map((viewMode) => {
+                  const isSel = photosView === viewMode;
+                  return (
+                    <button
+                      key={viewMode}
+                      onClick={() => setPhotosView(viewMode)}
+                      className={`relative h-7 px-3 rounded-full text-xs font-bold transition-colors z-10 capitalize ${
+                        isSel ? 'text-[var(--tx)]' : 'text-[var(--tx2)] hover:text-[var(--tx)]'
+                      }`}
+                    >
+                      {isSel && (
+                        <motion.span
+                          layoutId="photosViewPill"
+                          transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                          className="absolute inset-0 rounded-full bg-[var(--bg)] shadow-sm -z-10"
+                        />
+                      )}
+                      {viewMode}
+                    </button>
+                  );
+                })}
               </div>
 
               {/* Compare and Capture Pills */}
@@ -811,8 +877,10 @@ export const TrackerDetailPage: React.FC = () => {
                       <motion.div
                         key={photo._id || idx}
                         layout
-                        initial={{ opacity: 0, scale: 0.95 }}
+                        initial={{ opacity: 0, scale: 0.92 }}
                         animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: Math.min(idx * 0.035, 0.2), type: 'spring', stiffness: 360, damping: 24 }}
+                        whileTap={{ scale: 0.96 }}
                         exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.2 } }}
                         onClick={() =>
                           setPreviewModal({
@@ -911,8 +979,9 @@ export const TrackerDetailPage: React.FC = () => {
                 </AnimatePresence>
               </div>
             )}
-          </main>
+          </motion.main>
         )}
+        </AnimatePresence>
 
         {/* Delete Photograph Confirmation Modal */}
         <ConfirmDeleteModal

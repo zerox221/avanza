@@ -173,23 +173,41 @@ export const HomePage: React.FC = () => {
 
           {/* Controls: Theme Toggle & Bell */}
           <div className="flex items-center gap-2">
-            <button
+            <motion.button
+              whileHover={{ scale: 1.06 }}
+              whileTap={{ scale: 0.88 }}
               onClick={toggleTheme}
               aria-label="Toggle Theme"
-              className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--tx2)] hover:text-[var(--tx)] hover:bg-[var(--chip)] transition-colors"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--tx2)] hover:text-[var(--tx)] hover:bg-[var(--chip)] transition-colors overflow-hidden"
             >
-              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={theme}
+                  initial={{ rotate: -60, opacity: 0, scale: 0.6 }}
+                  animate={{ rotate: 0, opacity: 1, scale: 1 }}
+                  exit={{ rotate: 60, opacity: 0, scale: 0.6 }}
+                  transition={{ duration: 0.18, ease: 'easeOut' }}
+                >
+                  {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+                </motion.div>
+              </AnimatePresence>
+            </motion.button>
 
-            <button
+            <motion.button
+              whileHover={{ scale: 1.06 }}
+              whileTap={{ scale: 0.88, rotate: -10 }}
               onClick={() => setIsNotificationsOpen(true)}
               aria-label="Notifications"
               className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--tx2)] hover:text-[var(--tx)] hover:bg-[var(--chip)] transition-colors relative"
             >
               <Bell size={18} />
-              {/* Mint Accent Dot */}
-              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[var(--pr)] ring-2 ring-[var(--bg)]" />
-            </button>
+              {/* Pulsing Mint Accent Dot */}
+              <motion.span
+                animate={{ scale: [1, 1.35, 1], opacity: [1, 0.7, 1] }}
+                transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+                className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[var(--pr)] ring-2 ring-[var(--bg)]"
+              />
+            </motion.button>
           </div>
         </header>
 
@@ -201,8 +219,13 @@ export const HomePage: React.FC = () => {
               const photoSrc = t.coverImage || (t.latestPhoto ? getImageUrl(t.latestPhoto.imageUrl) : getCinematicPlaceholderUrl(idx));
 
               return (
-                <button
+                <motion.button
                   key={t._id}
+                  initial={{ opacity: 0, scale: 0.84 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: Math.min(idx * 0.04, 0.25), type: 'spring', stiffness: 380, damping: 24 }}
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.91 }}
                   onClick={() => navigate(`/tracker/${t._id}`)}
                   className="flex flex-col items-center gap-1.5 focus:outline-none group"
                 >
@@ -210,7 +233,7 @@ export const HomePage: React.FC = () => {
                   <div
                     className={`w-[66px] h-[66px] rounded-full p-[2.5px] bg-[var(--bg)] flex items-center justify-center transition-all ${
                       isDone
-                        ? 'border-[3px] border-[var(--pr)]'
+                        ? 'border-[3px] border-[var(--pr)] shadow-[0_0_12px_rgba(45,212,167,0.2)]'
                         : 'border-[2px] border-dashed border-[var(--bd)] group-hover:border-[var(--tx2)]'
                     }`}
                   >
@@ -218,29 +241,31 @@ export const HomePage: React.FC = () => {
                       <img
                         src={photoSrc}
                         alt={t.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                     </div>
                   </div>
                   <span className="text-[12px] font-medium text-[var(--tx)] max-w-[68px] truncate text-center">
                     {t.name}
                   </span>
-                </button>
+                </motion.button>
               );
             })}
 
             {/* Trailing "New" dashed circle */}
-            <button
+            <motion.button
+              whileHover={{ y: -2, scale: 1.03 }}
+              whileTap={{ scale: 0.91 }}
               onClick={() => navigate('/new')}
               className="flex flex-col items-center gap-1.5 focus:outline-none group"
             >
               <div className="w-[66px] h-[66px] rounded-full border-[2px] border-dashed border-[var(--bd)] group-hover:border-[var(--pr)] flex items-center justify-center text-[var(--tx2)] group-hover:text-[var(--pr)] transition-colors">
-                <Plus size={22} strokeWidth={2} />
+                <Plus size={22} strokeWidth={2} className="group-hover:rotate-90 transition-transform duration-200" />
               </div>
               <span className="text-[12px] font-medium text-[var(--tx2)] group-hover:text-[var(--tx)] text-center">
                 New
               </span>
-            </button>
+            </motion.button>
           </div>
         </div>
 
@@ -280,14 +305,27 @@ export const HomePage: React.FC = () => {
         </div>
 
         {/* 4. Tab Content */}
+        <AnimatePresence mode="wait">
         {activeTab === 'feed' ? (
           /* ================= FEED TAB ================= */
-          <main className="flex flex-col divide-y divide-[var(--bd)]">
+          <motion.main
+            key="feed-tab"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="flex flex-col divide-y divide-[var(--bd)]"
+          >
             {feedPhotos.length === 0 ? (
               <div className="py-24 px-6 text-center flex flex-col items-center justify-center gap-4">
-                <div className="w-14 h-14 rounded-full bg-[var(--chip)] flex items-center justify-center text-[var(--tx2)]">
+                <motion.div
+                  initial={{ scale: 0.85, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+                  className="w-14 h-14 rounded-full bg-[var(--chip)] flex items-center justify-center text-[var(--tx2)]"
+                >
                   <Camera size={26} />
-                </div>
+                </motion.div>
                 <div className="flex flex-col gap-1 max-w-xs">
                   <h3 className="font-bold text-base text-[var(--tx)]">
                     Nothing here yet.
@@ -296,17 +334,18 @@ export const HomePage: React.FC = () => {
                     Capture your first photo to start your personal progress feed.
                   </p>
                 </div>
-                <button
+                <motion.button
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.94 }}
                   onClick={() => navigate('/capture')}
                   className="mt-2 h-10 px-5 rounded-full bg-[var(--tx)] text-[var(--bg)] text-xs font-semibold hover:opacity-90 transition-opacity"
                 >
                   Take a photo
-                </button>
+                </motion.button>
               </div>
             ) : (
               <AnimatePresence>
                 {feedPhotos.map(({ photo, tracker }, idx) => {
-                  const actualCapturedPhoto = photo.imageUrl ? getImageUrl(photo.imageUrl) : null;
                   const posterThumbnail = tracker.coverImage || (photo.imageUrl ? getImageUrl(photo.imageUrl) : getCinematicPlaceholderUrl(idx));
                   const trackerAvatar = tracker.coverImage || posterThumbnail;
                   const streakNum = tracker.currentStreak || 1;
@@ -317,20 +356,22 @@ export const HomePage: React.FC = () => {
                       layout
                       initial={{ opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: Math.min(idx * 0.04, 0.2), duration: 0.24 }}
                       exit={{ opacity: 0, scale: 0.9, y: -16, transition: { duration: 0.22 } }}
                       className="p-4 flex items-start gap-3 border-b border-[var(--bd)] hover:bg-[var(--chip)]/20 transition-colors"
                     >
                       {/* Left: 42px Avatar - uses poster/cover image */}
-                      <div
+                      <motion.div
+                        whileTap={{ scale: 0.9 }}
                         onClick={() => navigate(`/tracker/${tracker._id}`)}
                         className="w-[42px] h-[42px] rounded-full overflow-hidden bg-[var(--card)] border border-[var(--bd)] shrink-0 cursor-pointer group"
                       >
                         <img
                           src={trackerAvatar}
                           alt={tracker.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
-                      </div>
+                      </motion.div>
 
                       {/* Right: Author + Note + Full-width Photo + Actions */}
                       <div className="flex-1 min-w-0 flex flex-col gap-2.5">
@@ -355,23 +396,30 @@ export const HomePage: React.FC = () => {
                         )}
 
                         {/* Photo: Displays tracker thumbnail poster image */}
-                        <div
+                        <motion.div
+                          whileTap={{ scale: 0.985 }}
                           onClick={() => navigate(`/tracker/${tracker._id}?tab=photos`)}
                           className="relative w-full aspect-square max-h-[380px] rounded-[20px] overflow-hidden bg-[var(--card)] border border-[var(--bd)] cursor-pointer shadow-sm group"
                         >
                           <img
                             src={posterThumbnail}
                             alt={tracker.name}
-                            className="w-full h-full object-cover group-hover:scale-[1.01] transition-transform duration-300"
+                            className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                           />
-                        </div>
+                        </motion.div>
 
                         {/* Action Row: Streak (amber), Badge (mint), Share, Trash */}
                         <div className="flex items-center justify-between pt-0.5">
                           <div className="flex items-center gap-3">
                             {/* Amber Streak */}
                             <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--vt)]">
-                              <Flame size={15} />
+                              <motion.span
+                                animate={{ scale: [1, 1.16, 1] }}
+                                transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 2 }}
+                                className="inline-flex"
+                              >
+                                <Flame size={15} />
+                              </motion.span>
                               <span>{streakNum}-day streak</span>
                             </div>
 
@@ -384,14 +432,18 @@ export const HomePage: React.FC = () => {
 
                           {/* Right icons: Share & Delete */}
                           <div className="flex items-center gap-1">
-                            <button
+                            <motion.button
+                              whileHover={{ scale: 1.1 }}
+                              whileTap={{ scale: 0.86 }}
                               onClick={() => navigate(`/tracker/${tracker._id}/share`)}
                               aria-label="Share"
                               className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--tx2)] hover:text-[var(--tx)] hover:bg-[var(--chip)] transition-colors"
                             >
                               <Share2 size={15} />
-                            </button>
-                            <button
+                            </motion.button>
+                            <motion.button
+                              whileHover={{ scale: 1.1 }}
+                              whileTap={{ scale: 0.86 }}
                               onClick={() =>
                                 handleDeleteEntry(
                                   tracker._id,
@@ -405,7 +457,7 @@ export const HomePage: React.FC = () => {
                               className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--tx2)] hover:text-[var(--er)] hover:bg-[var(--chip)] transition-colors"
                             >
                               <Trash2 size={15} />
-                            </button>
+                            </motion.button>
                           </div>
                         </div>
                       </div>
@@ -414,10 +466,17 @@ export const HomePage: React.FC = () => {
                 })}
               </AnimatePresence>
             )}
-          </main>
+          </motion.main>
         ) : (
           /* ================= TODAY TAB ================= */
-          <main className="p-4 flex flex-col gap-6">
+          <motion.main
+            key="today-tab"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="p-4 flex flex-col gap-6"
+          >
             {/* Greeting & Headline */}
             <div className="flex flex-col gap-0.5 pt-1">
               <span className="text-sm font-medium text-[var(--tx2)]">
@@ -431,34 +490,52 @@ export const HomePage: React.FC = () => {
             {/* Bento Stat Grid: 3 Boxes (Best streak amber, photos, active) */}
             <div className="grid grid-cols-3 gap-2.5">
               {/* Box 1: Best Streak in Amber */}
-              <div className="p-3.5 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[92px]">
+              <motion.div
+                initial={{ opacity: 0, y: 10, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ delay: 0.04, type: 'spring', stiffness: 360, damping: 24 }}
+                whileHover={{ y: -2 }}
+                className="p-3.5 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[92px]"
+              >
                 <span className="text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
                   BEST STREAK
                 </span>
                 <span className="font-bold text-[36px] leading-none text-[var(--vt)] tabular-nums">
                   {bestStreak}
                 </span>
-              </div>
+              </motion.div>
 
               {/* Box 2: Photos */}
-              <div className="p-3.5 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[92px]">
+              <motion.div
+                initial={{ opacity: 0, y: 10, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ delay: 0.09, type: 'spring', stiffness: 360, damping: 24 }}
+                whileHover={{ y: -2 }}
+                className="p-3.5 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[92px]"
+              >
                 <span className="text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
                   PHOTOS
                 </span>
                 <span className="font-bold text-[36px] leading-none text-[var(--tx)] tabular-nums">
                   {totalPhotosCount}
                 </span>
-              </div>
+              </motion.div>
 
               {/* Box 3: Active */}
-              <div className="p-3.5 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[92px]">
+              <motion.div
+                initial={{ opacity: 0, y: 10, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ delay: 0.14, type: 'spring', stiffness: 360, damping: 24 }}
+                whileHover={{ y: -2 }}
+                className="p-3.5 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[92px]"
+              >
                 <span className="text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
                   ACTIVE
                 </span>
                 <span className="font-bold text-[36px] leading-none text-[var(--tx)] tabular-nums">
                   {activeTrackers.length}
                 </span>
-              </div>
+              </motion.div>
             </div>
 
             {/* Today List Section */}
@@ -478,22 +555,27 @@ export const HomePage: React.FC = () => {
                   <p className="text-xs text-[var(--tx2)] max-w-xs">
                     Create a progress tracker to begin your daily proof journey.
                   </p>
-                  <button
+                  <motion.button
+                    whileTap={{ scale: 0.95 }}
                     onClick={() => navigate('/new')}
                     className="px-4 py-2 rounded-full bg-[var(--tx)] text-[var(--bg)] text-xs font-semibold"
                   >
                     Create Tracker
-                  </button>
+                  </motion.button>
                 </div>
               ) : (
                 <div className="flex flex-col gap-2.5">
-                  {activeTrackers.map((tracker) => {
+                  {activeTrackers.map((tracker, idx) => {
                     const isDone = isTrackerDoneToday(tracker);
                     const streak = Math.max(tracker.currentStreak || 0, isDone || tracker.totalPhotos ? 1 : 0);
 
                     return (
-                      <div
+                      <motion.div
                         key={tracker._id}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: Math.min(idx * 0.045, 0.22), duration: 0.22 }}
+                        whileHover={{ y: -1 }}
                         className="p-3.5 rounded-[16px] bg-[var(--card)] border border-[var(--bd)] flex items-center justify-between gap-3 shadow-sm hover:border-[var(--tx2)]/40 transition-colors"
                       >
                         <div className="flex flex-col min-w-0">
@@ -516,29 +598,34 @@ export const HomePage: React.FC = () => {
 
                         {/* Action Pill: View (outline) or Capture (primary) */}
                         {isDone ? (
-                          <Link
-                            to={`/tracker/${tracker._id}`}
-                            className="px-4 h-8 rounded-full border border-[var(--bd)] bg-transparent text-xs font-semibold text-[var(--tx)] hover:bg-[var(--chip)] transition-colors flex items-center justify-center shrink-0"
-                          >
-                            View
-                          </Link>
+                          <motion.div whileTap={{ scale: 0.92 }}>
+                            <Link
+                              to={`/tracker/${tracker._id}`}
+                              className="px-4 h-8 rounded-full border border-[var(--bd)] bg-transparent text-xs font-semibold text-[var(--tx)] hover:bg-[var(--chip)] transition-colors flex items-center justify-center shrink-0"
+                            >
+                              View
+                            </Link>
+                          </motion.div>
                         ) : (
-                          <Link
-                            to="/capture"
-                            state={{ trackerId: tracker._id }}
-                            className="px-4 h-8 rounded-full bg-[var(--pr)] text-[var(--on)] text-xs font-semibold flex items-center gap-1.5 hover:opacity-90 active:scale-95 transition-all shrink-0 shadow-sm"
-                          >
-                            <Camera size={13} /> Capture
-                          </Link>
+                          <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.92 }}>
+                            <Link
+                              to="/capture"
+                              state={{ trackerId: tracker._id }}
+                              className="px-4 h-8 rounded-full bg-[var(--pr)] text-[var(--on)] text-xs font-semibold flex items-center gap-1.5 hover:opacity-90 transition-all shrink-0 shadow-sm"
+                            >
+                              <Camera size={13} /> Capture
+                            </Link>
+                          </motion.div>
                         )}
-                      </div>
+                      </motion.div>
                     );
                   })}
                 </div>
               )}
             </section>
-          </main>
+          </motion.main>
         )}
+        </AnimatePresence>
 
         {/* 5. Pill Toast Bar above nav */}
         <AnimatePresence>

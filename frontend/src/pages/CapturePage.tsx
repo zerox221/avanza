@@ -6,6 +6,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import { useDashboard } from '../context/DashboardContext';
 import { api } from '../services/api';
@@ -320,17 +321,25 @@ export const CapturePage: React.FC = () => {
             {trackers.map((t) => {
               const isSelected = t._id === selectedTrackerId;
               return (
-                <button
+                <motion.button
                   key={t._id}
+                  whileTap={{ scale: 0.93 }}
                   onClick={() => setSelectedTrackerId(t._id)}
-                  className={`h-8 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                  className={`relative h-8 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors z-10 ${
                     isSelected
-                      ? 'bg-white text-black shadow-sm'
+                      ? 'text-black'
                       : 'bg-[#16191D] text-[#7E858C] hover:text-white border border-[#23272C]'
                   }`}
                 >
+                  {isSelected && (
+                    <motion.span
+                      layoutId="captureTrackerChip"
+                      transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-white shadow-sm -z-10"
+                    />
+                  )}
                   {t.name}
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -338,9 +347,17 @@ export const CapturePage: React.FC = () => {
 
         {/* 2. Main Viewport Area */}
         <main className="flex-1 flex flex-col items-center justify-center relative p-4 bg-black">
+          <AnimatePresence mode="wait">
           {cameraState === 'on' ? (
             /* ================= LIVE STREAMING VIEW ================= */
-            <div className="relative w-full max-w-[420px] aspect-[3/4] rounded-2xl overflow-hidden bg-[#0E1013] border border-[#23272C] shadow-2xl flex items-center justify-center">
+            <motion.div
+              key="camera-on"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.2 }}
+              className="relative w-full max-w-[420px] aspect-[3/4] rounded-2xl overflow-hidden bg-[#0E1013] border border-[#23272C] shadow-2xl flex items-center justify-center"
+            >
               <video
                 ref={setVideoRef}
                 playsInline
@@ -352,40 +369,63 @@ export const CapturePage: React.FC = () => {
                 className="w-full h-full object-cover"
               />
 
-              {/* Viewfinder crosshairs */}
-              <div className="absolute inset-8 border border-white/20 rounded-xl pointer-events-none" />
+              {/* Subtle breathing viewfinder crosshairs */}
+              <motion.div
+                animate={{ opacity: [0.35, 0.7, 0.35] }}
+                transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+                className="absolute inset-8 border border-white/25 rounded-xl pointer-events-none"
+              />
 
               {/* Shutter flash effect */}
-              {shutterFlash && (
-                <div className="absolute inset-0 bg-white pointer-events-none z-30 transition-opacity" />
-              )}
+              <AnimatePresence>
+                {shutterFlash && (
+                  <motion.div
+                    initial={{ opacity: 0.95 }}
+                    animate={{ opacity: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.25 }}
+                    className="absolute inset-0 bg-white pointer-events-none z-30"
+                  />
+                )}
+              </AnimatePresence>
 
               {/* Shutter Button & Phone Camera Switch */}
               <div className="absolute bottom-6 inset-x-0 flex items-center justify-around px-8">
                 <div className="w-10" />
 
-                <button
+                <motion.button
+                  whileHover={{ scale: 1.06 }}
+                  whileTap={{ scale: 0.85 }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 24 }}
                   onClick={takeSnapshot}
                   aria-label="Capture photo"
-                  className="w-20 h-20 rounded-full border-4 border-white/80 p-1 flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
+                  className="w-20 h-20 rounded-full border-4 border-white/80 p-1 flex items-center justify-center"
                 >
                   <div className="w-full h-full rounded-full bg-white shadow-lg" />
-                </button>
+                </motion.button>
 
                 {/* Direct Phone Camera trigger on viewfinder */}
-                <button
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.88 }}
                   onClick={() => phoneCameraInputRef.current?.click()}
                   title="Switch to phone camera"
                   className="w-10 h-10 rounded-full bg-black/60 border border-white/20 backdrop-blur-md flex items-center justify-center text-white/90 hover:text-white hover:bg-black/80 transition-colors"
                 >
                   <Camera size={18} />
-                </button>
+                </motion.button>
               </div>
-            </div>
+            </motion.div>
           ) : cameraState === 'preview' ? (
             /* ================= PREVIEW SCREEN ================= */
-            <div className="w-full max-w-[420px] flex flex-col gap-4">
+            <motion.div
+              key="camera-preview"
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 26 }}
+              className="w-full max-w-[420px] flex flex-col gap-4"
+            >
               <div className="relative aspect-[3/4] rounded-2xl overflow-hidden bg-[#0E1013] border border-[#23272C] shadow-2xl">
                 <img
                   src={capturedImage!}
@@ -394,7 +434,12 @@ export const CapturePage: React.FC = () => {
                 />
 
                 {/* Stamp & Badge */}
-                <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white drop-shadow-md">
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.12 }}
+                  className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white drop-shadow-md"
+                >
                   <span className="text-xs font-mono font-bold bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-lg">
                     {capturedAt ? capturedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}
                   </span>
@@ -402,7 +447,7 @@ export const CapturePage: React.FC = () => {
                     <Check size={12} strokeWidth={2.5} />
                     Verified capture
                   </span>
-                </div>
+                </motion.div>
               </div>
 
               {/* Note Textarea */}
@@ -416,33 +461,54 @@ export const CapturePage: React.FC = () => {
 
               {/* Action Buttons: Retake / Save */}
               <div className="grid grid-cols-2 gap-3">
-                <button
+                <motion.button
+                  whileTap={{ scale: 0.95 }}
                   onClick={handleRetake}
                   className="h-12 rounded-full border border-[#23272C] bg-[#16191D] text-sm font-semibold text-white hover:bg-[#23272C] flex items-center justify-center gap-2 transition-colors"
                 >
                   <RotateCcw size={16} /> Retake
-                </button>
-                <button
+                </motion.button>
+                <motion.button
+                  whileHover={{ scale: 1.015 }}
+                  whileTap={{ scale: 0.95 }}
                   onClick={handleSaveCapture}
-                  className="h-12 rounded-full bg-[#2DD4A7] text-[#00110C] text-sm font-bold flex items-center justify-center gap-2 hover:opacity-90 active:scale-95 transition-all shadow-lg shadow-[#2DD4A7]/20"
+                  className="h-12 rounded-full bg-[#2DD4A7] text-[#00110C] text-sm font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity shadow-lg shadow-[#2DD4A7]/20"
                 >
                   <Check size={16} /> Save proof
-                </button>
+                </motion.button>
               </div>
-            </div>
+            </motion.div>
           ) : cameraState === 'saving' ? (
             /* ================= SAVING STATE ================= */
-            <div className="py-24 text-center flex flex-col items-center justify-center gap-3">
+            <motion.div
+              key="camera-saving"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="py-24 text-center flex flex-col items-center justify-center gap-3"
+            >
               <div className="w-9 h-9 border-2 border-[#2DD4A7] border-t-transparent rounded-full animate-spin" />
               <span className="text-sm font-semibold text-white">Saving your daily proof...</span>
-            </div>
+            </motion.div>
           ) : cameraState === 'done' ? (
             /* ================= DONE SCREEN (STREAK POP) ================= */
-            <div className="w-full max-w-[360px] p-6 rounded-3xl bg-[#0E1013] border border-[#23272C] flex flex-col items-center text-center gap-5 animate-screen-in">
+            <motion.div
+              key="camera-done"
+              initial={{ opacity: 0, scale: 0.9, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+              className="w-full max-w-[360px] p-6 rounded-3xl bg-[#0E1013] border border-[#23272C] flex flex-col items-center text-center gap-5"
+            >
               {/* Flame Pop Animation */}
-              <div className="w-20 h-20 rounded-full bg-[#0F2A24] border border-[#2DD4A7]/40 flex items-center justify-center text-[#FFB020] animate-flame-pop shadow-xl">
+              <motion.div
+                initial={{ scale: 0.4, rotate: -15 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 18, delay: 0.08 }}
+                className="w-20 h-20 rounded-full bg-[#0F2A24] border border-[#2DD4A7]/40 flex items-center justify-center text-[#FFB020] shadow-xl"
+              >
                 <Flame size={44} />
-              </div>
+              </motion.div>
 
               <div className="flex flex-col gap-1">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#2DD4A7]">
@@ -458,15 +524,18 @@ export const CapturePage: React.FC = () => {
 
               <div className="flex flex-col w-full gap-2.5 pt-2">
                 {selectedTracker && (
-                  <Link
-                    to={`/tracker/${selectedTracker._id}/share`}
-                    className="h-12 rounded-full bg-[#2DD4A7] text-[#00110C] text-sm font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity shadow-md"
-                  >
-                    <Share2 size={16} /> Share your streak
-                  </Link>
+                  <motion.div whileTap={{ scale: 0.96 }}>
+                    <Link
+                      to={`/tracker/${selectedTracker._id}/share`}
+                      className="h-12 rounded-full bg-[#2DD4A7] text-[#00110C] text-sm font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity shadow-md"
+                    >
+                      <Share2 size={16} /> Share your streak
+                    </Link>
+                  </motion.div>
                 )}
 
-                <button
+                <motion.button
+                  whileTap={{ scale: 0.96 }}
                   onClick={() => {
                     setCameraState('idle');
                     setCapturedImage(null);
@@ -475,22 +544,34 @@ export const CapturePage: React.FC = () => {
                   className="h-12 rounded-full bg-white text-black text-sm font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
                 >
                   Capture another
-                </button>
+                </motion.button>
 
-                <button
+                <motion.button
+                  whileTap={{ scale: 0.96 }}
                   onClick={() => navigate(selectedTracker ? `/tracker/${selectedTracker._id}` : '/')}
                   className="h-11 rounded-full border border-[#23272C] text-xs font-semibold text-[#7E858C] hover:text-white transition-colors"
                 >
                   View tracker
-                </button>
+                </motion.button>
               </div>
-            </div>
+            </motion.div>
           ) : (
             /* ================= DIRECT CAMERA TRIGGER SCREEN ================= */
-            <div className="w-full max-w-[380px] p-8 rounded-3xl bg-[#0E1013] border border-[#23272C] flex flex-col items-center text-center gap-6 shadow-2xl">
-              <div className="w-20 h-20 rounded-full bg-[#16191D] border border-[#23272C] flex items-center justify-center text-[#2DD4A7]">
+            <motion.div
+              key="camera-trigger"
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 26 }}
+              className="w-full max-w-[380px] p-8 rounded-3xl bg-[#0E1013] border border-[#23272C] flex flex-col items-center text-center gap-6 shadow-2xl"
+            >
+              <motion.div
+                animate={{ scale: [1, 1.06, 1] }}
+                transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
+                className="w-20 h-20 rounded-full bg-[#16191D] border border-[#23272C] flex items-center justify-center text-[#2DD4A7]"
+              >
                 <Camera size={36} />
-              </div>
+              </motion.div>
 
               <div className="flex flex-col gap-1.5">
                 <h3 className="font-bold text-xl text-white">Open Camera</h3>
@@ -505,30 +586,34 @@ export const CapturePage: React.FC = () => {
 
               {/* Direct Camera Shutter Button */}
               <div className="flex flex-col w-full gap-2.5">
-                <button
+                <motion.button
                   type="button"
+                  whileHover={{ scale: 1.015 }}
+                  whileTap={{ scale: 0.96 }}
                   onClick={() => phoneCameraInputRef.current?.click()}
-                  className="w-full h-12 rounded-full bg-[#2DD4A7] text-[#00110C] font-bold text-sm flex items-center justify-center gap-2 hover:opacity-90 active:scale-95 transition-all shadow-lg shadow-[#2DD4A7]/20"
+                  className="w-full h-12 rounded-full bg-[#2DD4A7] text-[#00110C] font-bold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-opacity shadow-lg shadow-[#2DD4A7]/20"
                 >
                   <Camera size={18} />
                   Open phone camera
-                </button>
+                </motion.button>
 
-                <button
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.96 }}
                   onClick={() => startCamera()}
                   disabled={cameraState === 'starting'}
                   className="w-full h-11 rounded-full border border-[#23272C] bg-[#16191D] text-xs font-semibold text-white hover:bg-[#23272C] flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
                 >
                   {cameraState === 'starting' ? 'Starting in-app camera...' : 'Use in-app camera stream'}
-                </button>
+                </motion.button>
               </div>
 
               <span className="text-[11px] text-[#7E858C]">
                 The time is saved when you tap
               </span>
-            </div>
+            </motion.div>
           )}
+          </AnimatePresence>
         </main>
       </div>
   );

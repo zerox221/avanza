@@ -27,25 +27,25 @@ export const ImageViewerModal: React.FC<ImageViewerModalProps> = ({
   note,
   onDelete,
 }) => {
-  if (!isOpen) return null;
-
   return (
     <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={onClose}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-md p-3 sm:p-5"
-      >
+      {isOpen && (
         <motion.div
-          initial={{ scale: 0.92, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.92, opacity: 0 }}
-          transition={{ type: 'spring', damping: 26, stiffness: 320 }}
-          onClick={(e) => e.stopPropagation()}
-          className="relative w-full max-w-lg bg-[#0E1013] border border-[#23272C] rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          onClick={onClose}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-md p-3 sm:p-5"
         >
+          <motion.div
+            initial={{ scale: 0.92, opacity: 0, y: 12 }}
+            animate={{ scale: 1, opacity: 1, y: 0 }}
+            exit={{ scale: 0.93, opacity: 0, y: 10 }}
+            transition={{ type: 'spring', damping: 26, stiffness: 340 }}
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-lg bg-[#0E1013] border border-[#23272C] rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]"
+          >
           {/* Header */}
           <div className="px-4 py-3.5 border-b border-[#23272C] flex items-center justify-between bg-black/50">
             <div className="flex flex-col min-w-0">
@@ -104,8 +104,9 @@ export const ImageViewerModal: React.FC<ImageViewerModalProps> = ({
               </p>
             </div>
           )}
+          </motion.div>
         </motion.div>
-      </motion.div>
+      )}
     </AnimatePresence>
   );
 };

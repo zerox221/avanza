@@ -404,99 +404,135 @@ export const ProfilePage: React.FC = () => {
         </div>
 
         {/* Edit Profile Modal */}
-        {isEditProfileOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="w-full max-w-sm rounded-2xl bg-[var(--card)] border border-[var(--bd)] p-5 flex flex-col gap-4 shadow-2xl">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-base text-[var(--tx)]">Edit Profile</span>
-                <button
-                  onClick={() => setIsEditProfileOpen(false)}
-                  className="w-8 h-8 rounded-full bg-[var(--chip)] flex items-center justify-center text-[var(--tx2)]"
-                >
-                  <X size={15} />
-                </button>
-              </div>
+        <AnimatePresence>
+          {isEditProfileOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              onClick={() => setIsEditProfileOpen(false)}
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.92, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.94, y: 10 }}
+                transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-sm rounded-2xl bg-[var(--card)] border border-[var(--bd)] p-5 flex flex-col gap-4 shadow-2xl"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-base text-[var(--tx)]">Edit Profile</span>
+                  <motion.button
+                    whileTap={{ scale: 0.88 }}
+                    onClick={() => setIsEditProfileOpen(false)}
+                    className="w-8 h-8 rounded-full bg-[var(--chip)] flex items-center justify-center text-[var(--tx2)]"
+                  >
+                    <X size={15} />
+                  </motion.button>
+                </div>
 
-              <form onSubmit={handleSaveProfile} className="flex flex-col gap-3">
-                <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-[var(--tx2)]">Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="h-10 px-3 rounded-xl bg-[var(--bg)] border border-[var(--bd)] text-sm text-[var(--tx)] focus:outline-none focus:border-[var(--pr)]"
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-[var(--tx2)]">Bio</label>
-                  <input
-                    type="text"
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                    placeholder="Short personal description"
-                    className="h-10 px-3 rounded-xl bg-[var(--bg)] border border-[var(--bd)] text-sm text-[var(--tx)] focus:outline-none focus:border-[var(--pr)]"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="mt-2 h-10 rounded-full bg-[var(--pr)] text-[var(--on)] text-xs font-bold hover:opacity-90 transition-opacity"
-                >
-                  Save changes
-                </button>
-              </form>
-            </div>
-          </div>
-        )}
+                <form onSubmit={handleSaveProfile} className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs font-semibold text-[var(--tx2)]">Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="h-10 px-3 rounded-xl bg-[var(--bg)] border border-[var(--bd)] text-sm text-[var(--tx)] focus:outline-none focus:border-[var(--pr)]"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs font-semibold text-[var(--tx2)]">Bio</label>
+                    <input
+                      type="text"
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      placeholder="Short personal description"
+                      className="h-10 px-3 rounded-xl bg-[var(--bg)] border border-[var(--bd)] text-sm text-[var(--tx)] focus:outline-none focus:border-[var(--pr)]"
+                    />
+                  </div>
+                  <motion.button
+                    whileTap={{ scale: 0.97 }}
+                    type="submit"
+                    className="mt-2 h-10 rounded-full bg-[var(--pr)] text-[var(--on)] text-xs font-bold hover:opacity-90 transition-opacity"
+                  >
+                    Save changes
+                  </motion.button>
+                </form>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Change Password Modal */}
-        {isChangePasswordOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="w-full max-w-sm rounded-2xl bg-[var(--card)] border border-[var(--bd)] p-5 flex flex-col gap-4 shadow-2xl">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-base text-[var(--tx)]">Change Password</span>
-                <button
-                  onClick={() => setIsChangePasswordOpen(false)}
-                  className="w-8 h-8 rounded-full bg-[var(--chip)] flex items-center justify-center text-[var(--tx2)]"
-                >
-                  <X size={15} />
-                </button>
-              </div>
+        <AnimatePresence>
+          {isChangePasswordOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              onClick={() => setIsChangePasswordOpen(false)}
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.92, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.94, y: 10 }}
+                transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-sm rounded-2xl bg-[var(--card)] border border-[var(--bd)] p-5 flex flex-col gap-4 shadow-2xl"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-base text-[var(--tx)]">Change Password</span>
+                  <motion.button
+                    whileTap={{ scale: 0.88 }}
+                    onClick={() => setIsChangePasswordOpen(false)}
+                    className="w-8 h-8 rounded-full bg-[var(--chip)] flex items-center justify-center text-[var(--tx2)]"
+                  >
+                    <X size={15} />
+                  </motion.button>
+                </div>
 
-              <form onSubmit={handleChangePassword} className="flex flex-col gap-3">
-                <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-[var(--tx2)]">Current Password</label>
-                  <input
-                    type="password"
-                    required
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    className="h-10 px-3 rounded-xl bg-[var(--bg)] border border-[var(--bd)] text-sm text-[var(--tx)] focus:outline-none focus:border-[var(--pr)]"
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-[var(--tx2)]">New Password (min 8 chars)</label>
-                  <input
-                    type="password"
-                    required
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    className="h-10 px-3 rounded-xl bg-[var(--bg)] border border-[var(--bd)] text-sm text-[var(--tx)] focus:outline-none focus:border-[var(--pr)]"
-                  />
-                </div>
-                {passwordError && (
-                  <span className="text-xs text-[var(--er)]">{passwordError}</span>
-                )}
-                <button
-                  type="submit"
-                  className="mt-2 h-10 rounded-full bg-[var(--tx)] text-[var(--bg)] text-xs font-bold hover:opacity-90 transition-opacity"
-                >
-                  Update password
-                </button>
-              </form>
-            </div>
-          </div>
-        )}
+                <form onSubmit={handleChangePassword} className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs font-semibold text-[var(--tx2)]">Current Password</label>
+                    <input
+                      type="password"
+                      required
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      className="h-10 px-3 rounded-xl bg-[var(--bg)] border border-[var(--bd)] text-sm text-[var(--tx)] focus:outline-none focus:border-[var(--pr)]"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs font-semibold text-[var(--tx2)]">New Password (min 8 chars)</label>
+                    <input
+                      type="password"
+                      required
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className="h-10 px-3 rounded-xl bg-[var(--bg)] border border-[var(--bd)] text-sm text-[var(--tx)] focus:outline-none focus:border-[var(--pr)]"
+                    />
+                  </div>
+                  {passwordError && (
+                    <span className="text-xs text-[var(--er)] animate-error-shake">{passwordError}</span>
+                  )}
+                  <motion.button
+                    whileTap={{ scale: 0.97 }}
+                    type="submit"
+                    className="mt-2 h-10 rounded-full bg-[var(--tx)] text-[var(--bg)] text-xs font-bold hover:opacity-90 transition-opacity"
+                  >
+                    Update password
+                  </motion.button>
+                </form>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Animated Delete Account Modal */}
         <ConfirmDeleteModal

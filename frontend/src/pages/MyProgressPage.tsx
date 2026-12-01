@@ -60,13 +60,15 @@ export const MyProgressPage: React.FC = () => {
             Trackers
           </h1>
 
-          <Link
-            to="/new"
-            aria-label="Create tracker"
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--tx)] hover:bg-[var(--chip)] transition-colors"
-          >
-            <Plus size={20} />
-          </Link>
+          <motion.div whileHover={{ scale: 1.08, rotate: 90 }} whileTap={{ scale: 0.9 }}>
+            <Link
+              to="/new"
+              aria-label="Create tracker"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--tx)] hover:bg-[var(--chip)] transition-colors"
+            >
+              <Plus size={20} />
+            </Link>
+          </motion.div>
         </header>
 
         {/* Content */}
@@ -110,8 +112,10 @@ export const MyProgressPage: React.FC = () => {
                       layout
                       initial={{ opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: Math.min(idx * 0.045, 0.25), type: 'spring', stiffness: 360, damping: 26 }}
+                      whileHover={{ y: -2 }}
                       exit={{ opacity: 0, scale: 0.9, y: -12, transition: { duration: 0.22 } }}
-                      className={`rounded-[18px] bg-[var(--card)] border border-[var(--bd)] p-4 flex flex-col gap-3 shadow-sm transition-all ${
+                      className={`rounded-[18px] bg-[var(--card)] border border-[var(--bd)] p-4 flex flex-col gap-3 shadow-sm hover:border-[var(--tx2)]/40 transition-colors ${
                         isPaused ? 'opacity-60' : ''
                       }`}
                     >
@@ -163,26 +167,31 @@ export const MyProgressPage: React.FC = () => {
                       {/* Actions Row */}
                       <div className="flex items-center justify-between pt-2.5 border-t border-[var(--bd)]/60">
                         <div className="flex items-center gap-2">
-                          <button
+                          <motion.button
+                            whileTap={{ scale: 0.9 }}
                             onClick={() => togglePause(tracker._id, tracker.status)}
                             className="h-7 px-3.5 rounded-full bg-[var(--chip)] text-xs font-medium text-[var(--tx)] hover:bg-[var(--bd)] transition-colors flex items-center gap-1"
                           >
                             {isPaused ? <Play size={11} /> : <Pause size={11} />}
                             {isPaused ? 'Resume' : 'Pause'}
-                          </button>
-                          <Link
-                            to={`/edit/${tracker._id}`}
-                            className="h-7 px-3.5 rounded-full bg-[var(--chip)] text-xs font-medium text-[var(--tx)] hover:bg-[var(--bd)] transition-colors flex items-center gap-1"
-                          >
-                            <Edit2 size={11} /> Edit
-                          </Link>
-                          <button
+                          </motion.button>
+                          <motion.div whileTap={{ scale: 0.9 }}>
+                            <Link
+                              to={`/edit/${tracker._id}`}
+                              className="h-7 px-3.5 rounded-full bg-[var(--chip)] text-xs font-medium text-[var(--tx)] hover:bg-[var(--bd)] transition-colors flex items-center gap-1"
+                            >
+                              <Edit2 size={11} /> Edit
+                            </Link>
+                          </motion.div>
+                          <motion.button
+                            whileHover={{ scale: 1.08 }}
+                            whileTap={{ scale: 0.88 }}
                             onClick={() => setTrackerToDelete(tracker)}
                             className="h-7 w-7 rounded-full bg-[var(--chip)] text-xs font-medium text-[var(--tx2)] hover:text-[var(--er)] hover:bg-[var(--er)]/10 transition-colors flex items-center justify-center"
                             title="Delete tracker"
                           >
                             <Trash2 size={12} />
-                          </button>
+                          </motion.button>
                         </div>
                       </div>
                     </motion.div>
@@ -191,12 +200,14 @@ export const MyProgressPage: React.FC = () => {
               </AnimatePresence>
 
               {/* Bottom Big Pill Button: New tracker */}
-              <Link
-                to="/new"
-                className="w-full h-12 rounded-full bg-[var(--tx)] text-[var(--bg)] font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-all shadow-sm mt-1"
-              >
-                <Plus size={16} /> New tracker
-              </Link>
+              <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.97 }}>
+                <Link
+                  to="/new"
+                  className="w-full h-12 rounded-full bg-[var(--tx)] text-[var(--bg)] font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-all shadow-sm mt-1"
+                >
+                  <Plus size={16} /> New tracker
+                </Link>
+              </motion.div>
             </div>
           )}
         </main>
