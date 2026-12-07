@@ -8,13 +8,13 @@
  * - Done screen with CSS confetti, wiggling Buddy + "GOOD JOB!" speech bubble + "Streak +1"
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useDashboard } from '../context/DashboardContext';
-import { api } from '../services/api';
+import { api, getImageUrl } from '../services/api';
 import { ProoflyBuddy, SpeechBubble, getBuddyIndex } from '../components/common/ProoflyBuddy';
-import { ProoflyLoadingScreen } from '../components/common/ProoflyLoading';
-import { Tracker } from '../types';
+import { ProoflyLoadingScreen, ProoflyImage } from '../components/common/ProoflyLoading';
+import { Tracker, Photo } from '../types';
 
 export const CapturePage: React.FC = () => {
   const location = useLocation();
@@ -28,8 +28,9 @@ export const CapturePage: React.FC = () => {
 
   // Camera states: idle | starting | on | denied | unavailable
   const [camStatus, setCamStatus] = useState<'idle' | 'starting' | 'on' | 'denied' | 'unavailable'>('idle');
-  // Capture stages: live | preview | saving | done
-  const [stage, setStage] = useState<'live' | 'preview' | 'saving' | 'done'>('live');
+  // Capture stages: live | preview | saving | done | already_uploaded
+  const [stage, setStage] = useState<'live' | 'preview' | 'saving' | 'done' | 'already_uploaded'>('live');
+  const [alreadyUploadedPhoto, setAlreadyUploadedPhoto] = useState<Photo | null>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [captureSource, setCaptureSource] = useState<'camera' | 'gallery'>('camera');
   const [capturedAt, setCapturedAt] = useState<Date | null>(null);
@@ -41,6 +42,20 @@ export const CapturePage: React.FC = () => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
+  const localTodayStr = useMemo(() => new Intl.DateTimeFormat('en-CA').format(new Date()), []);
+
+  const isTrackerDoneToday = (t?: Tracker | null) => {
+    if (!t) return false;
+    return Boolean(
+      t.todayCaptured ||
+        t.todayPhoto ||
+        (t.latestPhoto &&
+          (t.latestPhoto.captureDateStr === localTodayStr ||
+            (t.latestPhoto.capturedAt &&
+              new Date(t.latestPhoto.capturedAt).toLocaleDateString('en-CA') === localTodayStr)))
+    );
+  };
+
   const showToast = (msg: string) => {
     setToastMsg(msg);
     setTimeout(() => setToastMsg(null), 2200);
@@ -50,7 +65,7 @@ export const CapturePage: React.FC = () => {
     if (contextTrackers && contextTrackers.length > 0) {
       setTrackers(contextTrackers);
       if (!selectedTrackerId) {
-        const uncaptured = contextTrackers.find((t) => !t.todayCaptured);
+        const uncaptured = contextTrackers.find((t) => !isTrackerDoneToday(t));
         setSelectedTrackerId(uncaptured ? uncaptured._id : contextTrackers[0]._id);
       }
     } else {
@@ -58,7 +73,8 @@ export const CapturePage: React.FC = () => {
         if (res.success && res.data) {
           setTrackers(res.data);
           if (!selectedTrackerId && res.data.length > 0) {
-            setSelectedTrackerId(res.data[0]._id);
+            const uncaptured = res.data.find((t) => !isTrackerDoneToday(t));
+            setSelectedTrackerId(uncaptured ? uncaptured._id : res.data[0]._id);
           }
         }
       });
@@ -72,8 +88,47 @@ export const CapturePage: React.FC = () => {
     }
   };
 
+  const selectedTracker = trackers.find((t) => t._id === selectedTrackerId) || trackers[0];
+  const buddyVariant = getBuddyIndex(selectedTracker);
+
+  // Check if the selected tracker already has today's photo uploaded
   useEffect(() => {
-    startCamera();
+    if (!selectedTracker?._id) return;
+    if (stage === 'done' || stage === 'saving') return;
+
+    if (isTrackerDoneToday(selectedTracker)) {
+      stopStream();
+      setAlreadyUploadedPhoto(selectedTracker.todayPhoto || selectedTracker.latestPhoto || null);
+      setStage('already_uploaded');
+      return;
+    }
+
+    let active = true;
+    api
+      .getTodayStatus(selectedTracker._id)
+      .then((res) => {
+        if (!active) return;
+        if (res.todayCaptured) {
+          stopStream();
+          setAlreadyUploadedPhoto(res.todayPhoto || selectedTracker.latestPhoto || null);
+          setStage('already_uploaded');
+        } else if (stage === 'already_uploaded') {
+          setAlreadyUploadedPhoto(null);
+          setStage('live');
+          startCamera();
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [selectedTracker?._id]);
+
+  useEffect(() => {
+    if (!isTrackerDoneToday(selectedTracker)) {
+      startCamera();
+    }
     return () => stopStream();
   }, []);
 
@@ -92,8 +147,20 @@ export const CapturePage: React.FC = () => {
     }
   };
 
-  const selectedTracker = trackers.find((t) => t._id === selectedTrackerId) || trackers[0];
-  const buddyVariant = getBuddyIndex(selectedTracker);
+  const handleSelectTracker = (t: Tracker) => {
+    setSelectedTrackerId(t._id);
+    if (isTrackerDoneToday(t)) {
+      stopStream();
+      setAlreadyUploadedPhoto(t.todayPhoto || t.latestPhoto || null);
+      setStage('already_uploaded');
+    } else {
+      setAlreadyUploadedPhoto(null);
+      setCapturedImage(null);
+      setNote('');
+      setStage('live');
+      startCamera();
+    }
+  };
 
   const startCamera = async () => {
     setCamStatus('starting');
@@ -177,6 +244,14 @@ export const CapturePage: React.FC = () => {
       showToast('Create a tracker first');
       return;
     }
+    if (isTrackerDoneToday(selectedTracker)) {
+      stopStream();
+      setAlreadyUploadedPhoto(selectedTracker.todayPhoto || selectedTracker.latestPhoto || null);
+      setStage('already_uploaded');
+      showToast("Today's photo is already uploaded!");
+      e.target.value = '';
+      return;
+    }
     const fileDate = src === 'camera' ? new Date() : new Date(file.lastModified || Date.now());
     setCapturedAt(fileDate);
     setCaptureSource(src);
@@ -217,12 +292,23 @@ export const CapturePage: React.FC = () => {
         note: note.trim(),
       });
       if (markTrackerCapturedLocally) {
-        markTrackerCapturedLocally(selectedTrackerId, res?.photo || {});
+        markTrackerCapturedLocally(selectedTrackerId, res?.photo || res?.data || {});
       }
       refreshDashboard(true);
       setStage('done');
-    } catch {
-      setStage('done');
+    } catch (err: any) {
+      if (err?.status === 409 || err?.data?.alreadyCaptured) {
+        stopStream();
+        setAlreadyUploadedPhoto(
+          err?.data?.existingPhoto || selectedTracker?.todayPhoto || selectedTracker?.latestPhoto || null
+        );
+        setStage('already_uploaded');
+        showToast("Today's photo is already uploaded!");
+        refreshDashboard(true);
+      } else {
+        setStage('preview');
+        showToast(err?.message || 'Failed to save photo. Please try again.');
+      }
     }
   };
 
@@ -346,12 +432,13 @@ export const CapturePage: React.FC = () => {
           {trackers.length > 0 && (
             <div className="flex gap-2 overflow-x-auto no-scrollbar mt-3.5">
               {trackers.map((t) => {
-                const isSel = t._id === selectedTrackerId;
+                const isSel = t._id === selectedTracker?._id;
+                const done = isTrackerDoneToday(t);
                 return (
                   <button
                     key={t._id}
                     type="button"
-                    onClick={() => setSelectedTrackerId(t._id)}
+                    onClick={() => handleSelectTracker(t)}
                     className="chip"
                     style={{
                       background: isSel ? '#F3F0DD' : '#262721',
@@ -359,6 +446,7 @@ export const CapturePage: React.FC = () => {
                     }}
                   >
                     {t.name}
+                    {done ? ' ✓' : ''}
                   </button>
                 );
               })}
@@ -460,6 +548,101 @@ export const CapturePage: React.FC = () => {
               onClick={handleSaveCapture}
             >
               Save it
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ================= STAGE: ALREADY UPLOADED TODAY ================= */}
+      {stage === 'already_uploaded' && (
+        <div className="fd">
+          {/* Tracker Selection Chips so user can switch to a pending tracker */}
+          {trackers.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto no-scrollbar mt-1 mb-3.5">
+              {trackers.map((t) => {
+                const isSel = t._id === selectedTracker?._id;
+                const done = isTrackerDoneToday(t);
+                return (
+                  <button
+                    key={t._id}
+                    type="button"
+                    onClick={() => handleSelectTracker(t)}
+                    className="chip"
+                    style={{
+                      background: isSel ? '#F3F0DD' : '#262721',
+                      color: isSel ? '#1B1C18' : '#F3F0DD',
+                    }}
+                  >
+                    {t.name}
+                    {done ? ' ✓' : ''}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Already Uploaded Preview Card */}
+          <div className="mt-1.5 h-[330px] rounded-[36px] overflow-hidden relative bg-[#262721] flex items-center justify-center">
+            {alreadyUploadedPhoto?.imageUrl ? (
+              <ProoflyImage
+                src={getImageUrl(alreadyUploadedPhoto.imageUrl)}
+                alt="Today's uploaded photo"
+                showBuddyPlaceholder
+                fallbackVariant={buddyVariant}
+                loadingLabel="Loading today's proof..."
+                loading="eager"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="flex flex-col items-center gap-3 p-6">
+                <ProoflyBuddy variant={buddyVariant} size={110} withArms anim="bob" />
+              </div>
+            )}
+
+            <div className="absolute right-3 top-3 z-10 px-3 py-1.5 rounded-full bg-[#4CBB5F] text-[#10200F] text-[12.5px] font-extrabold">
+              Already uploaded today ✓
+            </div>
+
+            {alreadyUploadedPhoto?.captureTimeStr && (
+              <div
+                className="absolute left-3 bottom-3 z-10 px-3.5 py-1.5 rounded-full text-[13px] font-semibold"
+                style={{ background: 'rgba(27,28,24,.78)', color: '#F3F0DD' }}
+              >
+                Uploaded at {alreadyUploadedPhoto.captureTimeStr}
+              </div>
+            )}
+          </div>
+
+          <div className="text-center mt-5">
+            <div className="d text-[28px] leading-tight text-[#F3F0DD]">
+              Already uploaded for today!
+            </div>
+            <p className="text-[#CFCBB4] text-[15px] leading-[1.5] mt-2">
+              You’ve already documented today’s progress for{' '}
+              <b className="text-[#F3F0DD]">{selectedTracker?.name || 'this tracker'}</b>. Come back tomorrow for your next snap!
+            </p>
+          </div>
+
+          <div className="mt-6 flex flex-col gap-2.5">
+            {selectedTracker && (
+              <button
+                type="button"
+                className="btn"
+                style={{ background: '#4CBB5F', color: '#10200F' }}
+                onClick={() => navigate(`/tracker/${selectedTracker._id}/share`)}
+              >
+                Share your streak
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn2"
+              style={{ color: '#F3F0DD', background: '#262721' }}
+              onClick={() =>
+                navigate(selectedTracker ? `/tracker/${selectedTracker._id}` : '/')
+              }
+            >
+              View tracker
             </button>
           </div>
         </div>

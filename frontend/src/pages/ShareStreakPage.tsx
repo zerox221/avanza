@@ -136,17 +136,79 @@ export const ShareStreakPage: React.FC = () => {
   const caption = `Day ${streak} of ${trackerName}. ${totalPhotos} days documented, ${consistency}% consistent. #proofly #streak #progress`;
 
   const handleCopyCaption = () => {
-    navigator.clipboard.writeText(caption);
-    showToast('Caption copied');
+    try {
+      navigator.clipboard.writeText(caption);
+      showToast('Caption copied');
+    } catch {
+      showToast('Copy caption manually below');
+    }
+  };
+
+  const generateCardDataUrl = async (): Promise<string> => {
+    if (!cardRef.current) throw new Error('Card not ready');
+    const isDataUrl = displayImage.startsWith('data:');
+    try {
+      return await toPng(cardRef.current, {
+        pixelRatio: 2.5,
+        cacheBust: !isDataUrl,
+      });
+    } catch {
+      // Fallback if external fonts/CORS stylesheet causes issues
+      return await toPng(cardRef.current, {
+        pixelRatio: 2,
+        cacheBust: false,
+        skipFonts: true,
+      });
+    }
   };
 
   const handleShare = async () => {
-    if (navigator.share) {
+    if (!cardRef.current) return;
+    setIsExporting(true);
+    try {
+      const dataUrl = await generateCardDataUrl();
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      const file = new File(
+        [blob],
+        `proofly-${selectedStyle}-${trackerName.toLowerCase().replace(/\s+/g, '-')}.png`,
+        { type: 'image/png' }
+      );
+
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: `My Proofly streak — ${trackerName}`,
+          text: caption,
+        });
+        showToast('Shared!');
+        return;
+      }
+
+      if (navigator.share) {
+        await navigator.share({
+          title: `My Proofly streak — ${trackerName}`,
+          text: caption,
+          url: window.location.href,
+        });
+        showToast('Shared!');
+        return;
+      }
+
+      // Desktop / non-WebShare fallback: copy caption & download card PNG
       try {
-        await navigator.share({ title: 'My Proofly streak', text: caption });
+        await navigator.clipboard.writeText(caption);
       } catch {}
-    } else {
+      const link = document.createElement('a');
+      link.download = `proofly-${selectedStyle}-${trackerName.toLowerCase().replace(/\s+/g, '-')}.png`;
+      link.href = dataUrl;
+      link.click();
+      showToast('Card downloaded & caption copied!');
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
       handleCopyCaption();
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -154,7 +216,7 @@ export const ShareStreakPage: React.FC = () => {
     if (!cardRef.current) return;
     setIsExporting(true);
     try {
-      const dataUrl = await toPng(cardRef.current, { pixelRatio: 3, cacheBust: true });
+      const dataUrl = await generateCardDataUrl();
       const link = document.createElement('a');
       link.download = `proofly-${selectedStyle}-${trackerName.toLowerCase().replace(/\s+/g, '-')}.png`;
       link.href = dataUrl;
@@ -356,12 +418,17 @@ export const ShareStreakPage: React.FC = () => {
             type="button"
             className="btn"
             disabled={isExporting}
+            onClick={handleShare}
+          >
+            {isExporting ? 'Preparing card...' : 'Share streak'}
+          </button>
+          <button
+            type="button"
+            className="btn2"
+            disabled={isExporting}
             onClick={handleDownloadPNG}
           >
-            {isExporting ? 'Saving card...' : 'Save card image'}
-          </button>
-          <button type="button" className="btn2" onClick={handleShare}>
-            Share
+            Save card image
           </button>
           <button type="button" className="btn2" onClick={handleCopyCaption}>
             Copy caption

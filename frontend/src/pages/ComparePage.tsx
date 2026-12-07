@@ -24,13 +24,16 @@ export const ComparePage: React.FC = () => {
     }
     return [];
   });
-  const [loading, setLoading] = useState(!cachedTracker);
+  const [photosLoading, setPhotosLoading] = useState<boolean>(
+    !cachedTracker?.photos || cachedTracker.photos.length === 0
+  );
 
   const [beforeIndex, setBeforeIndex] = useState(0);
   const [afterIndex, setAfterIndex] = useState(Math.max(0, photos.length - 1));
   const [sliderPos, setSliderPos] = useState(50);
 
   useEffect(() => {
+    let active = true;
     async function loadData() {
       if (!id) return;
       try {
@@ -38,6 +41,7 @@ export const ComparePage: React.FC = () => {
           api.getTrackerById(id),
           api.getTrackerPhotos(id),
         ]);
+        if (!active) return;
         if (trackerRes.success && trackerRes.data) setTracker(trackerRes.data);
         if (photosRes.success && photosRes.data && photosRes.data.length > 0) {
           const sorted = [...photosRes.data].sort((a, b) => a.captureDateStr.localeCompare(b.captureDateStr));
@@ -48,10 +52,13 @@ export const ComparePage: React.FC = () => {
       } catch (err) {
         console.error('Failed to load comparison data:', err);
       } finally {
-        setLoading(false);
+        if (active) setPhotosLoading(false);
       }
     }
     loadData();
+    return () => {
+      active = false;
+    };
   }, [id]);
 
   const handleSwap = () => {
@@ -86,7 +93,7 @@ export const ComparePage: React.FC = () => {
       </div>
 
       <div className="px-4 py-[18px]">
-        {loading && photos.length === 0 ? (
+        {photos.length < 2 && (photosLoading || (tracker?.totalPhotos || 0) >= 2) ? (
           <CompareSkeleton />
         ) : photos.length < 2 ? (
           <div className="py-12 px-2.5 text-center text-[var(--tx2)]">

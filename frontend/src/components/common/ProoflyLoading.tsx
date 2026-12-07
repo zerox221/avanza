@@ -255,3 +255,19 @@ export const PosterGridSkeleton: React.FC = () => (
     ))}
   </>
 );
+
+export const PhotosGridSkeleton: React.FC = () => (
+  <div className="mt-3.5 flex flex-col gap-3">
+    <div className="flex items-center justify-center gap-2.5 py-3 px-4 rounded-[20px] bg-[var(--card)]">
+      <ProoflyBuddy variant={0} size={30} anim="bob" />
+      <span className="text-[13.5px] font-bold text-[var(--tx2)]">
+        Loading your photos...
+      </span>
+    </div>
+    <div className="grid grid-cols-3 gap-2">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div key={i} className="aspect-square rounded-[22px] shimmer" />
+      ))}
+    </div>
+  </div>
+);

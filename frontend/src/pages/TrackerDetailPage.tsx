@@ -15,7 +15,7 @@ import { api, getImageUrl } from '../services/api';
 import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
 import { ImageViewerModal } from '../components/common/ImageViewerModal';
 import { ProoflyBuddy, SpeechBubble, getBuddyIndex } from '../components/common/ProoflyBuddy';
-import { ProoflyImage, TrackerDetailSkeleton } from '../components/common/ProoflyLoading';
+import { ProoflyImage, TrackerDetailSkeleton, PhotosGridSkeleton } from '../components/common/ProoflyLoading';
 import { getCinematicPlaceholderUrl } from '../lib/prooflySeeds';
 import { Tracker, Photo } from '../types';
 
@@ -34,6 +34,9 @@ export const TrackerDetailPage: React.FC = () => {
   const [tracker, setTracker] = useState<Tracker | null>(cachedTracker);
   const [photos, setPhotos] = useState<Photo[]>(cachedTracker?.photos || []);
   const [loading, setLoading] = useState(!cachedTracker);
+  const [photosLoading, setPhotosLoading] = useState(
+    !cachedTracker?.photos || cachedTracker.photos.length === 0
+  );
 
   const initialTab = (searchParams.get('tab') as 'overview' | 'calendar' | 'photos') || 'overview';
   const [activeTab, setActiveTab] = useState<'overview' | 'calendar' | 'photos'>(initialTab);
@@ -89,7 +92,10 @@ export const TrackerDetailPage: React.FC = () => {
       } catch (err) {
         console.error('Failed to load tracker details:', err);
       } finally {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          setPhotosLoading(false);
+        }
       }
     }
     load();
@@ -263,21 +269,34 @@ export const TrackerDetailPage: React.FC = () => {
           {tracker.name}
         </div>
 
-        <button
-          type="button"
-          className="cb"
-          aria-label="More options"
-          onClick={() => {
-            setMenuOpen(!menuOpen);
-            setConfirmDelInline(false);
-          }}
-        >
-          <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="5" cy="12" r="1" />
-            <circle cx="12" cy="12" r="1" />
-            <circle cx="19" cy="12" r="1" />
-          </svg>
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            className="cb"
+            aria-label="Share streak"
+            onClick={() => navigate(`/tracker/${tracker._id}/share`)}
+          >
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            className="cb"
+            aria-label="More options"
+            onClick={() => {
+              setMenuOpen(!menuOpen);
+              setConfirmDelInline(false);
+            }}
+          >
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="5" cy="12" r="1" />
+              <circle cx="12" cy="12" r="1" />
+              <circle cx="19" cy="12" r="1" />
+            </svg>
+          </button>
+        </div>
       </header>
 
       {/* Expandable Inline Options Menu */}
@@ -531,6 +550,17 @@ export const TrackerDetailPage: React.FC = () => {
               );
             })}
           </div>
+
+          <button
+            type="button"
+            className="btn2 mt-6"
+            onClick={() => navigate(`/tracker/${tracker._id}/share`)}
+          >
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" />
+            </svg>
+            Share your streak
+          </button>
         </div>
       )}
 
@@ -697,6 +727,8 @@ export const TrackerDetailPage: React.FC = () => {
                     ? `${calPhotoMap.get(selectedCalDay)!.captureTimeStr || 'Verified capture'} · ${
                         calPhotoMap.get(selectedCalDay)!.note || 'Tap to view photo'
                       }`
+                    : photosLoading && (tracker.totalPhotos || 0) > 0
+                    ? 'Loading photos...'
                     : 'No photo recorded on this day.'}
                 </span>
               </div>
@@ -735,7 +767,9 @@ export const TrackerDetailPage: React.FC = () => {
             </button>
           </div>
 
-          {photos.length === 0 ? (
+          {photos.length === 0 && (photosLoading || (tracker.totalPhotos || 0) > 0) ? (
+            <PhotosGridSkeleton />
+          ) : photos.length === 0 ? (
             <div className="py-9 px-2.5 text-center text-[var(--tx2)] leading-relaxed">
               No photos yet. Snap your first one!
             </div>

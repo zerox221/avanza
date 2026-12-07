@@ -14,7 +14,7 @@ import { getCinematicPlaceholderUrl } from '../lib/prooflySeeds';
 
 export const ActivityPage: React.FC = () => {
   const navigate = useNavigate();
-  const { trackers, loading, deletePhoto } = useDashboard();
+  const { trackers, loading, isRefreshing, deletePhoto } = useDashboard();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTrackerId, setSelectedTrackerId] = useState<string>('all');
@@ -149,7 +149,7 @@ export const ActivityPage: React.FC = () => {
       </div>
 
       {/* Results */}
-      {loading && trackers.length === 0 ? (
+      {allEntries.length === 0 && (loading || isRefreshing || trackers.some((t) => (t.totalPhotos || 0) > 0)) ? (
         <HomeSkeleton />
       ) : filteredEntries.length === 0 ? (
         <div className="py-12 px-2.5 text-center text-[var(--tx2)]">

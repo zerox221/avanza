@@ -25,7 +25,7 @@ export const HomePage: React.FC = () => {
   const location = useLocation();
   const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { trackers, loading, refreshDashboard, deletePhoto } = useDashboard();
+  const { trackers, loading, isRefreshing, refreshDashboard, deletePhoto } = useDashboard();
 
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [hasUnread, setHasUnread] = useState(true);
@@ -339,7 +339,9 @@ export const HomePage: React.FC = () => {
         Fresh proof from your trackers.
       </div>
 
-      {feedPhotos.length === 0 ? (
+      {feedPhotos.length === 0 && (loading || isRefreshing || trackers.some((t) => (t.totalPhotos || 0) > 0)) ? (
+        <HomeSkeleton />
+      ) : feedPhotos.length === 0 ? (
         <div className="py-8 px-2.5 text-center text-[var(--tx2)] leading-relaxed">
           Nothing here yet.
           <br />
