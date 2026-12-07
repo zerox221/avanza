@@ -1,117 +1,58 @@
 /**
- * Proofly Pro - Tracker Detail Screen (Profile Style)
- * Follows Page 2, 4, 5, 6, 8 of Proofly Pro Specification
+ * Proofly - Tracker Detail Screen
+ * Exact match to Proofly.dc.html Tracker screen:
+ * - Sticky frosted nav header + inline options drawer
+ * - Confetti + wiggling Buddy mascot + Caveat speech bubble hero
+ * - Streak bar + progress to next badge
+ * - Pill tabs: Stats / Calendar / Photos (3-col grid or list)
+ * - Sticky "Snap today's photo" CTA above dock
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDashboard } from '../context/DashboardContext';
 import { api, getImageUrl } from '../services/api';
 import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
 import { ImageViewerModal } from '../components/common/ImageViewerModal';
+import { ProoflyBuddy, SpeechBubble, getBuddyIndex } from '../components/common/ProoflyBuddy';
 import { getCinematicPlaceholderUrl } from '../lib/prooflySeeds';
 import { Tracker, Photo } from '../types';
-import {
-  ArrowLeft,
-  Share2,
-  MoreVertical,
-  Flame,
-  Camera,
-  Check,
-  CheckCircle2,
-  Edit2,
-  Pause,
-  Play,
-  Trash2,
-  ChevronLeft,
-  ChevronRight,
-  Columns,
-  Grid,
-  List,
-} from 'lucide-react';
 
 export const TrackerDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { deleteTracker, refreshDashboard } = useDashboard();
+  const { trackers, deleteTracker, refreshDashboard } = useDashboard();
 
-  const [tracker, setTracker] = useState<Tracker | null>(null);
-  const [photos, setPhotos] = useState<Photo[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Instant 0ms hydration from cached trackers in DashboardContext
+  const cachedTracker = useMemo(
+    () => trackers.find((t) => t._id === id) || null,
+    [trackers, id]
+  );
 
-  // Tabs: Overview, Calendar, Photos
+  const [tracker, setTracker] = useState<Tracker | null>(cachedTracker);
+  const [photos, setPhotos] = useState<Photo[]>(cachedTracker?.photos || []);
+  const [loading, setLoading] = useState(!cachedTracker);
+
   const initialTab = (searchParams.get('tab') as 'overview' | 'calendar' | 'photos') || 'overview';
   const [activeTab, setActiveTab] = useState<'overview' | 'calendar' | 'photos'>(initialTab);
-
-  // Photos view: grid | timeline
   const [photosView, setPhotosView] = useState<'grid' | 'timeline'>('grid');
 
-  // Calendar month state
-  const [calMonthOffset, setCalMonthOffset] = useState(0); // 0 = current month, -1 = last month, etc.
-  const [selectedCalDay, setSelectedCalDay] = useState<string | null>(null);
+  const [calMonthOffset, setCalMonthOffset] = useState(0);
+  const localTodayStr = useMemo(() => new Intl.DateTimeFormat('en-CA').format(new Date()), []);
+  const [selectedCalDay, setSelectedCalDay] = useState<string>(localTodayStr);
 
-  // More menu & Delete state
-  const [isMoreOpen, setIsMoreOpen] = useState(false);
-  const [deleteConfirmStep, setDeleteConfirmStep] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmDelInline, setConfirmDelInline] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2200);
-  };
-
-  const fetchTrackerData = async () => {
-    if (!id) return;
-    try {
-      setLoading(true);
-      const [trackerRes, photosRes] = await Promise.all([
-        api.getTrackerById(id),
-        api.getTrackerPhotos(id),
-      ]);
-      if (trackerRes.success && trackerRes.data) {
-        setTracker(trackerRes.data);
-      }
-      if (photosRes.success && photosRes.data) {
-        setPhotos(photosRes.data);
-      }
-    } catch (err) {
-      console.error('Failed to load tracker details:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchTrackerData();
-  }, [id]);
-
-  const handleToggleStatus = async () => {
-    if (!tracker) return;
-    const next = tracker.status === 'paused' ? 'active' : 'paused';
-    try {
-      await api.updateTrackerStatus(tracker._id, next);
-      setTracker({ ...tracker, status: next });
-      setIsMoreOpen(false);
-      refreshDashboard(true);
-      showToast(next === 'paused' ? 'Tracker paused' : 'Tracker resumed');
-    } catch (err) {
-      console.error('Failed to toggle status:', err);
-    }
-  };
-
-  // Deletion modals state
   const [photoToDelete, setPhotoToDelete] = useState<{
     photoId: string;
     photoUrl?: string;
     dateStr?: string;
   } | null>(null);
   const [isDeletingPhoto, setIsDeletingPhoto] = useState(false);
-  const [isDeleteTrackerOpen, setIsDeleteTrackerOpen] = useState(false);
-  const [isDeletingTracker, setIsDeletingTracker] = useState(false);
 
-  // Full-screen image viewer modal state
   const [previewModal, setPreviewModal] = useState<{
     imageUrl: string;
     title?: string;
@@ -119,50 +60,84 @@ export const TrackerDetailPage: React.FC = () => {
     note?: string;
   } | null>(null);
 
-  const confirmDeleteTracker = async () => {
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 2200);
+  };
+
+  useEffect(() => {
+    if (cachedTracker && !tracker) {
+      setTracker(cachedTracker);
+      if (cachedTracker.photos) setPhotos(cachedTracker.photos);
+      setLoading(false);
+    }
+  }, [cachedTracker]);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      if (!id) return;
+      try {
+        const [trackerRes, photosRes] = await Promise.all([
+          api.getTrackerById(id),
+          api.getTrackerPhotos(id),
+        ]);
+        if (!active) return;
+        if (trackerRes.success && trackerRes.data) setTracker(trackerRes.data);
+        if (photosRes.success && photosRes.data) setPhotos(photosRes.data);
+      } catch (err) {
+        console.error('Failed to load tracker details:', err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    load();
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  const handleToggleStatus = async () => {
     if (!tracker) return;
-    setIsDeletingTracker(true);
+    const next = tracker.status === 'paused' ? 'active' : 'paused';
+    setTracker({ ...tracker, status: next });
+    setMenuOpen(false);
     try {
-      await deleteTracker(tracker._id);
+      await api.updateTrackerStatus(tracker._id, next);
       refreshDashboard(true);
-      navigate('/trackers', { state: { toastMessage: 'Tracker deleted' } });
-    } catch (err) {
-      console.error('Failed to delete tracker:', err);
-      setIsDeletingTracker(false);
+      showToast(next === 'paused' ? 'Tracker paused' : 'Tracker resumed');
+    } catch {
+      showToast('Updated');
     }
   };
 
-  const handleDeletePhoto = (photoId: string, photoUrl?: string, dateStr?: string) => {
-    setPhotoToDelete({ photoId, photoUrl, dateStr });
+  const handleDeleteTrackerNow = async () => {
+    if (!tracker) return;
+    await deleteTracker(tracker._id);
+    navigate('/trackers', { state: { toastMessage: 'Tracker deleted' } });
   };
 
   const confirmDeletePhoto = async () => {
     if (!id || !photoToDelete) return;
     setIsDeletingPhoto(true);
+    setPhotos((prev) => prev.filter((p) => p._id !== photoToDelete.photoId));
     try {
       await api.deletePhoto(id, photoToDelete.photoId);
-      setPhotos((prev) => prev.filter((p) => p._id !== photoToDelete.photoId));
       refreshDashboard(true);
-      showToast('Photograph permanently deleted');
-      setPhotoToDelete(null);
-    } catch (err) {
-      setPhotos((prev) => prev.filter((p) => p._id !== photoToDelete.photoId));
-      showToast('Photograph deleted');
-      setPhotoToDelete(null);
+      showToast('Entry deleted');
+    } catch {
+      showToast('Entry deleted');
     } finally {
       setIsDeletingPhoto(false);
+      setPhotoToDelete(null);
     }
   };
 
-  // Streaks & Stats Calculation (Section 6)
-  const localTodayStr = new Intl.DateTimeFormat('en-CA').format(new Date());
-
-  const computedStreak = useMemo(() => {
+  const currentStreak = useMemo(() => {
     if (!photos || photos.length === 0) return tracker?.currentStreak || 0;
     const dateSet = new Set(photos.map((p) => p.captureDateStr?.split('T')[0]).filter(Boolean) as string[]);
     let streak = 0;
-    let checkDate = new Date(localTodayStr + 'T00:00:00Z');
-
+    const checkDate = new Date(localTodayStr + 'T00:00:00Z');
     if (dateSet.has(localTodayStr)) {
       while (dateSet.has(checkDate.toISOString().split('T')[0])) {
         streak++;
@@ -178,22 +153,14 @@ export const TrackerDetailPage: React.FC = () => {
     return Math.max(streak, tracker?.currentStreak || 0, photos.length > 0 ? 1 : 0);
   }, [photos, tracker, localTodayStr]);
 
-  const currentStreak = computedStreak;
   const longestStreak = Math.max(tracker?.longestStreak || 0, currentStreak, photos.length > 0 ? 1 : 0);
-
-  // Badges (7, 14, 30, 60, 100 days)
-  const badgeMilestones = [7, 14, 30, 60, 100];
-  const nextBadge = badgeMilestones.find((b) => b > currentStreak) || 200;
-  const prevBadge = [...badgeMilestones].reverse().find((b) => b <= currentStreak) || 0;
-  const streakProgress = Math.min(
-    100,
-    Math.round(((currentStreak - prevBadge) / (nextBadge - prevBadge)) * 100)
-  );
-
-  // Consistency %
   const consistencyRate = tracker?.completionRate || (photos.length > 0 ? 86 : 0);
 
-  // 8-week rolling bars (Section 5, 6)
+  const badgeMilestones = [7, 14, 30, 60, 100];
+  const nextMilestones = [7, 14, 30, 60, 100, 200, 365];
+  const nextMs = nextMilestones.find((m) => m > currentStreak) || 365;
+  const msPercent = Math.min(100, Math.round((currentStreak / nextMs) * 100));
+
   const eightWeekBars = useMemo(() => {
     const bars = [];
     const now = new Date();
@@ -208,10 +175,9 @@ export const TrackerDetailPage: React.FC = () => {
 
       const labelDate = new Date();
       labelDate.setDate(labelDate.getDate() - endDaysAgo);
-      const label = `${labelDate.getMonth() + 1}/${labelDate.getDate()}`;
+      const label = labelDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
       bars.push({
-        weekIndex: 7 - w,
         count: Math.min(7, count),
         isCurrentWeek: w === 0,
         label,
@@ -220,7 +186,6 @@ export const TrackerDetailPage: React.FC = () => {
     return bars;
   }, [photos]);
 
-  // Calendar calculations (Section 5)
   const calDate = useMemo(() => {
     const d = new Date();
     d.setMonth(d.getMonth() + calMonthOffset);
@@ -228,11 +193,10 @@ export const TrackerDetailPage: React.FC = () => {
   }, [calMonthOffset]);
 
   const calYear = calDate.getFullYear();
-  const calMonth = calDate.getMonth(); // 0-11
-  const calMonthName = calDate.toLocaleString('en-US', { month: 'long', year: 'numeric' });
-
+  const calMonth = calDate.getMonth();
+  const calLabel = calDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   const daysInCalMonth = new Date(calYear, calMonth + 1, 0).getDate();
-  const firstDayOfWeek = new Date(calYear, calMonth, 1).getDay(); // 0=Sun, ..., 6=Sat
+  const firstDayOfWeek = new Date(calYear, calMonth, 1).getDay();
 
   const calPhotoMap = useMemo(() => {
     const map = new Map<string, Photo>();
@@ -253,7 +217,7 @@ export const TrackerDetailPage: React.FC = () => {
 
   if (loading && !tracker) {
     return (
-      <div className="app-container min-h-screen flex flex-col items-center justify-center bg-[var(--bg)] text-[var(--tx)]">
+      <div className="app-container min-h-screen flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-[var(--pr)] border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -261,430 +225,368 @@ export const TrackerDetailPage: React.FC = () => {
 
   if (!tracker) {
     return (
-      <div className="app-container min-h-screen flex flex-col items-center justify-center gap-3 p-6 bg-[var(--bg)] text-[var(--tx)]">
-        <span className="font-bold text-base">Tracker not found</span>
-        <Link to="/trackers" className="px-4 py-2 rounded-full bg-[var(--tx)] text-[var(--bg)] text-xs font-semibold">
-          Back to Trackers
-        </Link>
+      <div className="app-container min-h-screen flex flex-col items-center justify-center gap-4 p-6">
+        <ProoflyBuddy variant={1} size={90} />
+        <div className="d text-[24px]">Tracker not found</div>
+        <button type="button" className="btn" style={{ maxWidth: 220 }} onClick={() => navigate('/trackers')}>
+          Back to trackers
+        </button>
       </div>
     );
   }
 
-  const coverUrl = tracker.coverImage || (tracker.latestPhoto ? getImageUrl(tracker.latestPhoto.imageUrl) : getCinematicPlaceholderUrl(0, 800, 300));
-  const avatarUrl = tracker.coverImage || (tracker.latestPhoto ? getImageUrl(tracker.latestPhoto.imageUrl) : getCinematicPlaceholderUrl(1, 200, 200));
+  const buddyVariant = getBuddyIndex(tracker);
+  const heroMessage =
+    currentStreak === 0 ? 'Let’s start today!' : `${currentStreak}-day streak! Keep it up!`;
 
   return (
-    <div className="app-container min-h-screen flex flex-col pb-[90px] bg-[var(--bg)] text-[var(--tx)]">
-        {/* 1. Sticky Header with Back, Name, "N days documented", Share & More */}
-        <header className="sticky top-0 z-30 h-14 bg-[var(--navbg)] backdrop-blur-xl border-b border-[var(--bd)] px-4 flex items-center justify-between">
-          <div className="flex items-center gap-3 min-w-0">
-            <Link
-              to="/trackers"
-              aria-label="Back"
-              className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--tx)] hover:bg-[var(--chip)] transition-colors shrink-0 -ml-1"
-            >
-              <ArrowLeft size={18} />
-            </Link>
-            <div className="flex flex-col min-w-0">
-              <span className="font-bold text-sm text-[var(--tx)] truncate leading-snug">
-                {tracker.name}
-              </span>
-              <span className="text-[11px] text-[var(--tx2)] leading-none">
-                {photos.length} days documented
-              </span>
-            </div>
-          </div>
+    <div className="app-container fd min-h-screen">
+      {/* Sticky Frosted Header */}
+      <header
+        className="sticky top-0 z-20 flex items-center justify-between px-3.5 py-2"
+        style={{
+          background: 'var(--navbg)',
+          backdropFilter: 'blur(14px)',
+          WebkitBackdropFilter: 'blur(14px)',
+          paddingTop: 'calc(env(safe-area-inset-top, 0px) + 8px)',
+        }}
+      >
+        <button
+          type="button"
+          className="cb"
+          aria-label="Back"
+          onClick={() => navigate('/trackers')}
+        >
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+        </button>
 
-          <div className="flex items-center gap-1.5 relative">
-            <Link
-              to={`/tracker/${tracker._id}/share`}
-              aria-label="Share streak"
-              className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--tx2)] hover:text-[var(--tx)] hover:bg-[var(--chip)] transition-colors"
-            >
-              <Share2 size={17} />
-            </Link>
-
-            <button
-              onClick={() => {
-                setIsMoreOpen(!isMoreOpen);
-                setDeleteConfirmStep(false);
-              }}
-              aria-label="More options"
-              className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--tx2)] hover:text-[var(--tx)] hover:bg-[var(--chip)] transition-colors"
-            >
-              <MoreVertical size={17} />
-            </button>
-
-            {/* More Menu Dropdown */}
-            <AnimatePresence>
-              {isMoreOpen && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.92, y: -6 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.92, y: -6 }}
-                  transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                  className="absolute right-0 top-10 w-52 rounded-2xl bg-[var(--card)] border border-[var(--bd)] shadow-2xl p-1.5 z-50 flex flex-col gap-1 origin-top-right"
-                >
-                  <button
-                    onClick={handleToggleStatus}
-                    className="w-full px-3 py-2 text-left text-xs font-semibold rounded-xl text-[var(--tx)] hover:bg-[var(--chip)] flex items-center gap-2 transition-colors"
-                  >
-                    {tracker.status === 'paused' ? <Play size={14} /> : <Pause size={14} />}
-                    {tracker.status === 'paused' ? 'Resume Tracker' : 'Pause Tracker'}
-                  </button>
-                  <Link
-                    to={`/edit/${tracker._id}`}
-                    className="w-full px-3 py-2 text-left text-xs font-semibold rounded-xl text-[var(--tx)] hover:bg-[var(--chip)] flex items-center gap-2 transition-colors"
-                  >
-                    <Edit2 size={14} /> Edit details
-                  </Link>
-                  <button
-                    onClick={() => {
-                      setIsMoreOpen(false);
-                      setIsDeleteTrackerOpen(true);
-                    }}
-                    className="w-full px-3 py-2 text-left text-xs font-semibold rounded-xl text-[var(--er)] hover:bg-[var(--er)]/10 flex items-center gap-2 transition-colors"
-                  >
-                    <Trash2 size={14} />
-                    Delete tracker
-                  </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </header>
-
-        {/* 2. Profile Header (Cover 110-120px, avatar 84px overlapping cover by 42px) */}
-        <div className="flex flex-col relative bg-[var(--bg)] border-b border-[var(--bd)] pb-4">
-          {/* Cover */}
-          <div className="relative w-full h-[120px] bg-[var(--card)] overflow-hidden">
-            <motion.img
-              initial={{ scale: 1.06, opacity: 0.8 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.45, ease: 'easeOut' }}
-              src={coverUrl}
-              alt="Cover"
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-          </div>
-
-          {/* Avatar & Action Pills */}
-          <div className="px-4 flex items-end justify-between -mt-[42px] relative z-10">
-            {/* Avatar 84px with 4px --bg ring */}
-            <motion.div
-              initial={{ scale: 0.85, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-              className="w-[84px] h-[84px] rounded-full overflow-hidden bg-[var(--card)] border-4 border-[var(--bg)] shadow-md shrink-0"
-            >
-              <img src={avatarUrl} alt={tracker.name} className="w-full h-full object-cover" />
-            </motion.div>
-
-            {/* Edit and Pause pills at the right */}
-            <div className="flex items-center gap-2 mb-1">
-              <Link
-                to={`/edit/${tracker._id}`}
-                className="h-8 px-4 rounded-full border border-[var(--bd)] bg-transparent text-xs font-semibold text-[var(--tx)] hover:bg-[var(--chip)] transition-colors flex items-center justify-center"
-              >
-                Edit
-              </Link>
-              <button
-                onClick={handleToggleStatus}
-                className="h-8 px-4 rounded-full border border-[var(--bd)] bg-transparent text-xs font-semibold text-[var(--tx)] hover:bg-[var(--chip)] transition-colors flex items-center justify-center"
-              >
-                {tracker.status === 'paused' ? 'Resume' : 'Pause'}
-              </button>
-            </div>
-          </div>
-
-          {/* Name, Subtitle, Description & Stats Line */}
-          <div className="px-4 pt-3 flex flex-col gap-1.5">
-            <h1 className="font-bold text-[24px] leading-tight text-[var(--tx)] tracking-[-0.02em]">
-              {tracker.name}
-            </h1>
-            <span className="text-[14px] text-[var(--tx2)] font-medium">
-              {tracker.category} • Since {new Date(tracker.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-            </span>
-            {tracker.description && (
-              <p className="text-[15px] leading-[1.45] text-[var(--tx)] mt-1">
-                {tracker.description}
-              </p>
-            )}
-
-            {/* Stats Line: "6 streak 6 longest 86% consistent" with streak in amber */}
-            <div className="flex items-center gap-3 text-[14px] text-[var(--tx2)] mt-2">
-              <span>
-                <strong className="text-[var(--vt)] font-bold">{currentStreak}</strong> streak
-              </span>
-              <span>•</span>
-              <span>
-                <strong className="text-[var(--tx)] font-bold">{longestStreak}</strong> longest
-              </span>
-              <span>•</span>
-              <span>
-                <strong className="text-[var(--tx)] font-bold">{consistencyRate}%</strong> consistent
-              </span>
-            </div>
-          </div>
+        <div className="text-[16px] font-extrabold text-center flex-1 truncate px-2">
+          {tracker.name}
         </div>
 
-        {/* 3. Underline Tabs: Overview / Calendar / Photos */}
-        <div className="sticky top-14 z-20 bg-[var(--navbg)] backdrop-blur-xl border-b border-[var(--bd)]">
-          <div className="flex h-[50px] relative">
-            {(['overview', 'calendar', 'photos'] as const).map((tab) => {
-              const label = tab.charAt(0).toUpperCase() + tab.slice(1);
-              const isActive = activeTab === tab;
+        <button
+          type="button"
+          className="cb"
+          aria-label="More options"
+          onClick={() => {
+            setMenuOpen(!menuOpen);
+            setConfirmDelInline(false);
+          }}
+        >
+          <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="5" cy="12" r="1" />
+            <circle cx="12" cy="12" r="1" />
+            <circle cx="19" cy="12" r="1" />
+          </svg>
+        </button>
+      </header>
+
+      {/* Expandable Inline Options Menu */}
+      {menuOpen && (
+        <div className="mx-4 mt-1.5 bg-[var(--card)] rounded-[24px] p-2.5 flex flex-col gap-2 fd">
+          <button
+            type="button"
+            className="btn2"
+            style={{ height: 46, background: 'var(--bg)' }}
+            onClick={() => navigate(`/edit/${tracker._id}`)}
+          >
+            Edit tracker
+          </button>
+          <button
+            type="button"
+            className="btn2"
+            style={{ height: 46, background: 'var(--bg)' }}
+            onClick={handleToggleStatus}
+          >
+            {tracker.status === 'paused' ? 'Resume tracker' : 'Pause tracker'}
+          </button>
+          <button
+            type="button"
+            className="btn2"
+            style={{ height: 46, background: 'var(--bg)' }}
+            onClick={() => navigate(`/tracker/${tracker._id}/share`)}
+          >
+            Share streak
+          </button>
+          {!confirmDelInline ? (
+            <button
+              type="button"
+              className="btn2"
+              style={{ height: 46, background: 'var(--bg)', color: 'var(--er)' }}
+              onClick={() => setConfirmDelInline(true)}
+            >
+              Delete tracker
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn"
+              style={{ height: 46, background: 'var(--er)', color: '#fff' }}
+              onClick={handleDeleteTrackerNow}
+            >
+              Tap again to delete for good
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Confetti + Wiggling Mascot Hero */}
+      <div className="relative h-[250px] mt-1 overflow-hidden">
+        <span className="cfl" style={{ left: '8%', top: '8%', width: 10, height: 10, borderRadius: '50%', background: '#E23DA3', animationDelay: '0s' }} />
+        <svg className="cfl" aria-hidden="true" style={{ left: '86%', top: '6%', animationDelay: '0.4s' }} width="14" height="14" viewBox="0 0 10 10"><path d="M5 1 L9 9 H1 Z" fill="#3B7BE8" /></svg>
+        <svg className="cfl" aria-hidden="true" style={{ left: '20%', top: '30%', animationDelay: '0.8s' }} width="14" height="14" viewBox="0 0 10 10"><path d="M5 0 V10 M0 5 H10 M1.5 1.5 L8.5 8.5 M8.5 1.5 L1.5 8.5" stroke="#8B4CE0" strokeWidth="1.6" strokeLinecap="round" /></svg>
+        <span className="cfl" style={{ left: '78%', top: '24%', width: 12, height: 12, borderRadius: '50%', background: '#E8C13A', animationDelay: '1.2s' }} />
+        <svg className="cfl" aria-hidden="true" style={{ left: '92%', top: '46%', animationDelay: '0.2s' }} width="12" height="12" viewBox="0 0 10 10"><path d="M5 0 V10 M0 5 H10 M1.5 1.5 L8.5 8.5 M8.5 1.5 L1.5 8.5" stroke="#E23DA3" strokeWidth="1.6" strokeLinecap="round" /></svg>
+        <svg className="cfl" aria-hidden="true" style={{ left: '4%', top: '50%', animationDelay: '0.6s' }} width="14" height="14" viewBox="0 0 10 10"><path d="M5 1 L9 9 H1 Z" fill="#E8C13A" /></svg>
+        <svg className="cfl" aria-hidden="true" style={{ left: '60%', top: '4%', animationDelay: '1s' }} width="12" height="12" viewBox="0 0 10 10"><path d="M5 0 V10 M0 5 H10 M1.5 1.5 L8.5 8.5 M8.5 1.5 L1.5 8.5" stroke="#3F9A4B" strokeWidth="1.6" strokeLinecap="round" /></svg>
+        <span className="cfl" style={{ left: '46%', top: '40%', width: 9, height: 9, borderRadius: '50%', background: '#3B7BE8', animationDelay: '1.4s' }} />
+        <svg className="cfl" aria-hidden="true" style={{ left: '70%', top: '52%', animationDelay: '0.3s' }} width="12" height="12" viewBox="0 0 10 10"><path d="M5 1 L9 9 H1 Z" fill="#8B4CE0" /></svg>
+
+        <SpeechBubble
+          tail="left"
+          style={{ position: 'absolute', right: 20, top: 14, maxWidth: 205, transform: 'rotate(-2deg)', zIndex: 2 }}
+        >
+          {heroMessage}
+        </SpeechBubble>
+
+        <div style={{ position: 'absolute', left: '50%', marginLeft: -75, bottom: 20 }}>
+          <ProoflyBuddy variant={buddyVariant} size={150} withArms anim="wig" />
+        </div>
+
+        <div
+          style={{
+            position: 'absolute',
+            left: '50%',
+            marginLeft: -60,
+            bottom: 8,
+            width: 120,
+            height: 12,
+            borderRadius: '50%',
+            background: 'var(--tx)',
+            opacity: 0.12,
+          }}
+        />
+      </div>
+
+      {/* Streak Summary & Progress Bar */}
+      <div className="px-4">
+        <div className="flex items-center gap-2 bg-[var(--card)] rounded-[20px] px-4 py-3.5 text-[16px] font-bold">
+          <span className="text-[var(--vt)] flex">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+              <path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z" />
+            </svg>
+          </span>
+          <span className="num">
+            {currentStreak} {currentStreak === 1 ? 'day' : 'days'}
+          </span>
+          <span className="text-[var(--tx2)] font-medium text-[14px] ml-auto">
+            Next badge: {nextMs}
+          </span>
+        </div>
+
+        <div className="h-[10px] rounded-[5px] bg-[var(--miss)] mx-1 mt-2.5 overflow-hidden">
+          <div
+            className="h-full rounded-[4px] bg-[var(--pr)] transition-all duration-500"
+            style={{ width: `${msPercent}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Pill Tabs */}
+      <div className="ptabs mx-4 my-[18px]">
+        <button
+          type="button"
+          className={`tab ${activeTab === 'overview' ? 'on' : ''}`}
+          onClick={() => setActiveTab('overview')}
+        >
+          Stats
+        </button>
+        <button
+          type="button"
+          className={`tab ${activeTab === 'calendar' ? 'on' : ''}`}
+          onClick={() => setActiveTab('calendar')}
+        >
+          Calendar
+        </button>
+        <button
+          type="button"
+          className={`tab ${activeTab === 'photos' ? 'on' : ''}`}
+          onClick={() => setActiveTab('photos')}
+        >
+          Photos
+        </button>
+      </div>
+
+      {/* ================= STATS TAB ================= */}
+      {activeTab === 'overview' && (
+        <div className="px-4 fd">
+          <div className="d text-[22px] mb-2.5">Helpful stats</div>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-3 bg-[var(--card)] rounded-[20px] px-3.5 py-3">
+              <span className="w-[38px] h-[38px] rounded-[12px] bg-[var(--tint)] text-[var(--tx)] flex items-center justify-center shrink-0">
+                <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z" />
+                </svg>
+              </span>
+              <span className="flex-1 text-[16px] font-semibold">Longest streak</span>
+              <span className="d num text-[22px]">{longestStreak}</span>
+            </div>
+
+            <div className="flex items-center gap-3 bg-[var(--card)] rounded-[20px] px-3.5 py-3">
+              <span className="w-[38px] h-[38px] rounded-[12px] bg-[var(--cal)] text-[var(--tx)] flex items-center justify-center shrink-0">
+                <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12l4.5 4.5L19 7" />
+                </svg>
+              </span>
+              <span className="flex-1 text-[16px] font-semibold">Total completed</span>
+              <span className="d num text-[22px]">{photos.length}</span>
+            </div>
+
+            <div className="flex items-center gap-3 bg-[var(--card)] rounded-[20px] px-3.5 py-3">
+              <span className="w-[38px] h-[38px] rounded-[12px] bg-[var(--chip)] text-[var(--tx)] flex items-center justify-center shrink-0">
+                <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 20V10M12 20V4M19 20v-7" />
+                </svg>
+              </span>
+              <span className="flex-1 text-[16px] font-semibold">Consistency</span>
+              <span className="d num text-[22px]">{consistencyRate}%</span>
+            </div>
+
+            <div className="flex items-center gap-3 bg-[var(--card)] rounded-[20px] px-3.5 py-3">
+              <span className="w-[38px] h-[38px] rounded-[12px] bg-[var(--tint)] text-[var(--tx)] flex items-center justify-center shrink-0">
+                <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3.5" y="5" width="17" height="15" rx="3" />
+                  <path d="M3.5 10h17M8 3v4M16 3v4" />
+                </svg>
+              </span>
+              <span className="flex-1 text-[16px] font-semibold">This month</span>
+              <span className="d num text-[22px]">
+                {completedInCalMonth}/{daysInCalMonth}
+              </span>
+            </div>
+          </div>
+
+          {/* Last 8 Weeks */}
+          <div className="mt-[22px] bg-[var(--card)] rounded-[28px] p-[18px]">
+            <div className="flex justify-between items-baseline">
+              <div className="d text-[20px]">Last 8 weeks</div>
+              <span className="text-[13px] text-[var(--tx2)]">
+                Best week {Math.max(...eightWeekBars.map((b) => b.count), 0)}/7
+              </span>
+            </div>
+
+            <div className="grid grid-cols-8 gap-2 items-end mt-4 h-[96px]">
+              {eightWeekBars.map((b, i) => (
+                <div
+                  key={i}
+                  style={{
+                    width: '100%',
+                    borderRadius: 7,
+                    height: Math.max(5, Math.round((b.count / 7) * 92)),
+                    background: b.isCurrentWeek ? 'var(--pr)' : 'var(--done)',
+                  }}
+                />
+              ))}
+            </div>
+
+            <div className="grid grid-cols-8 gap-2 mt-1.5 text-[10px] text-[var(--tx2)] text-center">
+              {eightWeekBars.map((b, i) => (
+                <span key={i}>{b.label}</span>
+              ))}
+            </div>
+          </div>
+
+          {/* Badges */}
+          <div className="mt-[22px] flex justify-between items-baseline">
+            <div className="d text-[20px]">Badges</div>
+            <span className="text-[13px] text-[var(--tx2)]">
+              {badgeMilestones.filter((m) => longestStreak >= m || currentStreak >= m).length} of 5 earned
+            </span>
+          </div>
+
+          <div className="grid grid-cols-5 mt-3.5 text-center">
+            {badgeMilestones.map((m) => {
+              const earned = longestStreak >= m || currentStreak >= m;
               return (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`flex-1 h-full flex flex-col items-center justify-center font-bold text-[15px] transition-colors relative ${
-                    isActive ? 'text-[var(--tx)]' : 'text-[var(--tx2)] hover:text-[var(--tx)]'
-                  }`}
-                >
-                  {label}
-                  {isActive && (
-                    <motion.div
-                      layoutId="trackerTabUnderline"
-                      className="tab-underline-indicator absolute bottom-0"
-                    />
-                  )}
-                </button>
+                <div key={m}>
+                  <div
+                    style={{
+                      width: 46,
+                      height: 46,
+                      borderRadius: '50%',
+                      margin: '0 auto 6px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 15,
+                      fontWeight: 700,
+                      background: earned ? 'var(--pr)' : 'var(--chip)',
+                      color: earned ? 'var(--on)' : 'var(--tx2)',
+                      border: earned ? 'none' : '1.5px dashed var(--bd)',
+                    }}
+                  >
+                    {m}
+                  </div>
+                  <div className="text-[11px] text-[var(--tx2)]">{m} days</div>
+                </div>
               );
             })}
           </div>
         </div>
+      )}
 
-        {/* 4. Tab Views */}
-        <AnimatePresence mode="wait">
-        {activeTab === 'overview' && (
-          /* ================= OVERVIEW TAB ================= */
-          <motion.main
-            key="overview-tab"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="p-4 flex flex-col gap-6"
-          >
-            {/* Streak Block */}
-            <motion.section
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25 }}
-              className="p-5 rounded-[22px] bg-[var(--card)] border border-[var(--bd)] flex flex-col gap-4 shadow-sm"
-            >
-              <div className="flex items-center gap-3">
-                <motion.div
-                  animate={{ scale: [1, 1.08, 1] }}
-                  transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
-                  className="w-12 h-12 rounded-full bg-[var(--tint)] flex items-center justify-center text-[var(--vt)] shrink-0"
-                >
-                  <Flame size={26} />
-                </motion.div>
-                <div className="flex flex-col">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="font-bold text-[36px] leading-none text-[var(--vt)] tabular-nums">
-                      {currentStreak}
-                    </span>
-                    <span className="text-sm font-semibold text-[var(--tx2)]">
-                      {currentStreak === 1 ? 'day' : 'days'}
-                    </span>
-                  </div>
-                  <span className="text-xs text-[var(--tx2)] mt-0.5">
-                    {currentStreak > 0 ? 'Great start. Keep it going.' : 'Ready for Day 1'}
-                  </span>
-                </div>
-              </div>
-
-              {/* Progress Bar with Next badge info */}
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-[var(--tx2)]">Next badge: {nextBadge} days</span>
-                  <span className="font-semibold text-[var(--tx)]">{currentStreak} / {nextBadge}</span>
-                </div>
-                <div className="w-full h-2 rounded-full bg-[var(--chip)] overflow-hidden">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${Math.min(100, Math.round((currentStreak / nextBadge) * 100))}%` }}
-                    transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
-                    className="h-full bg-[var(--pr)] rounded-full"
-                  />
-                </div>
-              </div>
-            </motion.section>
-
-            {/* 2 x 2 Stat Grid (Hairline Grid) */}
-            <section className="grid grid-cols-2 gap-2.5">
-              {[
-                { label: 'Longest streak', value: longestStreak },
-                { label: 'Total completed', value: photos.length },
-                { label: 'Consistency', value: `${consistencyRate}%` },
-                { label: 'This month', value: `${completedInCalMonth}/${daysInCalMonth}` },
-              ].map((stat, idx) => (
-                <motion.div
-                  key={stat.label}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.05 + idx * 0.04, type: 'spring', stiffness: 360, damping: 26 }}
-                  whileHover={{ y: -2 }}
-                  className="p-4 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex flex-col justify-between min-h-[86px]"
-                >
-                  <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
-                    {stat.label}
-                  </span>
-                  <span className="font-bold text-[28px] text-[var(--tx)] tabular-nums">
-                    {stat.value}
-                  </span>
-                </motion.div>
-              ))}
-            </section>
-
-            {/* 8-Week Bars */}
-            <section className="p-4 rounded-[20px] bg-[var(--card)] border border-[var(--bd)] flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
-                  Last 8 weeks
-                </span>
-                <span className="text-xs text-[var(--tx2)]">
-                  Best week {Math.max(...eightWeekBars.map((b) => b.count), 0)}/7
-                </span>
-              </div>
-              <div className="flex items-end justify-between h-[96px] pt-2 px-1">
-                {eightWeekBars.map((b, idx) => {
-                  const barHeight = Math.max(8, (b.count / 7) * 92);
-                  return (
-                    <div key={idx} className="flex flex-col items-center gap-1.5 flex-1">
-                      <div className="w-full flex items-end justify-center h-[92px]">
-                        <motion.div
-                          initial={{ height: 0, opacity: 0.4 }}
-                          animate={{ height: barHeight, opacity: 1 }}
-                          transition={{
-                            duration: 0.45,
-                            delay: 0.08 + idx * 0.045,
-                            ease: [0.22, 1, 0.36, 1],
-                          }}
-                          className={`w-3.5 rounded-[3px] ${
-                            b.isCurrentWeek ? 'bg-[var(--pr)] shadow-[0_0_8px_rgba(45,212,167,0.3)]' : 'bg-[var(--done)]'
-                          }`}
-                          title={`${b.count} days completed`}
-                        />
-                      </div>
-                      <span className="text-[10px] text-[var(--tx2)] font-mono">
-                        {b.label}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Badges (7, 14, 30, 60, 100 days) */}
-            <section className="p-4 rounded-[20px] bg-[var(--card)] border border-[var(--bd)] flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[var(--tx2)]">
-                  Badges
-                </span>
-                <span className="text-xs text-[var(--tx2)]">
-                  {badgeMilestones.filter((m) => currentStreak >= m || longestStreak >= m).length} of 5 earned
-                </span>
-              </div>
-              <div className="flex items-center justify-between px-1">
-                {badgeMilestones.map((m, idx) => {
-                  const isEarned = currentStreak >= m || longestStreak >= m;
-                  return (
-                    <motion.div
-                      key={m}
-                      initial={{ scale: 0.85, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      transition={{ delay: 0.08 + idx * 0.05, type: 'spring', stiffness: 380, damping: 22 }}
-                      whileHover={isEarned ? { scale: 1.08, y: -2 } : undefined}
-                      className="flex flex-col items-center gap-1.5"
-                    >
-                      <div
-                        className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm transition-all ${
-                          isEarned
-                            ? 'bg-[var(--pr)] text-[var(--on)] shadow-md shadow-[var(--pr)]/25'
-                            : 'border-2 border-dashed border-[var(--bd)] text-[var(--tx2)] opacity-40'
-                        }`}
-                      >
-                        {m}d
-                      </div>
-                      <span className="text-[10px] font-medium text-[var(--tx2)]">
-                        {isEarned ? 'Earned' : 'Locked'}
-                      </span>
-                    </motion.div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* "Share your streak" Accent Pill Button */}
-            <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.97 }}>
-              <Link
-                to={`/tracker/${tracker._id}/share`}
-                className="h-[50px] rounded-full bg-[var(--pr)] text-[var(--on)] font-semibold text-[15px] flex items-center justify-center gap-2 hover:opacity-90 transition-all shadow-md shadow-[var(--pr)]/20"
-              >
-                <Share2 size={17} /> Share your streak
-              </Link>
-            </motion.div>
-          </motion.main>
-        )}
-
-        {activeTab === 'calendar' && (
-          /* ================= CALENDAR TAB ================= */
-          <motion.main
-            key="calendar-tab"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="p-4 flex flex-col gap-4"
-          >
-            {/* Month Header Navigation */}
-            <div className="flex items-center justify-between py-1">
-              <div className="flex flex-col">
-                <h2 className="font-bold text-lg text-[var(--tx)]">{calMonthName}</h2>
-                <span className="text-xs text-[var(--tx2)]">
+      {/* ================= CALENDAR TAB ================= */}
+      {activeTab === 'calendar' && (
+        <div className="px-4 fd">
+          <div className="bg-[var(--card)] rounded-[28px] p-[18px]">
+            <div className="flex justify-between items-center">
+              <div>
+                <div className="d text-[22px]">{calLabel}</div>
+                <div className="text-[13px] text-[var(--tx2)] mt-0.5">
                   {completedInCalMonth} of {daysInCalMonth} days completed
-                </span>
+                </div>
               </div>
-
-              <div className="flex items-center gap-1">
+              <div className="flex gap-1.5">
                 <button
-                  onClick={() => setCalMonthOffset((o) => Math.max(-11, o - 1))}
+                  type="button"
+                  className="cb"
+                  aria-label="Previous month"
                   disabled={calMonthOffset <= -11}
-                  aria-label="Previous Month"
-                  className="w-8 h-8 rounded-full bg-[var(--chip)] flex items-center justify-center text-[var(--tx)] hover:bg-[var(--bd)] disabled:opacity-30 transition-colors"
+                  onClick={() => setCalMonthOffset((o) => Math.max(-11, o - 1))}
+                  style={{ fontSize: 22, background: 'var(--bg)' }}
                 >
-                  <ChevronLeft size={16} />
+                  ‹
                 </button>
                 <button
-                  onClick={() => setCalMonthOffset((o) => Math.min(0, o + 1))}
+                  type="button"
+                  className="cb"
+                  aria-label="Next month"
                   disabled={calMonthOffset >= 0}
-                  aria-label="Next Month"
-                  className="w-8 h-8 rounded-full bg-[var(--chip)] flex items-center justify-center text-[var(--tx)] hover:bg-[var(--bd)] disabled:opacity-30 transition-colors"
+                  onClick={() => setCalMonthOffset((o) => Math.min(0, o + 1))}
+                  style={{ fontSize: 22, background: 'var(--bg)' }}
                 >
-                  <ChevronRight size={16} />
+                  ›
                 </button>
               </div>
             </div>
 
-            {/* 7 Columns Grid (S M T W T F S) */}
-            <div className="grid grid-cols-7 gap-1.5 text-center">
-              {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, i) => (
-                <span key={i} className="text-xs font-semibold text-[var(--tx2)] py-1">
-                  {day}
-                </span>
-              ))}
+            <div className="grid grid-cols-7 gap-1.5 mt-3.5 text-center text-[11px] text-[var(--tx2)] font-bold">
+              <span>S</span>
+              <span>M</span>
+              <span>T</span>
+              <span>W</span>
+              <span>T</span>
+              <span>F</span>
+              <span>S</span>
+            </div>
 
-              {/* Blank offset cells */}
+            <div className="grid grid-cols-7 gap-1.5 mt-2">
               {Array.from({ length: firstDayOfWeek }).map((_, i) => (
-                <div key={`blank-${i}`} className="h-14 rounded-xl" />
+                <div key={`blank-${i}`} className="h-[56px]" />
               ))}
 
-              {/* Day Cells */}
               {Array.from({ length: daysInCalMonth }).map((_, idx) => {
                 const dayNum = idx + 1;
                 const dStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
@@ -692,351 +594,329 @@ export const TrackerDetailPage: React.FC = () => {
                 const isToday = dStr === localTodayStr;
                 const isSelected = selectedCalDay === dStr;
                 const isFuture = dStr > localTodayStr;
-
                 const photoUrl = photo?.imageUrl ? getImageUrl(photo.imageUrl) : null;
 
                 return (
-                  <motion.button
+                  <button
                     key={dStr}
-                    whileTap={{ scale: 0.9 }}
+                    type="button"
                     onClick={() => {
                       if (isFuture) {
-                        showToast('Cannot view future date');
+                        showToast('That day is still ahead.');
                         return;
                       }
-                      setSelectedCalDay(isSelected ? null : dStr);
+                      setSelectedCalDay(dStr);
                     }}
-                    className={`h-14 rounded-xl relative overflow-hidden flex items-center justify-center transition-all ${
-                      isSelected ? 'ring-2 ring-[var(--tx)] scale-[1.03]' : ''
-                    } ${isToday ? 'border-2 border-[var(--pr)]' : 'border border-[var(--bd)]/40'} ${
-                      isFuture ? 'opacity-35 bg-[var(--chip)]/30' : 'bg-[var(--card)]'
-                    }`}
+                    style={{
+                      position: 'relative',
+                      display: 'block',
+                      height: 56,
+                      border: 0,
+                      padding: 0,
+                      borderRadius: 12,
+                      overflow: 'hidden',
+                      background: photo && !photoUrl ? 'var(--cal)' : 'var(--bg)',
+                      opacity: isFuture ? 0.4 : 1,
+                      outline: isToday ? '2px solid var(--pt)' : 'none',
+                      outlineOffset: 1,
+                      boxShadow: isSelected ? '0 0 0 2px var(--tx)' : 'none',
+                    }}
                   >
-                    {photoUrl ? (
-                      <>
-                        <img src={photoUrl} alt={`Day ${dayNum}`} className="w-full h-full object-cover" />
-                        <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-bold text-white">
-                          {dayNum}
-                        </span>
-                      </>
-                    ) : photo ? (
-                      <div className="w-full h-full bg-[var(--cal)] flex items-center justify-center">
-                        <span className="text-xs font-bold text-[var(--pt)]">{dayNum}</span>
-                      </div>
-                    ) : (
-                      <span className="text-xs text-[var(--tx2)] font-medium">{dayNum}</span>
+                    {photoUrl && (
+                      <img
+                        src={photoUrl}
+                        alt={`Day ${dayNum}`}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover"
+                      />
                     )}
-                  </motion.button>
+                    <span
+                      style={{
+                        position: 'absolute',
+                        left: '50%',
+                        bottom: 4,
+                        transform: 'translateX(-50%)',
+                        minWidth: 18,
+                        padding: '1px 5px',
+                        borderRadius: 9,
+                        fontSize: 10,
+                        fontWeight: 700,
+                        lineHeight: '14px',
+                        background: photoUrl
+                          ? 'rgba(8,12,24,.72)'
+                          : photo
+                          ? 'var(--pr)'
+                          : 'var(--bd)',
+                        color: photoUrl ? '#fff' : photo ? 'var(--on)' : 'var(--tx2)',
+                      }}
+                    >
+                      {dayNum}
+                    </span>
+                  </button>
                 );
               })}
             </div>
+          </div>
 
-            {/* Day Detail Card Below Calendar */}
-            <AnimatePresence>
-              {selectedCalDay && (
-                <motion.div
-                  key={selectedCalDay}
-                  initial={{ opacity: 0, y: 10, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.97 }}
-                  transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-                  className="p-4 rounded-2xl bg-[var(--card)] border border-[var(--bd)] flex flex-col gap-2 mt-2"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-sm text-[var(--tx)]">
-                      {new Date(selectedCalDay + 'T00:00:00Z').toLocaleDateString('en-US', {
-                        weekday: 'long',
-                        month: 'long',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
-                    </span>
-                    <span className="text-xs font-semibold text-[var(--pr)]">
-                      {calPhotoMap.has(selectedCalDay) ? 'Completed' : 'No photo'}
-                    </span>
-                  </div>
-
-                  {calPhotoMap.has(selectedCalDay) ? (
-                    <div
-                      onClick={() => {
-                        const selPhoto = calPhotoMap.get(selectedCalDay)!;
-                        setPreviewModal({
-                          imageUrl: getImageUrl(selPhoto.imageUrl),
-                          title: tracker.name,
-                          subtitle: `${selectedCalDay} · ${selPhoto.captureTimeStr || 'Verified capture'}`,
-                          note: selPhoto.note,
-                        });
-                      }}
-                      className="flex items-center gap-3 pt-1 cursor-pointer group hover:bg-[var(--chip)]/30 p-1.5 rounded-xl transition-colors"
-                    >
-                      <div className="w-16 h-16 rounded-xl overflow-hidden bg-[var(--bg)] border border-[var(--bd)] shrink-0">
-                        <img
-                          src={getImageUrl(calPhotoMap.get(selectedCalDay)!.imageUrl)}
-                          alt="Capture"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                        />
-                      </div>
-                      <div className="flex flex-col min-w-0">
-                        <span className="text-xs text-[var(--tx)] font-semibold group-hover:text-[var(--pr)] transition-colors">
-                          {calPhotoMap.get(selectedCalDay)!.captureTimeStr || 'Verified capture'}
-                        </span>
-                        {calPhotoMap.get(selectedCalDay)!.note ? (
-                          <p className="text-xs text-[var(--tx2)] line-clamp-2 mt-0.5">
-                            {calPhotoMap.get(selectedCalDay)!.note}
-                          </p>
-                        ) : (
-                          <span className="text-xs text-[var(--tx2)] italic mt-0.5">
-                            Verified capture • Tap to view full size
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ) : (
-                    <span className="text-xs text-[var(--tx2)]">
-                      No photograph recorded on this date.
-                    </span>
-                  )}
-                </motion.div>
+          {/* Day Detail Card Below Calendar */}
+          {selectedCalDay && (
+            <div
+              onClick={() => {
+                const selPhoto = calPhotoMap.get(selectedCalDay);
+                if (!selPhoto) return;
+                setPreviewModal({
+                  imageUrl: getImageUrl(selPhoto.imageUrl),
+                  title: tracker.name,
+                  subtitle: `${selectedCalDay} · ${selPhoto.captureTimeStr || 'Verified capture'}`,
+                  note: selPhoto.note,
+                });
+              }}
+              className={`mt-3 p-3.5 bg-[var(--card)] rounded-[24px] flex gap-3 items-center ${
+                calPhotoMap.has(selectedCalDay) ? 'cursor-pointer' : ''
+              }`}
+            >
+              {calPhotoMap.has(selectedCalDay) && (
+                <div className="w-[52px] h-[64px] rounded-[14px] overflow-hidden shrink-0 bg-[var(--bg)]">
+                  <img
+                    src={getImageUrl(calPhotoMap.get(selectedCalDay)!.imageUrl)}
+                    alt="Capture"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
               )}
-            </AnimatePresence>
-          </motion.main>
-        )}
-
-        {activeTab === 'photos' && (
-          /* ================= PHOTOS TAB ================= */
-          <motion.main
-            key="photos-tab"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="p-4 flex flex-col gap-4"
-          >
-            {/* Header: Segmented Control & Action Pills */}
-            <div className="flex items-center justify-between">
-              {/* Segmented Control (Grid / Timeline) in --chip */}
-              <div className="h-9 p-1 rounded-full bg-[var(--chip)] flex items-center gap-1 relative">
-                {(['grid', 'timeline'] as const).map((viewMode) => {
-                  const isSel = photosView === viewMode;
-                  return (
-                    <button
-                      key={viewMode}
-                      onClick={() => setPhotosView(viewMode)}
-                      className={`relative h-7 px-3 rounded-full text-xs font-bold transition-colors z-10 capitalize ${
-                        isSel ? 'text-[var(--tx)]' : 'text-[var(--tx2)] hover:text-[var(--tx)]'
-                      }`}
-                    >
-                      {isSel && (
-                        <motion.span
-                          layoutId="photosViewPill"
-                          transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-                          className="absolute inset-0 rounded-full bg-[var(--bg)] shadow-sm -z-10"
-                        />
-                      )}
-                      {viewMode}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Compare and Capture Pills */}
-              <div className="flex items-center gap-2">
-                <Link
-                  to={`/tracker/${tracker._id}/compare`}
-                  className="h-8 px-3 rounded-full border border-[var(--bd)] bg-[var(--chip)] text-xs font-semibold text-[var(--tx)] hover:bg-[var(--bd)] transition-colors flex items-center gap-1"
-                >
-                  <Columns size={13} /> Compare
-                </Link>
-                <Link
-                  to="/capture"
-                  state={{ trackerId: tracker._id }}
-                  className="h-8 px-3.5 rounded-full bg-[var(--pr)] text-[var(--on)] text-xs font-semibold flex items-center gap-1 hover:opacity-90 active:scale-95 transition-all shadow-sm"
-                >
-                  <Camera size={13} /> Capture
-                </Link>
+              <div className="text-[14.5px] leading-[1.45] min-w-0">
+                <b>
+                  {new Date(selectedCalDay + 'T00:00:00Z').toLocaleDateString('en-GB', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  })}
+                </b>
+                <br />
+                <span className="text-[var(--tx2)]">
+                  {calPhotoMap.has(selectedCalDay)
+                    ? `${calPhotoMap.get(selectedCalDay)!.captureTimeStr || 'Verified capture'} · ${
+                        calPhotoMap.get(selectedCalDay)!.note || 'Tap to view photo'
+                      }`
+                    : 'No photo recorded on this day.'}
+                </span>
               </div>
             </div>
+          )}
+        </div>
+      )}
 
-            {/* Photos List / Grid */}
-            {photos.length === 0 ? (
-              <div className="py-20 text-center flex flex-col items-center gap-3">
-                <Camera size={26} className="text-[var(--tx2)]" />
-                <span className="font-bold text-sm text-[var(--tx)]">No photographs yet</span>
-                <p className="text-xs text-[var(--tx2)] max-w-xs">
-                  Tap 'Capture' above to add your first daily photograph.
-                </p>
-              </div>
-            ) : photosView === 'grid' ? (
-              /* 2 Columns grid, rounded-2xl tiles matching screenshot */
-              <div className="grid grid-cols-2 gap-3">
-                <AnimatePresence>
-                  {photos.map((photo, idx) => {
-                    const photoSrc = photo.imageUrl ? getImageUrl(photo.imageUrl) : getCinematicPlaceholderUrl(idx);
-                    const dateDisplay = photo.captureDateStr?.split('T')[0] || `Day ${idx + 1}`;
-                    return (
-                      <motion.div
-                        key={photo._id || idx}
-                        layout
-                        initial={{ opacity: 0, scale: 0.92 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ delay: Math.min(idx * 0.035, 0.2), type: 'spring', stiffness: 360, damping: 24 }}
-                        whileTap={{ scale: 0.96 }}
-                        exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.2 } }}
+      {/* ================= PHOTOS TAB ================= */}
+      {activeTab === 'photos' && (
+        <div className="px-4 fd">
+          <div className="flex gap-2 items-center justify-between">
+            <div className="seg">
+              <button
+                type="button"
+                className={photosView === 'grid' ? 'on' : ''}
+                onClick={() => setPhotosView('grid')}
+              >
+                Grid
+              </button>
+              <button
+                type="button"
+                className={photosView === 'timeline' ? 'on' : ''}
+                onClick={() => setPhotosView('timeline')}
+              >
+                List
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className="chip"
+              onClick={() => navigate(`/tracker/${tracker._id}/compare`)}
+            >
+              Compare
+            </button>
+          </div>
+
+          {photos.length === 0 ? (
+            <div className="py-9 px-2.5 text-center text-[var(--tx2)] leading-relaxed">
+              No photos yet. Snap your first one!
+            </div>
+          ) : photosView === 'grid' ? (
+            <div className="grid grid-cols-3 gap-2 mt-3.5">
+              {photos.map((p, idx) => {
+                const photoSrc = p.imageUrl ? getImageUrl(p.imageUrl) : getCinematicPlaceholderUrl(idx);
+                const dateDisplay = p.captureDateStr?.split('T')[0] || `Day ${idx + 1}`;
+                return (
+                  <div
+                    key={p._id || idx}
+                    onClick={() =>
+                      setPreviewModal({
+                        imageUrl: photoSrc,
+                        title: tracker.name,
+                        subtitle: `${dateDisplay} ${p.captureTimeStr ? `· ${p.captureTimeStr}` : ''}`,
+                        note: p.note,
+                      })
+                    }
+                    className="relative aspect-square rounded-[22px] overflow-hidden bg-[var(--card)] cursor-pointer"
+                  >
+                    <img
+                      src={photoSrc}
+                      alt={dateDisplay}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover"
+                    />
+                    <div
+                      className="absolute inset-x-0 bottom-0 pt-4 px-2 pb-1.5 text-white text-[11.5px] font-semibold"
+                      style={{ background: 'linear-gradient(transparent, rgba(30,32,25,.78))' }}
+                    >
+                      {dateDisplay}
+                    </div>
+                    <button
+                      type="button"
+                      className="cb"
+                      aria-label="Delete entry"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPhotoToDelete({
+                          photoId: p._id,
+                          photoUrl: photoSrc,
+                          dateStr: dateDisplay,
+                        });
+                      }}
+                      style={{
+                        position: 'absolute',
+                        top: 4,
+                        right: 4,
+                        width: 30,
+                        height: 30,
+                        background: 'rgba(30,32,25,.55)',
+                        color: '#fff',
+                      }}
+                    >
+                      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M6 6l12 12M18 6 6 18" />
+                      </svg>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="mt-3.5 flex flex-col gap-2.5">
+              {photos.map((p, idx) => {
+                const photoSrc = p.imageUrl ? getImageUrl(p.imageUrl) : getCinematicPlaceholderUrl(idx);
+                const dateDisplay = p.captureDateStr?.split('T')[0] || `Day ${idx + 1}`;
+                return (
+                  <div
+                    key={p._id || idx}
+                    className="flex gap-3.5 p-3 bg-[var(--card)] rounded-[24px]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewModal({
+                          imageUrl: photoSrc,
+                          title: tracker.name,
+                          subtitle: `${dateDisplay} · ${p.captureTimeStr || 'Verified capture'}`,
+                          note: p.note,
+                        })
+                      }
+                      className="w-[96px] h-[124px] rounded-[18px] overflow-hidden shrink-0 border-0 p-0 bg-[var(--bg)]"
+                    >
+                      <img
+                        src={photoSrc}
+                        alt={dateDisplay}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="d text-[20px]">{dateDisplay}</div>
+                      <div className="text-[13px] text-[var(--tx2)] mt-0.5">
+                        {p.captureTimeStr || 'Verified capture'} ·{' '}
+                        {p.source === 'gallery' ? 'Gallery upload' : 'Verified capture'}
+                      </div>
+                      <div className="text-[15px] mt-2 leading-[1.4] text-[var(--tx)]">
+                        {p.note || 'No note'}
+                      </div>
+                      <button
+                        type="button"
+                        className="chip mt-2.5"
+                        style={{ background: 'var(--bg)', color: 'var(--er)' }}
                         onClick={() =>
-                          setPreviewModal({
-                            imageUrl: photoSrc,
-                            title: tracker.name,
-                            subtitle: `${dateDisplay} ${photo.captureTimeStr ? `· ${photo.captureTimeStr}` : ''}`,
-                            note: photo.note,
+                          setPhotoToDelete({
+                            photoId: p._id,
+                            photoUrl: photoSrc,
+                            dateStr: dateDisplay,
                           })
                         }
-                        className="relative aspect-square rounded-[18px] overflow-hidden bg-[var(--card)] border border-[var(--bd)] group shadow-sm cursor-pointer"
                       >
-                        <img src={photoSrc} alt="Proof" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-80" />
-                        
-                        {/* Date pill bottom-left */}
-                        <span className="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md text-[11px] font-semibold text-white">
-                          {dateDisplay}
-                        </span>
-
-                        {/* Delete cross top-right */}
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDeletePhoto(photo._id, photoSrc, dateDisplay);
-                          }}
-                          aria-label="Delete photo"
-                          className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 text-white/90 hover:text-white hover:bg-[var(--er)] flex items-center justify-center transition-all shadow-md z-10"
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </motion.div>
-                    );
-                  })}
-                </AnimatePresence>
-              </div>
-            ) : (
-              /* Timeline View: Rows with 110x140 photo, bold date, time, badge, note */
-              <div className="flex flex-col gap-3">
-                <AnimatePresence>
-                  {photos.map((photo, idx) => {
-                    const photoSrc = photo.imageUrl ? getImageUrl(photo.imageUrl) : getCinematicPlaceholderUrl(idx);
-                    const dateDisplay = photo.captureDateStr?.split('T')[0] || `Day ${idx + 1}`;
-                    return (
-                      <motion.div
-                        key={photo._id || idx}
-                        layout
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.9, y: -12, transition: { duration: 0.22 } }}
-                        className="p-3.5 rounded-[18px] bg-[var(--card)] border border-[var(--bd)] flex items-start gap-3.5 shadow-sm"
-                      >
-                        <div
-                          onClick={() =>
-                            setPreviewModal({
-                              imageUrl: photoSrc,
-                              title: tracker.name,
-                              subtitle: `${photo.captureDateStr} · ${photo.captureTimeStr || 'Verified capture'}`,
-                              note: photo.note,
-                            })
-                          }
-                          className="w-[110px] h-[140px] rounded-xl overflow-hidden bg-[var(--bg)] border border-[var(--bd)] shrink-0 cursor-pointer group"
-                        >
-                          <img src={photoSrc} alt="Timeline entry" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                        </div>
-                        <div className="flex flex-col flex-1 justify-between self-stretch py-0.5">
-                          <div className="flex flex-col gap-1">
-                            <span className="font-bold text-sm text-[var(--tx)]">
-                              {photo.captureDateStr}
-                            </span>
-                            <span className="text-xs text-[var(--tx2)]">
-                              {photo.captureTimeStr || 'Verified capture'}
-                            </span>
-                            <div className="flex items-center gap-1 text-[11px] font-semibold text-[var(--pr)] mt-1">
-                              <Check size={13} strokeWidth={2.5} />
-                              <span>{photo.source === 'gallery' ? 'Gallery upload' : 'Verified capture'}</span>
-                            </div>
-                            {photo.note && (
-                              <p className="text-xs text-[var(--tx)] mt-1 line-clamp-2">
-                                {photo.note}
-                              </p>
-                            )}
-                          </div>
-
-                          <div className="flex justify-end pt-2">
-                            <button
-                              onClick={() => handleDeletePhoto(photo._id, photoSrc, dateDisplay)}
-                              className="px-3 py-1.5 rounded-full bg-[var(--chip)] text-xs font-semibold text-[var(--er)] hover:bg-[var(--er)]/15 active:scale-95 transition-all flex items-center gap-1.5"
-                            >
-                              <Trash2 size={13} /> Delete
-                            </button>
-                          </div>
-                        </div>
-                      </motion.div>
-                    );
-                  })}
-                </AnimatePresence>
-              </div>
-            )}
-          </motion.main>
-        )}
-        </AnimatePresence>
-
-        {/* Delete Photograph Confirmation Modal */}
-        <ConfirmDeleteModal
-          isOpen={!!photoToDelete}
-          onClose={() => !isDeletingPhoto && setPhotoToDelete(null)}
-          onConfirm={confirmDeletePhoto}
-          title="Delete photograph?"
-          itemName={tracker.name}
-          description="This photograph will be permanently deleted from cloud storage and removed from your visual timeline."
-          previewImage={photoToDelete?.photoUrl}
-          previewSubtitle={photoToDelete ? `${tracker.name} • ${photoToDelete.dateStr}` : undefined}
-          confirmText="Delete photo"
-          isLoading={isDeletingPhoto}
-        />
-
-        {/* Delete Tracker Confirmation Modal */}
-        <ConfirmDeleteModal
-          isOpen={isDeleteTrackerOpen}
-          onClose={() => !isDeletingTracker && setIsDeleteTrackerOpen(false)}
-          onConfirm={confirmDeleteTracker}
-          title="Delete tracker?"
-          itemName={tracker.name}
-          description="All progress photographs, daily proofs, and streak history for this routine will be permanently erased. This action cannot be undone."
-          confirmText="Delete forever"
-          isLoading={isDeletingTracker}
-          iconType="warning"
-        />
-
-        {/* Toast Feedback */}
-        <AnimatePresence>
-          {toastMessage && (
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 15 }}
-              className="fixed bottom-[80px] left-0 right-0 z-50 max-w-[480px] mx-auto px-4 pointer-events-none"
-            >
-              <div className="px-4 py-2.5 rounded-full bg-[var(--tx)] text-[var(--bg)] text-sm font-semibold shadow-lg text-center mx-auto w-fit pointer-events-auto">
-                {toastMessage}
-              </div>
-            </motion.div>
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           )}
-        </AnimatePresence>
+        </div>
+      )}
 
-        {/* Full-screen Image Viewer Modal */}
-        {previewModal && (
-          <ImageViewerModal
-            isOpen={!!previewModal}
-            onClose={() => setPreviewModal(null)}
-            imageUrl={previewModal.imageUrl}
-            title={previewModal.title}
-            subtitle={previewModal.subtitle}
-            note={previewModal.note}
-          />
-        )}
+      {/* Sticky Bottom Snap CTA */}
+      <div
+        className="sticky px-4 pt-3.5 z-10"
+        style={{ bottom: 'calc(92px + env(safe-area-inset-bottom, 0px))' }}
+      >
+        <button
+          type="button"
+          className="btn shadow-lg"
+          onClick={() => navigate('/capture', { state: { trackerId: tracker._id } })}
+        >
+          Snap today’s photo
+        </button>
       </div>
+
+      <div className="h-[140px]" />
+
+      {/* Toast */}
+      {toastMessage && (
+        <div
+          className="fixed left-0 right-0 z-50 max-w-[480px] mx-auto px-5 pointer-events-none"
+          style={{ bottom: 'calc(104px + env(safe-area-inset-bottom, 0px))' }}
+        >
+          <div className="toast-pill px-[18px] py-3.5 rounded-[22px] bg-[#1E2019] text-[#F3F0DD] text-[14.5px] font-semibold text-center shadow-xl">
+            {toastMessage}
+          </div>
+        </div>
+      )}
+
+      <ConfirmDeleteModal
+        isOpen={!!photoToDelete}
+        onClose={() => !isDeletingPhoto && setPhotoToDelete(null)}
+        onConfirm={confirmDeletePhoto}
+        title="Delete photograph?"
+        itemName={tracker.name}
+        description="This photograph will be permanently deleted from storage and removed from your visual timeline."
+        previewImage={photoToDelete?.photoUrl}
+        previewSubtitle={photoToDelete ? `${tracker.name} • ${photoToDelete.dateStr}` : undefined}
+        confirmText="Delete photo"
+        isLoading={isDeletingPhoto}
+      />
+
+      {previewModal && (
+        <ImageViewerModal
+          isOpen={!!previewModal}
+          onClose={() => setPreviewModal(null)}
+          imageUrl={previewModal.imageUrl}
+          title={previewModal.title}
+          subtitle={previewModal.subtitle}
+          note={previewModal.note}
+        />
+      )}
+    </div>
   );
 };

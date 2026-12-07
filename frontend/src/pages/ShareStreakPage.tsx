@@ -1,30 +1,17 @@
 /**
- * Proofly Pro - Aesthetic Instagram Story VIP Membership Share Cards
- * Replicates the exact idol lanyard VIP access card format from the reference:
- * 1. Crimson Red (High-energy vocal/lead idol pass)
- * 2. Cyber Cobalt (Electric blue dancer/electronic pass)
- * 3. Emerald Green (All-access main dancer pass)
- * 4. Solar Yellow/Gold (VIP gold sub-unit pass)
+ * Proofly - Share Streak Screen
+ * Combines the new Proofly.dc.html shell & Hills Grid cards (Cream / Green / Night)
+ * AND preserves the 4 custom Zaz cards (Scarlet, 3D Hape, Cyber, Editorial) with user profile/poster switcher.
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import { toPng } from 'html-to-image';
+import { useDashboard } from '../context/DashboardContext';
 import { api, getImageUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { getCinematicPlaceholderUrl } from '../lib/prooflySeeds';
 import { Tracker, Photo } from '../types';
-import {
-  ArrowLeft,
-  Share2,
-  Copy,
-  Download,
-  Star,
-  Sparkles,
-  User,
-  Image as ImageIcon,
-} from 'lucide-react';
 import {
   ScarletPassCard,
   HapeCollectibleCard,
@@ -32,31 +19,54 @@ import {
   EditorialAuraCard,
 } from '../components/share/MembershipCards';
 
-export type BadgeTheme = 'red' | 'blue' | 'green' | 'yellow';
+type CardStyle = 'cream' | 'green' | 'night' | 'red' | 'blue' | 'cyber' | 'luxe';
 
-interface ThemeTab {
-  id: BadgeTheme;
-  label: string;
-  badge: string;
-  color: string;
-}
-
-const THEME_TABS: ThemeTab[] = [
-  { id: 'red', label: 'Scarlet Acid', badge: 'Streetwear', color: '#EF4444' },
-  { id: 'blue', label: '3D Hape', badge: 'NFT Vault', color: '#1A62FF' },
-  { id: 'green', label: 'Cyber Holo', badge: 'Neo-Tokyo', color: '#00F0FF' },
-  { id: 'yellow', label: 'Vogue Luxe', badge: 'Art Journal', color: '#D4AF37' },
-];
+const HILLS_THEMES = {
+  cream: {
+    bg: '#F3F0DD',
+    fg: '#1E2019',
+    acc: '#2F8F45',
+    sub: '#5E6052',
+    on: '#9CD3A4',
+    ph: '#2F8F45',
+    off: '#D5D2B8',
+    h1: '#9CD3A4',
+    h2: '#E8C13A',
+  },
+  green: {
+    bg: '#4CBB5F',
+    fg: '#10200F',
+    acc: '#10200F',
+    sub: '#1F5A2B',
+    on: '#1F5A2B',
+    ph: '#10200F',
+    off: 'rgba(16,32,15,0.15)',
+    h1: '#F3F0DD',
+    h2: '#2F8F45',
+  },
+  night: {
+    bg: '#1B1C18',
+    fg: '#F3F0DD',
+    acc: '#4CBB5F',
+    sub: '#A8A895',
+    on: '#2F7A3E',
+    ph: '#4CBB5F',
+    off: 'rgba(255,255,255,0.12)',
+    h1: '#4CBB5F',
+    h2: '#2F8F45',
+  },
+};
 
 export const ShareStreakPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { trackers } = useDashboard();
 
-  const [tracker, setTracker] = useState<Tracker | null>(null);
-  const [photos, setPhotos] = useState<Photo[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedTheme, setSelectedTheme] = useState<BadgeTheme>('red');
+  const cachedTracker = trackers.find((t) => t._id === id) || null;
+  const [tracker, setTracker] = useState<Tracker | null>(cachedTracker);
+  const [photos, setPhotos] = useState<Photo[]>(cachedTracker?.photos || []);
+  const [selectedStyle, setSelectedStyle] = useState<CardStyle>('cream');
   const [photoSource, setPhotoSource] = useState<'avatar' | 'poster'>('avatar');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
@@ -67,7 +77,6 @@ export const ShareStreakPage: React.FC = () => {
     async function loadData() {
       if (!id) return;
       try {
-        setLoading(true);
         const [trackerRes, photosRes] = await Promise.all([
           api.getTrackerById(id),
           api.getTrackerPhotos(id),
@@ -76,8 +85,6 @@ export const ShareStreakPage: React.FC = () => {
         if (photosRes.success && photosRes.data) setPhotos(photosRes.data);
       } catch (err) {
         console.error('Failed to load share data:', err);
-      } finally {
-        setLoading(false);
       }
     }
     loadData();
@@ -93,37 +100,51 @@ export const ShareStreakPage: React.FC = () => {
   const totalPhotos = photos.length || (tracker?.totalPhotos ?? streak);
   const consistency = tracker?.completionRate || 100;
 
-  // User profile avatar or tracker poster image
   const userAvatar = user?.avatar;
-  const trackerPoster = tracker?.coverImage || (photos.length > 0 && photos[photos.length - 1]?.imageUrl
-    ? getImageUrl(photos[photos.length - 1].imageUrl)
-    : getCinematicPlaceholderUrl(0, 800, 800));
+  const trackerPoster =
+    tracker?.coverImage ||
+    (photos.length > 0 && photos[photos.length - 1]?.imageUrl
+      ? getImageUrl(photos[photos.length - 1].imageUrl)
+      : getCinematicPlaceholderUrl(0, 800, 800));
 
   const displayImage = photoSource === 'avatar' && userAvatar ? userAvatar : trackerPoster;
-
   const trackerName = tracker?.name || 'Daily Routine';
   const category = tracker?.category || 'Wellness';
   const currentYear = new Date().getFullYear();
   const userName = user?.name || 'MEMBER';
 
+  // 84-day grid cells for Cream/Green/Night cards
+  const gridCells = useMemo(() => {
+    const photoDates = new Set(photos.map((p) => p.captureDateStr?.split('T')[0]));
+    const cells: { captured: boolean }[] = [];
+    for (let i = 83; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const dStr = new Intl.DateTimeFormat('en-CA').format(d);
+      cells.push({ captured: photoDates.has(dStr) });
+    }
+    return cells;
+  }, [photos]);
+
+  const dateRangeLabel = useMemo(() => {
+    const start = new Date();
+    start.setDate(start.getDate() - 83);
+    const fmt = (dt: Date) => dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    return `${fmt(start)} – ${fmt(new Date())}`;
+  }, []);
+
+  const caption = `Day ${streak} of ${trackerName}. ${totalPhotos} days documented, ${consistency}% consistent. #proofly #streak #progress`;
+
   const handleCopyCaption = () => {
-    const caption = `🔥 ${streak}-day streak on my "${trackerName}" routine! Documenting daily visual proof on @proofly.app #Proofly #Streak #Consistency`;
     navigator.clipboard.writeText(caption);
-    showToast('Caption copied for Instagram!');
+    showToast('Caption copied');
   };
 
-  const handleNativeShare = async () => {
-    const caption = `🔥 ${streak}-day streak on my "${trackerName}" routine on Proofly!`;
+  const handleShare = async () => {
     if (navigator.share) {
       try {
-        await navigator.share({
-          title: `Proofly — ${trackerName}`,
-          text: caption,
-          url: window.location.href,
-        });
-      } catch (e) {
-        handleCopyCaption();
-      }
+        await navigator.share({ title: 'My Proofly streak', text: caption });
+      } catch {}
     } else {
       handleCopyCaption();
     }
@@ -133,22 +154,21 @@ export const ShareStreakPage: React.FC = () => {
     if (!cardRef.current) return;
     setIsExporting(true);
     try {
-      const dataUrl = await toPng(cardRef.current, {
-        pixelRatio: 3,
-        cacheBust: true,
-      });
+      const dataUrl = await toPng(cardRef.current, { pixelRatio: 3, cacheBust: true });
       const link = document.createElement('a');
-      link.download = `proofly-card-${selectedTheme}-${trackerName.toLowerCase().replace(/\s+/g, '-')}.png`;
+      link.download = `proofly-${selectedStyle}-${trackerName.toLowerCase().replace(/\s+/g, '-')}.png`;
       link.href = dataUrl;
       link.click();
-      showToast('Card saved! Ready for Insta 📸');
-    } catch (err) {
-      console.error('Failed to export card:', err);
-      showToast('Export failed, try again');
+      showToast('Card saved!');
+    } catch {
+      showToast('Export failed, screenshot the card instead.');
     } finally {
       setIsExporting(false);
     }
   };
+
+  const isHillsCard = selectedStyle === 'cream' || selectedStyle === 'green' || selectedStyle === 'night';
+  const tp = isHillsCard ? HILLS_THEMES[selectedStyle] : HILLS_THEMES.cream;
 
   const cardProps = {
     cardRef,
@@ -164,188 +184,206 @@ export const ShareStreakPage: React.FC = () => {
   };
 
   return (
-    <div className="app-container min-h-screen flex flex-col pb-12 bg-[#000000] text-[#E8EAEB]">
-      {/* 1. Header */}
-      <header className="sticky top-0 z-30 h-14 bg-black/85 backdrop-blur-xl border-b border-[#23272C] px-4 flex items-center justify-between">
-        <button
-          onClick={() => navigate(-1)}
-          aria-label="Back"
-          className="w-8 h-8 rounded-full flex items-center justify-center text-[#E8EAEB] hover:bg-[#16191D] transition-colors shrink-0 -ml-1"
-        >
-          <ArrowLeft size={18} />
+    <div className="app-container fd min-h-screen">
+      {/* Header */}
+      <div
+        className="px-4 flex items-center gap-3"
+        style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 14px)' }}
+      >
+        <button type="button" className="cb" aria-label="Back" onClick={() => navigate(-1)}>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
         </button>
+        <div className="d text-[26px]">Share your streak</div>
+      </div>
 
-        <div className="flex flex-col items-center">
-          <span className="font-bold text-sm text-white">Aesthetic Story Cards</span>
-          <span className="text-[10px] text-[#7E858C] font-mono">4 Themes · 9:16 Insta Story</span>
-        </div>
-
-        <button
-          onClick={handleDownloadPNG}
-          disabled={isExporting}
-          aria-label="Download PNG"
-          className="w-8 h-8 rounded-full flex items-center justify-center text-[#2DD4A7] hover:text-white hover:bg-[#16191D] transition-colors"
-        >
-          <Download size={18} />
-        </button>
-      </header>
-
-      {/* 2. Main Body */}
-      <main className="p-4 flex flex-col items-center gap-5 flex-1">
-        {/* 4 Theme Selector Pills */}
-        <div className="w-full grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-[#16191D] border border-[#23272C]">
-          {THEME_TABS.map((tab) => {
-            const isSel = selectedTheme === tab.id;
-            return (
-              <motion.button
-                key={tab.id}
-                whileTap={{ scale: 0.94 }}
-                onClick={() => setSelectedTheme(tab.id)}
-                className={`relative py-2 px-1 rounded-xl text-[11px] font-bold transition-colors flex flex-col items-center gap-1 z-10 ${
-                  isSel
-                    ? 'text-black'
-                    : 'text-[#7E858C] hover:text-white'
-                }`}
-              >
-                {isSel && (
-                  <motion.span
-                    layoutId="shareThemePill"
-                    transition={{ type: 'spring', stiffness: 450, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-white shadow-md -z-10"
-                  />
-                )}
-                <span
-                  className="w-2.5 h-2.5 rounded-full"
-                  style={{ backgroundColor: tab.color }}
-                />
-                <span className="truncate max-w-[70px]">{tab.label.split(' ')[0]}</span>
-              </motion.button>
-            );
-          })}
-        </div>
-
-        {/* Photo Switcher: User Profile Photo vs Tracker Poster */}
-        <div className="w-full max-w-[340px] flex items-center justify-between p-1.5 rounded-2xl bg-[#16191D] border border-[#23272C] text-xs">
-          <span className="text-[11px] font-semibold text-[#7E858C] pl-2">Pass Photo:</span>
-          <div className="flex items-center gap-1">
-            <motion.button
-              whileTap={{ scale: 0.94 }}
-              onClick={() => {
-                if (!userAvatar) {
-                  navigate('/profile');
-                } else {
-                  setPhotoSource('avatar');
-                }
+      <div className="px-4 py-[18px] flex flex-col items-center">
+        {/* Card Preview */}
+        {isHillsCard ? (
+          <div
+            ref={cardRef}
+            style={{
+              position: 'relative',
+              width: 350,
+              height: 540,
+              borderRadius: 28,
+              overflow: 'hidden',
+              boxSizing: 'border-box',
+              padding: 26,
+              background: tp.bg,
+              color: tp.fg,
+              boxShadow: '0 20px 45px rgba(30,32,25,.18)',
+            }}
+          >
+            {/* Layered hills */}
+            <div
+              style={{
+                position: 'absolute',
+                left: '-40%',
+                width: '140%',
+                height: 200,
+                bottom: -98,
+                borderRadius: '50%',
+                background: tp.h2,
               }}
-              className={`relative px-3 py-1.5 rounded-xl font-bold transition-colors flex items-center gap-1.5 z-10 ${
-                photoSource === 'avatar' && userAvatar
-                  ? 'text-black'
-                  : 'text-[#7E858C] hover:text-white'
-              }`}
-            >
-              {photoSource === 'avatar' && userAvatar && (
-                <motion.span
-                  layoutId="photoSourcePill"
-                  transition={{ type: 'spring', stiffness: 450, damping: 32 }}
-                  className="absolute inset-0 rounded-xl bg-white shadow-sm -z-10"
-                />
-              )}
-              <User size={13} />
-              {userAvatar ? 'My Profile' : '+ Add Profile'}
-            </motion.button>
+            />
+            <div
+              style={{
+                position: 'absolute',
+                left: '-20%',
+                width: '140%',
+                height: 200,
+                bottom: -122,
+                borderRadius: '50%',
+                background: tp.h1,
+              }}
+            />
 
-            <motion.button
-              whileTap={{ scale: 0.94 }}
-              onClick={() => setPhotoSource('poster')}
-              className={`relative px-3 py-1.5 rounded-xl font-bold transition-colors flex items-center gap-1.5 z-10 ${
-                photoSource === 'poster' || !userAvatar
-                  ? 'text-black'
-                  : 'text-[#7E858C] hover:text-white'
-              }`}
-            >
-              {(photoSource === 'poster' || !userAvatar) && (
-                <motion.span
-                  layoutId="photoSourcePill"
-                  transition={{ type: 'spring', stiffness: 450, damping: 32 }}
-                  className="absolute inset-0 rounded-xl bg-white shadow-sm -z-10"
-                />
-              )}
-              <ImageIcon size={13} />
-              Tracker Poster
-            </motion.button>
-          </div>
-        </div>
-
-        {/* Card Display Container */}
-        <div className="relative flex flex-col items-center">
-          {/* ==============================================================
-              THE SELECTED SHARE CARD CANVAS (4 Unique Concise Energies)
-             ============================================================== */}
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={`${selectedTheme}-${photoSource}`}
-              initial={{ opacity: 0, scale: 0.93, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: -10 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-              whileHover={{ y: -3 }}
-              className="relative z-10 drop-shadow-2xl"
-            >
-              {selectedTheme === 'red' && <ScarletPassCard {...cardProps} />}
-              {selectedTheme === 'blue' && <HapeCollectibleCard {...cardProps} />}
-              {selectedTheme === 'green' && <CyberpunkHoloCard {...cardProps} />}
-              {selectedTheme === 'yellow' && <EditorialAuraCard {...cardProps} />}
-            </motion.div>
-          </AnimatePresence>
-        </div>
-
-        {/* 3. Action Buttons */}
-        <div className="flex flex-col w-full max-w-[340px] gap-2.5 pt-2">
-          <motion.button
-            whileHover={{ scale: 1.015 }}
-            whileTap={{ scale: 0.96 }}
-            onClick={handleDownloadPNG}
-            disabled={isExporting}
-            className="h-12 rounded-full bg-white text-black text-sm font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity shadow-xl disabled:opacity-50"
-          >
-            <Download size={16} />
-            {isExporting ? 'Generating Card...' : 'Save Card for Instagram'}
-          </motion.button>
-
-          <div className="grid grid-cols-2 gap-2">
-            <motion.button
-              whileTap={{ scale: 0.95 }}
-              onClick={handleNativeShare}
-              className="h-11 rounded-full border border-[#23272C] bg-[#16191D] text-xs font-semibold text-white hover:bg-[#23272C] transition-colors flex items-center justify-center gap-1.5"
-            >
-              <Share2 size={14} /> Share card
-            </motion.button>
-            <motion.button
-              whileTap={{ scale: 0.95 }}
-              onClick={handleCopyCaption}
-              className="h-11 rounded-full border border-[#23272C] bg-[#16191D] text-xs font-semibold text-white hover:bg-[#23272C] transition-colors flex items-center justify-center gap-1.5"
-            >
-              <Copy size={14} /> Copy caption
-            </motion.button>
-          </div>
-        </div>
-      </main>
-
-      {/* Toast Notification */}
-      <AnimatePresence>
-        {toastMessage && (
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 15 }}
-            className="fixed bottom-[80px] left-0 right-0 z-50 max-w-[480px] mx-auto px-4 pointer-events-none"
-          >
-            <div className="px-4 py-2.5 rounded-full bg-white text-black text-sm font-bold shadow-2xl text-center mx-auto w-fit pointer-events-auto">
-              {toastMessage}
+            <div className="relative flex justify-between items-center text-[13px]">
+              <span className="font-extrabold text-[20px] tracking-[-0.02em]">
+                proofly<span style={{ color: tp.acc }}>.</span>
+              </span>
+              <span style={{ color: tp.sub }}>{dateRangeLabel}</span>
             </div>
-          </motion.div>
+
+            <div className="relative mt-[30px] text-center">
+              <div
+                className="d"
+                style={{
+                  fontSize: 120,
+                  lineHeight: 1,
+                  letterSpacing: '-0.03em',
+                  color: tp.acc,
+                }}
+              >
+                {streak}
+              </div>
+              <div className="text-[22px] font-extrabold mt-0.5">day streak</div>
+              <div className="text-[14px] mt-2" style={{ color: tp.sub }}>
+                {trackerName}
+              </div>
+            </div>
+
+            {/* 84-day grid */}
+            <div
+              className="relative grid grid-flow-col gap-[3px] justify-center mt-[26px]"
+              style={{ gridTemplateRows: 'repeat(7, 14px)' }}
+            >
+              {gridCells.map((c, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    width: 14,
+                    height: 14,
+                    borderRadius: 4,
+                    background: c.captured ? tp.ph : tp.off,
+                  }}
+                />
+              ))}
+            </div>
+
+            <div className="relative flex justify-center gap-[26px] mt-[18px] text-[13px] font-semibold">
+              <div>{totalPhotos} days</div>
+              <div>{consistency}% consistent</div>
+            </div>
+
+            <div
+              className="absolute left-0 right-0 bottom-4 text-center text-[12px] font-bold"
+              style={{ color: selectedStyle === 'night' ? '#F3F0DD' : '#141414' }}
+            >
+              Made with Proofly
+            </div>
+          </div>
+        ) : (
+          <div>
+            {selectedStyle === 'red' && <ScarletPassCard {...cardProps} />}
+            {selectedStyle === 'blue' && <HapeCollectibleCard {...cardProps} />}
+            {selectedStyle === 'cyber' && <CyberpunkHoloCard {...cardProps} />}
+            {selectedStyle === 'luxe' && <EditorialAuraCard {...cardProps} />}
+          </div>
         )}
-      </AnimatePresence>
+
+        {/* Style Selector Chips */}
+        <div className="flex gap-2 overflow-x-auto no-scrollbar max-w-full my-[18px]">
+          {(
+            [
+              ['cream', 'Cream'],
+              ['green', 'Green'],
+              ['night', 'Night'],
+              ['red', 'Scarlet'],
+              ['blue', '3D Hape'],
+              ['cyber', 'Cyber'],
+              ['luxe', 'Editorial'],
+            ] as [CardStyle, string][]
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              className={`chip ${selectedStyle === key ? 'on' : ''}`}
+              onClick={() => setSelectedStyle(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {/* Photo Source Switcher for Photo Cards */}
+        {!isHillsCard && (
+          <div className="flex gap-2 mb-4">
+            <button
+              type="button"
+              className={`chip ${photoSource === 'avatar' && userAvatar ? 'on' : ''}`}
+              onClick={() => {
+                if (!userAvatar) navigate('/profile');
+                else setPhotoSource('avatar');
+              }}
+            >
+              {userAvatar ? 'My profile' : '+ Add profile'}
+            </button>
+            <button
+              type="button"
+              className={`chip ${photoSource === 'poster' || !userAvatar ? 'on' : ''}`}
+              onClick={() => setPhotoSource('poster')}
+            >
+              Tracker poster
+            </button>
+          </div>
+        )}
+
+        <div className="w-full flex flex-col gap-2.5">
+          <button
+            type="button"
+            className="btn"
+            disabled={isExporting}
+            onClick={handleDownloadPNG}
+          >
+            {isExporting ? 'Saving card...' : 'Save card image'}
+          </button>
+          <button type="button" className="btn2" onClick={handleShare}>
+            Share
+          </button>
+          <button type="button" className="btn2" onClick={handleCopyCaption}>
+            Copy caption
+          </button>
+          <p className="text-[13px] text-[var(--tx2)] leading-[1.5] mt-2 text-center">
+            Tip: save or screenshot the card to post it to your story.
+          </p>
+        </div>
+      </div>
+
+      <div className="h-[140px]" />
+
+      {toastMessage && (
+        <div
+          className="fixed left-0 right-0 z-50 max-w-[480px] mx-auto px-5 pointer-events-none"
+          style={{ bottom: 'calc(104px + env(safe-area-inset-bottom, 0px))' }}
+        >
+          <div className="toast-pill px-[18px] py-3.5 rounded-[22px] bg-[#1E2019] text-[#F3F0DD] text-[14.5px] font-semibold text-center shadow-xl">
+            {toastMessage}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

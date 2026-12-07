@@ -1,12 +1,12 @@
 /**
- * Proofly Pro - Sign Up Screen
- * Follows Page 6, 8 of Proofly Pro Specification
+ * Proofly - Sign Up Screen
+ * Exact match to Proofly.dc.html Signup screen
  */
 
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { ProoflyBuddy, SpeechBubble } from '../components/common/ProoflyBuddy';
 
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
@@ -16,187 +16,210 @@ export const RegisterPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [terms, setTerms] = useState(false);
 
-  const [error, setError] = useState<string | null>(null);
+  const [errs, setErrs] = useState<{ name?: string; email?: string; pw?: string; terms?: string }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const nextErrs: typeof errs = {};
 
-    if (!name.trim() || name.trim().length < 2) {
-      setError('Please enter your name.');
-      return;
-    }
-    if (!email.trim() || !email.includes('@')) {
-      setError('Enter a valid email address.');
-      return;
-    }
-    if (!password || password.length < 8) {
-      setError('Use at least 8 characters.');
-      return;
-    }
-    if (!agreedToTerms) {
-      setError('Please accept the terms to continue.');
+    if (name.trim().length < 2) nextErrs.name = 'Please enter your name.';
+    if (!emailRegex.test(email.trim())) nextErrs.email = 'Enter a valid email address.';
+    if (password.length < 8) nextErrs.pw = 'Use at least 8 characters.';
+    if (!terms) nextErrs.terms = 'Please accept the terms to continue.';
+
+    if (Object.keys(nextErrs).length > 0) {
+      setErrs(nextErrs);
       return;
     }
 
-    setError(null);
+    setErrs({});
     setIsSubmitting(true);
 
     try {
-      await register(name.trim(), email.trim(), password);
-      // Brief feedback before navigating
-      setTimeout(() => {
-        navigate('/', { state: { toastMessage: `Welcome to Proofly, ${name.trim()}!` } });
-      }, 700);
+      await register(name.trim(), email.trim().toLowerCase(), password);
+      navigate('/', { state: { toastMessage: `Welcome to Proofly, ${name.trim().split(' ')[0]}` } });
     } catch (err: any) {
       setIsSubmitting(false);
-      if (err.message && err.message.toLowerCase().includes('already')) {
-        setError('An account with this email already exists. Try logging in.');
+      if (err?.message?.toLowerCase().includes('already')) {
+        setErrs({ email: 'An account with this email already exists. Try logging in.' });
       } else {
-        setError(err.message || 'Registration failed. Please try again.');
+        setErrs({ email: err?.message || 'Registration failed. Please try again.' });
       }
     }
   };
 
   return (
-    <div className="app-container min-h-screen flex flex-col justify-between px-4 py-6 bg-[var(--bg)] text-[var(--tx)]">
-        {/* Header with Back Arrow and Wordmark */}
-        <div className="flex items-center justify-between pt-2">
-          <Link
-            to="/welcome"
-            aria-label="Back"
-            className="w-10 h-10 rounded-full flex items-center justify-center text-[var(--tx)] hover:bg-[var(--chip)] transition-colors -ml-2"
+    <div
+      className="app-container fd min-h-screen box-border"
+      style={{ padding: 'calc(env(safe-area-inset-top, 0px) + 14px) 20px 48px' }}
+    >
+      {/* Header with Back Arrow + Mini Mascot & Speech Bubble */}
+      <div className="flex justify-between items-start">
+        <Link to="/welcome" className="cb" aria-label="Back">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+        </Link>
+
+        <div className="relative -mt-0.5">
+          <SpeechBubble
+            tail="right"
+            style={{ position: 'absolute', right: 68, top: -4, whiteSpace: 'nowrap' }}
           >
-            <ArrowLeft size={20} />
-          </Link>
-          <span className="font-bold text-xl tracking-tight text-[var(--tx)]">
-            proofly<span className="text-[var(--pr)]">.</span>
-          </span>
-          <div className="w-10" />
-        </div>
-
-        {/* Content */}
-        <div className="flex flex-col my-auto py-6">
-          <div className="flex flex-col gap-1 mb-7">
-            <h1 className="font-bold text-[32px] leading-[1.1] tracking-[-0.03em] text-[var(--tx)]">
-              Create your
-              <br />
-              account
-            </h1>
-            <p className="text-sm text-[var(--tx2)]">
-              Start documenting your progress.
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
-            {/* Full Name */}
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[12.5px] font-medium text-[var(--tx2)] uppercase tracking-wider">
-                FULL NAME
-              </label>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  setError(null);
-                }}
-                placeholder="Your name"
-                className="w-full h-12 px-4 rounded-xl bg-[var(--card)] border border-[var(--bd)] text-[var(--tx)] text-base placeholder:text-[var(--tx2)]/60 focus:outline-none focus:border-[var(--pr)] transition-colors"
-              />
-            </div>
-
-            {/* Email */}
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[12.5px] font-medium text-[var(--tx2)] uppercase tracking-wider">
-                EMAIL
-              </label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  setError(null);
-                }}
-                placeholder="you@email.com"
-                className="w-full h-12 px-4 rounded-xl bg-[var(--card)] border border-[var(--bd)] text-[var(--tx)] text-base placeholder:text-[var(--tx2)]/60 focus:outline-none focus:border-[var(--pr)] transition-colors"
-              />
-            </div>
-
-            {/* Password */}
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[12.5px] font-medium text-[var(--tx2)] uppercase tracking-wider">
-                PASSWORD
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    setError(null);
-                  }}
-                  placeholder="At least 8 characters"
-                  className="w-full h-12 px-4 pr-16 rounded-xl bg-[var(--card)] border border-[var(--bd)] text-[var(--tx)] text-base placeholder:text-[var(--tx2)]/60 focus:outline-none focus:border-[var(--pr)] transition-colors"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-[var(--tx2)] hover:text-[var(--tx)]"
-                >
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
-              </div>
-            </div>
-
-            {/* Terms Checkbox */}
-            <label className="flex items-start gap-2.5 pt-1 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={agreedToTerms}
-                onChange={(e) => {
-                  setAgreedToTerms(e.target.checked);
-                  setError(null);
-                }}
-                className="mt-1 w-4 h-4 rounded border-[var(--bd)] text-[var(--pr)] focus:ring-[var(--pr)]"
-              />
-              <span className="text-xs text-[var(--tx2)] leading-normal">
-                I agree to the <span className="underline text-[var(--tx)]">Terms</span> and <span className="underline text-[var(--tx)]">Privacy Policy</span>
-              </span>
-            </label>
-
-            {/* Error Message */}
-            {error && (
-              <p className="text-xs font-medium text-[var(--er)] animate-error-shake">
-                {error}
-              </p>
-            )}
-
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="mt-3 h-[50px] rounded-full bg-[var(--tx)] text-[var(--bg)] font-semibold text-[15px] flex items-center justify-center hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50"
-            >
-              {isSubmitting ? 'Creating account...' : 'Create account'}
-            </button>
-          </form>
-        </div>
-
-        {/* Footer Link */}
-        <div className="text-center pb-2">
-          <Link
-            to="/login"
-            className="text-xs font-medium text-[var(--tx2)] hover:text-[var(--tx)]"
-          >
-            Already have an account? <span className="font-semibold text-[var(--pr)] underline">Log in</span>
-          </Link>
+            It's more fun together!
+          </SpeechBubble>
+          <ProoflyBuddy variant={0} size={64} withArms anim="bob" />
         </div>
       </div>
+
+      <h1 className="d" style={{ fontSize: 40, margin: '14px 0 8px' }}>
+        Join the fun!
+      </h1>
+      <p style={{ margin: '0 0 6px', color: 'var(--tx2)', fontSize: 16, lineHeight: 1.5 }}>
+        Make an account and start your streak.
+      </p>
+
+      <form onSubmit={handleSubmit}>
+        <div className="mt-4">
+          <label className="lbl" htmlFor="sn">
+            Full name
+          </label>
+          <div className="relative mt-1.5">
+            <input
+              id="sn"
+              className="inp"
+              type="text"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setErrs({});
+              }}
+              placeholder="Your name"
+              autoComplete="name"
+            />
+          </div>
+          {errs.name && (
+            <div className="text-[13px] font-semibold mt-1.5 text-[var(--er)] animate-error-shake">
+              {errs.name}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-4">
+          <label className="lbl" htmlFor="se">
+            Email
+          </label>
+          <div className="relative mt-1.5">
+            <input
+              id="se"
+              className="inp"
+              type="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setErrs({});
+              }}
+              placeholder="you@email.com"
+              autoComplete="email"
+            />
+          </div>
+          {errs.email && (
+            <div className="text-[13px] font-semibold mt-1.5 text-[var(--er)] animate-error-shake">
+              {errs.email}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-4">
+          <label className="lbl" htmlFor="sp">
+            Password
+          </label>
+          <div className="relative mt-1.5">
+            <input
+              id="sp"
+              className="inp"
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setErrs({});
+              }}
+              placeholder="At least 8 characters"
+              autoComplete="new-password"
+              style={{ paddingRight: 80 }}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-2 top-2.5 h-9 border-0 bg-transparent text-[var(--pt)] font-bold text-[14px] px-2.5"
+            >
+              {showPassword ? 'Hide' : 'Show'}
+            </button>
+          </div>
+          {errs.pw && (
+            <div className="text-[13px] font-semibold mt-1.5 text-[var(--er)] animate-error-shake">
+              {errs.pw}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-[18px]">
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={terms}
+            onClick={() => {
+              setTerms(!terms);
+              setErrs({});
+            }}
+            className="flex gap-2.5 items-start border-0 bg-transparent text-left text-[14px] leading-[1.45] text-[var(--tx2)] p-0"
+          >
+            <span
+              style={{
+                width: 20,
+                height: 20,
+                borderRadius: 6,
+                flex: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 13,
+                fontWeight: 700,
+                marginTop: 1,
+                background: terms ? 'var(--pr)' : 'var(--card)',
+                color: terms ? 'var(--on)' : 'transparent',
+                border: `1.5px solid ${terms ? 'var(--pr)' : 'var(--bd)'}`,
+              }}
+            >
+              {terms ? '✓' : ''}
+            </span>
+            <span>I agree to the Terms and Privacy Policy</span>
+          </button>
+          {errs.terms && (
+            <div className="text-[13px] font-semibold mt-1.5 text-[var(--er)] animate-error-shake">
+              {errs.terms}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-[26px]">
+          <button type="submit" className="btn" disabled={isSubmitting}>
+            {isSubmitting ? 'Creating account...' : 'Create account'}
+          </button>
+        </div>
+      </form>
+
+      <div className="text-center mt-5 text-[15px] text-[var(--tx2)]">
+        Already have an account?{' '}
+        <Link to="/login" className="text-[var(--pt)] font-extrabold text-[15px] py-1.5 px-0.5">
+          Log in
+        </Link>
+      </div>
+    </div>
   );
 };

@@ -1,26 +1,19 @@
 /**
- * Proofly Pro - Capture Screen
- * Follows Page 2, 4, 7, 8 of Proofly Pro Specification
- * Always black (#000000) with #0E1013 panels in both themes.
+ * Proofly - Capture Screen
+ * Exact match to Proofly.dc.html Capture screen:
+ * - Always #1B1C18 dark background with #F3F0DD text
+ * - 430px rounded-36px live viewfinder + pulsing Live pill + bobbing Buddy prompt
+ * - Phone cam (capture="environment") + 82px shutter ring + Gallery upload
+ * - Shutter curtain + flash animation (.shw)
+ * - Done screen with CSS confetti, wiggling Buddy + "GOOD JOB!" speech bubble + "Streak +1"
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import confetti from 'canvas-confetti';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useDashboard } from '../context/DashboardContext';
 import { api } from '../services/api';
+import { ProoflyBuddy, SpeechBubble, getBuddyIndex } from '../components/common/ProoflyBuddy';
 import { Tracker } from '../types';
-import {
-  X,
-  Camera,
-  RotateCcw,
-  Check,
-  Flame,
-  Share2,
-  ArrowRight,
-  Sparkles,
-} from 'lucide-react';
 
 export const CapturePage: React.FC = () => {
   const location = useLocation();
@@ -32,21 +25,26 @@ export const CapturePage: React.FC = () => {
     (location.state as any)?.trackerId || ''
   );
 
-  // Camera states: idle | starting | on | denied | unavailable | preview | saving | done
-  const [cameraState, setCameraState] = useState<'idle' | 'starting' | 'on' | 'denied' | 'unavailable' | 'preview' | 'saving' | 'done'>('idle');
+  // Camera states: idle | starting | on | denied | unavailable
+  const [camStatus, setCamStatus] = useState<'idle' | 'starting' | 'on' | 'denied' | 'unavailable'>('idle');
+  // Capture stages: live | preview | saving | done
+  const [stage, setStage] = useState<'live' | 'preview' | 'saving' | 'done'>('live');
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [captureSource, setCaptureSource] = useState<'camera' | 'gallery'>('camera');
   const [capturedAt, setCapturedAt] = useState<Date | null>(null);
   const [note, setNote] = useState<string>('');
   const [newStreak, setNewStreak] = useState<number>(1);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [shutterFlash, setShutterFlash] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const phoneCameraInputRef = useRef<HTMLInputElement>(null);
 
-  // Sync trackers
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 2200);
+  };
+
   useEffect(() => {
     if (contextTrackers && contextTrackers.length > 0) {
       setTrackers(contextTrackers);
@@ -66,7 +64,6 @@ export const CapturePage: React.FC = () => {
     }
   }, [contextTrackers, selectedTrackerId]);
 
-  // Clean up stream on leave
   const stopStream = () => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
@@ -74,107 +71,82 @@ export const CapturePage: React.FC = () => {
     }
   };
 
-  // Directly start camera on mount
   useEffect(() => {
     startCamera();
-    return () => {
-      stopStream();
-    };
+    return () => stopStream();
   }, []);
 
-  // Ensure stream connects whenever video element mounts or cameraState becomes 'on'
   useEffect(() => {
-    if (cameraState === 'on' && videoRef.current && streamRef.current) {
+    if (camStatus === 'on' && videoRef.current && streamRef.current) {
       videoRef.current.srcObject = streamRef.current;
-      videoRef.current.play().catch((err) => {
-        console.warn('Video play error on state change:', err);
-      });
+      videoRef.current.play().catch(() => {});
     }
-  }, [cameraState]);
+  }, [camStatus]);
 
-  const selectedTracker = trackers.find((t) => t._id === selectedTrackerId);
-
-  // Callback ref to guarantee stream is attached immediately when <video> mounts into DOM
   const setVideoRef = (node: HTMLVideoElement | null) => {
     videoRef.current = node;
     if (node && streamRef.current) {
-      try {
-        node.srcObject = streamRef.current;
-        node.play().catch((err) => {
-          console.warn('Video play error on callback ref:', err);
-        });
-      } catch (e) {
-        console.warn('Error setting srcObject on callback ref:', e);
-      }
+      node.srcObject = streamRef.current;
+      node.play().catch(() => {});
     }
   };
 
-  // Request camera stream with resilient fallback
+  const selectedTracker = trackers.find((t) => t._id === selectedTrackerId) || trackers[0];
+  const buddyVariant = getBuddyIndex(selectedTracker);
+
   const startCamera = async () => {
-    setCameraState('starting');
-    setErrorMsg(null);
+    setCamStatus('starting');
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        console.warn('getUserMedia not supported in this environment, triggering native camera');
-        setCameraState('unavailable');
-        phoneCameraInputRef.current?.click();
+        setCamStatus('unavailable');
         return;
       }
-
       stopStream();
-
       let stream: MediaStream | null = null;
       try {
-        // 1. Try environment / rear camera first
         stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: { ideal: 'environment' } },
           audio: false,
         });
-      } catch (err1) {
-        console.warn('Ideal environment camera failed, trying basic video:', err1);
+      } catch {
         try {
-          // 2. Fallback to basic video constraint (essential for desktop webcams)
-          stream = await navigator.mediaDevices.getUserMedia({
-            video: true,
-            audio: false,
-          });
-        } catch (err2) {
-          console.warn('All getUserMedia attempts failed, triggering native camera capture:', err2);
-          setCameraState('unavailable');
-          phoneCameraInputRef.current?.click();
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        } catch (err2: any) {
+          if (err2?.name === 'NotAllowedError' || err2?.name === 'PermissionDeniedError') {
+            setCamStatus('denied');
+          } else {
+            setCamStatus('unavailable');
+          }
           return;
         }
       }
-
       if (!stream) {
-        setCameraState('unavailable');
-        phoneCameraInputRef.current?.click();
+        setCamStatus('unavailable');
         return;
       }
-
       streamRef.current = stream;
-      setCameraState('on');
-
+      setCamStatus('on');
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        await videoRef.current.play().catch((err) => {
-          console.warn('Play error:', err);
-        });
+        videoRef.current.play().catch(() => {});
       }
     } catch (err: any) {
-      console.error('Camera stream access failed:', err);
-      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-        setCameraState('denied');
+      if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') {
+        setCamStatus('denied');
       } else {
-        setCameraState('unavailable');
-        phoneCameraInputRef.current?.click();
+        setCamStatus('unavailable');
       }
     }
   };
 
-  // Instant shutter tap -> canvas snapshot
   const takeSnapshot = () => {
-    if (!videoRef.current) return;
+    if (camStatus !== 'on' || !videoRef.current || !videoRef.current.videoWidth) {
+      showToast('Tap Open camera first, or use Phone cam.');
+      return;
+    }
+    try {
+      navigator.vibrate && navigator.vibrate(30);
+    } catch {}
     setShutterFlash(true);
     const now = new Date();
     setCapturedAt(now);
@@ -185,7 +157,6 @@ export const CapturePage: React.FC = () => {
     canvas.height = video.videoHeight || 720;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
 
@@ -194,43 +165,46 @@ export const CapturePage: React.FC = () => {
       stopStream();
       setCapturedImage(dataUrl);
       setCaptureSource('camera');
-      setCameraState('preview');
-    }, 80);
+      setStage('preview');
+    }, 360);
   };
 
-  // Direct device camera capture
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = (src: 'camera' | 'gallery') => (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    const fileDate = new Date();
+    if (!selectedTracker) {
+      showToast('Create a tracker first');
+      return;
+    }
+    const fileDate = src === 'camera' ? new Date() : new Date(file.lastModified || Date.now());
     setCapturedAt(fileDate);
-    setCaptureSource('camera');
+    setCaptureSource(src);
 
     const reader = new FileReader();
     reader.onload = (event) => {
       setCapturedImage(event.target?.result as string);
       stopStream();
-      setCameraState('preview');
+      setStage('preview');
     };
     reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
-  // Save capture
   const handleSaveCapture = async () => {
     if (!selectedTrackerId || !capturedImage) return;
-
-    setCameraState('saving');
-    setErrorMsg(null);
+    setStage('saving');
 
     const now = capturedAt || new Date();
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     const captureDateStr = new Intl.DateTimeFormat('en-CA').format(now);
     const captureTimeStr = new Intl.DateTimeFormat('en-US', {
       hour: '2-digit',
       minute: '2-digit',
       hour12: true,
     }).format(now);
+
+    const current = selectedTracker?.currentStreak || 0;
+    const updatedStreak = Math.max(1, current + 1);
+    setNewStreak(updatedStreak);
 
     try {
       const res = await api.capturePhoto(selectedTrackerId, {
@@ -241,30 +215,13 @@ export const CapturePage: React.FC = () => {
         source: captureSource,
         note: note.trim(),
       });
-
-      const current = selectedTracker?.currentStreak || 0;
-      const updatedStreak = Math.max(1, current + 1);
-      setNewStreak(updatedStreak);
-
       if (markTrackerCapturedLocally) {
         markTrackerCapturedLocally(selectedTrackerId, res?.photo || {});
       }
       refreshDashboard(true);
-
-      confetti({
-        particleCount: 50,
-        spread: 70,
-        origin: { y: 0.6 },
-        colors: ['#2DD4A7', '#FFB020', '#FFFFFF'],
-      });
-
-      setCameraState('done');
-    } catch (err: any) {
-      // Offline fallback: save locally
-      const current = selectedTracker?.currentStreak || 0;
-      const updatedStreak = Math.max(1, current + 1);
-      setNewStreak(updatedStreak);
-      setCameraState('done');
+      setStage('done');
+    } catch {
+      setStage('done');
     }
   };
 
@@ -272,349 +229,344 @@ export const CapturePage: React.FC = () => {
     setCapturedImage(null);
     setCapturedAt(null);
     setNote('');
+    setStage('live');
     startCamera();
   };
 
+  const camMsg =
+    camStatus === 'starting'
+      ? 'Starting camera...'
+      : camStatus === 'denied'
+      ? 'Camera permission was denied. Allow camera access in your browser settings, or use Phone cam below.'
+      : camStatus === 'unavailable'
+      ? 'Camera is not available here. Use Phone cam below.'
+      : 'Take a live photo. Your capture time is saved the moment you tap the shutter.';
+
   return (
-    <div className="app-container min-h-screen flex flex-col justify-between bg-black text-[#E8EAEB]">
-        {/* Hidden Direct Phone Camera Input (native camera only) */}
-        <input
-          ref={phoneCameraInputRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="hidden"
-          onChange={handleFileSelect}
-        />
+    <div
+      className="app-container min-h-screen box-border relative overflow-hidden"
+      style={{
+        background: '#1B1C18',
+        color: '#F3F0DD',
+        padding: '0 14px 28px',
+      }}
+    >
+      {/* Sticky Header */}
+      <header
+        className="sticky top-0 z-20 flex justify-between items-center"
+        style={{
+          margin: '0 -14px',
+          padding: 'calc(env(safe-area-inset-top, 0px) + 12px) 14px 10px',
+          background: '#1B1C18',
+        }}
+      >
+        <button
+          type="button"
+          className="cb"
+          aria-label="Close"
+          onClick={() => {
+            stopStream();
+            navigate(-1);
+          }}
+          style={{ background: 'rgba(255,255,255,.12)', color: '#F3F0DD' }}
+        >
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
 
-        {/* 1. Header (Close, Tracker Name, Tracker Chips) */}
-        <header className="h-14 px-4 flex items-center justify-between border-b border-[#23272C] bg-black/90 backdrop-blur-md z-20">
-          <button
-            onClick={() => {
-              stopStream();
-              navigate(-1);
+        <div className="text-[15px] font-extrabold truncate px-2">
+          {selectedTracker ? selectedTracker.name : 'Proofly Capture'}
+        </div>
+
+        <div className="w-[42px]" />
+      </header>
+
+      {/* ================= STAGE: LIVE ================= */}
+      {stage === 'live' && (
+        <div className="fd">
+          <div className="mt-1.5 h-[430px] rounded-[36px] bg-[#262721] relative overflow-hidden">
+            <video
+              ref={setVideoRef}
+              autoPlay
+              playsInline
+              muted
+              onLoadedMetadata={(e) => {
+                (e.target as HTMLVideoElement).play().catch(() => {});
+              }}
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: camStatus === 'on' ? 'block' : 'none',
+              }}
+            />
+
+            {camStatus === 'on' ? (
+              <div
+                className="absolute right-3.5 top-3.5 px-3 py-1 rounded-full text-[12.5px] font-bold flex items-center gap-1.5"
+                style={{ background: 'rgba(0,0,0,.55)' }}
+              >
+                <span className="w-2 h-2 rounded-full bg-[#FF5C7A] animate-pulse" />
+                Live
+              </div>
+            ) : (
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-7 gap-3.5">
+                <ProoflyBuddy variant={0} size={92} withArms anim="bob" />
+                <div className="text-[15.5px] leading-[1.5] text-[#CFCBB4] max-w-xs">
+                  {camMsg}
+                </div>
+                {camStatus !== 'starting' && (
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ width: 'auto', padding: '0 26px', height: 48, background: '#4CBB5F', color: '#10200F' }}
+                    onClick={startCamera}
+                  >
+                    {camStatus === 'idle' ? 'Open camera' : 'Try again'}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {shutterFlash && (
+              <div className="shw">
+                <div className="sht" />
+                <div className="shb" />
+                <div className="shf" />
+              </div>
+            )}
+          </div>
+
+          {/* Tracker Selection Chips */}
+          {trackers.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto no-scrollbar mt-3.5">
+              {trackers.map((t) => {
+                const isSel = t._id === selectedTrackerId;
+                return (
+                  <button
+                    key={t._id}
+                    type="button"
+                    onClick={() => setSelectedTrackerId(t._id)}
+                    className="chip"
+                    style={{
+                      background: isSel ? '#F3F0DD' : '#262721',
+                      color: isSel ? '#1B1C18' : '#F3F0DD',
+                    }}
+                  >
+                    {t.name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Shutter & Phone Cam / Gallery Controls */}
+          <div className="flex justify-around items-center mt-[22px]">
+            <label
+              className="w-[96px] h-12 rounded-full flex items-center justify-center text-[13.5px] font-bold cursor-pointer"
+              style={{ background: 'rgba(255,255,255,.1)' }}
+            >
+              Phone cam
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={handleFileSelect('camera')}
+                className="hidden"
+              />
+            </label>
+
+            <button
+              type="button"
+              className="shut"
+              aria-label="Take photo"
+              onClick={takeSnapshot}
+            />
+
+            <label
+              className="w-[96px] h-12 rounded-full flex items-center justify-center text-[13.5px] font-bold cursor-pointer"
+              style={{ background: 'rgba(255,255,255,.1)' }}
+            >
+              Gallery
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleFileSelect('gallery')}
+                className="hidden"
+              />
+            </label>
+          </div>
+
+          <div className="text-center mt-4 text-[13px] text-[#A8A895]">
+            The time is saved the moment you tap the shutter.
+          </div>
+        </div>
+      )}
+
+      {/* ================= STAGE: PREVIEW ================= */}
+      {stage === 'preview' && (
+        <div className="fd">
+          <div className="mt-1.5 h-[360px] rounded-[36px] overflow-hidden relative bg-[#262721]">
+            <img
+              src={capturedImage!}
+              alt="Captured proof"
+              className="w-full h-full object-cover"
+            />
+            <div
+              className="absolute left-3 bottom-3 px-3.5 py-1.5 rounded-full text-[13px] font-semibold"
+              style={{ background: 'rgba(27,28,24,.75)' }}
+            >
+              {captureSource === 'gallery' ? 'Photo taken ' : 'Captured '}
+              {capturedAt
+                ? capturedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+                : 'Now'}
+            </div>
+            <div className="absolute right-3 top-3 px-3 py-1.5 rounded-full bg-[#4CBB5F] text-[#10200F] text-[12.5px] font-extrabold">
+              {captureSource === 'gallery' ? 'Gallery upload' : 'Verified capture'}
+            </div>
+          </div>
+
+          <textarea
+            className="inp mt-3.5 resize-none"
+            rows={2}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Add a note (optional)"
+            style={{
+              background: '#262721',
+              borderColor: '#3B3C34',
+              color: '#F3F0DD',
             }}
-            aria-label="Close"
-            className="w-9 h-9 rounded-full bg-[#16191D] flex items-center justify-center text-[#7E858C] hover:text-white transition-colors"
-          >
-            <X size={18} />
-          </button>
+          />
 
-          <span className="font-bold text-sm text-white truncate max-w-[180px]">
-            {selectedTracker ? selectedTracker.name : 'Proofly Capture'}
-          </span>
+          <div className="flex gap-2.5 mt-3.5">
+            <button
+              type="button"
+              className="btn2 flex-1"
+              style={{ color: '#F3F0DD', background: '#262721' }}
+              onClick={handleRetake}
+            >
+              Retake
+            </button>
+            <button
+              type="button"
+              className="btn flex-[2]"
+              style={{ background: '#4CBB5F', color: '#10200F' }}
+              onClick={handleSaveCapture}
+            >
+              Save it
+            </button>
+          </div>
+        </div>
+      )}
 
-          {/* Quick Launch Phone Camera button in header */}
-          <button
-            type="button"
-            onClick={() => phoneCameraInputRef.current?.click()}
-            title="Open phone camera"
-            className="h-8 px-2.5 rounded-full bg-[#16191D] border border-[#23272C] flex items-center gap-1.5 text-xs text-[#2DD4A7] font-semibold hover:bg-[#23272C] transition-colors"
-          >
-            <Camera size={14} /> Phone camera
-          </button>
-        </header>
+      {/* ================= STAGE: SAVING ================= */}
+      {stage === 'saving' && (
+        <div className="mt-[140px] text-center text-[16px] text-[#CFCBB4] flex flex-col items-center gap-3.5 fd">
+          <ProoflyBuddy variant={buddyVariant} size={90} anim="bob" />
+          Saving your proof...
+        </div>
+      )}
 
-        {/* Tracker Selection Chips */}
-        {trackers.length > 0 && cameraState !== 'done' && (
-          <div className="px-4 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-[#23272C]/60 bg-black">
-            {trackers.map((t) => {
-              const isSelected = t._id === selectedTrackerId;
+      {/* ================= STAGE: DONE ================= */}
+      {stage === 'done' && (
+        <div className="fd relative">
+          {/* Confetti overlay */}
+          <div className="cf" aria-hidden="true">
+            {Array.from({ length: 18 }).map((_, idx) => {
+              const colors = ['#E23DA3', '#E8C13A', '#3B7BE8', '#8B4CE0', '#4CBB5F', '#F3F0DD'];
+              const x = -140 + (idx % 6) * 55;
+              const y = -100 - (idx % 3) * 38;
+              const r = -180 + idx * 45;
               return (
-                <motion.button
-                  key={t._id}
-                  whileTap={{ scale: 0.93 }}
-                  onClick={() => setSelectedTrackerId(t._id)}
-                  className={`relative h-8 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors z-10 ${
-                    isSelected
-                      ? 'text-black'
-                      : 'bg-[#16191D] text-[#7E858C] hover:text-white border border-[#23272C]'
-                  }`}
-                >
-                  {isSelected && (
-                    <motion.span
-                      layoutId="captureTrackerChip"
-                      transition={{ type: 'spring', stiffness: 450, damping: 32 }}
-                      className="absolute inset-0 rounded-full bg-white shadow-sm -z-10"
-                    />
-                  )}
-                  {t.name}
-                </motion.button>
+                <i
+                  key={idx}
+                  style={
+                    {
+                      '--x': `${x}px`,
+                      '--y': `${y}px`,
+                      '--r': `${r}deg`,
+                      background: colors[idx % colors.length],
+                      animationDelay: `${(idx % 5) * 0.04}s`,
+                      left: `${38 + (idx % 5) * 4}%`,
+                    } as React.CSSProperties
+                  }
+                />
               );
             })}
           </div>
-        )}
 
-        {/* 2. Main Viewport Area */}
-        <main className="flex-1 flex flex-col items-center justify-center relative p-4 bg-black">
-          <AnimatePresence mode="wait">
-          {cameraState === 'on' ? (
-            /* ================= LIVE STREAMING VIEW ================= */
-            <motion.div
-              key="camera-on"
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              transition={{ duration: 0.2 }}
-              className="relative w-full max-w-[420px] aspect-[3/4] rounded-2xl overflow-hidden bg-[#0E1013] border border-[#23272C] shadow-2xl flex items-center justify-center"
+          <div className="relative mt-[52px] h-[230px]">
+            <SpeechBubble
+              tail="left"
+              style={{ position: 'absolute', right: 18, top: 0, transform: 'rotate(-3deg)', zIndex: 2 }}
             >
-              <video
-                ref={setVideoRef}
-                playsInline
-                muted
-                autoPlay
-                onLoadedMetadata={(e) => {
-                  (e.target as HTMLVideoElement).play().catch(() => {});
-                }}
-                className="w-full h-full object-cover"
-              />
+              Good job!
+            </SpeechBubble>
+            <div style={{ position: 'absolute', left: '50%', marginLeft: -75, bottom: 6 }}>
+              <ProoflyBuddy variant={buddyVariant} size={150} withArms anim="wig" />
+            </div>
+          </div>
 
-              {/* Subtle breathing viewfinder crosshairs */}
-              <motion.div
-                animate={{ opacity: [0.35, 0.7, 0.35] }}
-                transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
-                className="absolute inset-8 border border-white/25 rounded-xl pointer-events-none"
-              />
+          <div className="text-center">
+            <div className="d text-[40px] leading-none text-[#F3F0DD]">Streak +1</div>
+            <p className="text-[#CFCBB4] text-[16px] leading-[1.5] mt-2.5">
+              Another day, documented.
+              <br />
+              You’re on a {newStreak}-day streak.
+            </p>
+          </div>
 
-              {/* Shutter flash effect */}
-              <AnimatePresence>
-                {shutterFlash && (
-                  <motion.div
-                    initial={{ opacity: 0.95 }}
-                    animate={{ opacity: 0 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.25 }}
-                    className="absolute inset-0 bg-white pointer-events-none z-30"
-                  />
-                )}
-              </AnimatePresence>
-
-              {/* Shutter Button & Phone Camera Switch */}
-              <div className="absolute bottom-6 inset-x-0 flex items-center justify-around px-8">
-                <div className="w-10" />
-
-                <motion.button
-                  whileHover={{ scale: 1.06 }}
-                  whileTap={{ scale: 0.85 }}
-                  transition={{ type: 'spring', stiffness: 500, damping: 24 }}
-                  onClick={takeSnapshot}
-                  aria-label="Capture photo"
-                  className="w-20 h-20 rounded-full border-4 border-white/80 p-1 flex items-center justify-center"
-                >
-                  <div className="w-full h-full rounded-full bg-white shadow-lg" />
-                </motion.button>
-
-                {/* Direct Phone Camera trigger on viewfinder */}
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.88 }}
-                  onClick={() => phoneCameraInputRef.current?.click()}
-                  title="Switch to phone camera"
-                  className="w-10 h-10 rounded-full bg-black/60 border border-white/20 backdrop-blur-md flex items-center justify-center text-white/90 hover:text-white hover:bg-black/80 transition-colors"
-                >
-                  <Camera size={18} />
-                </motion.button>
-              </div>
-            </motion.div>
-          ) : cameraState === 'preview' ? (
-            /* ================= PREVIEW SCREEN ================= */
-            <motion.div
-              key="camera-preview"
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-              className="w-full max-w-[420px] flex flex-col gap-4"
+          <div className="mt-7">
+            <button
+              type="button"
+              className="btn"
+              style={{ background: '#4CBB5F', color: '#10200F' }}
+              onClick={() =>
+                navigate(selectedTracker ? `/tracker/${selectedTracker._id}/share` : '/')
+              }
             >
-              <div className="relative aspect-[3/4] rounded-2xl overflow-hidden bg-[#0E1013] border border-[#23272C] shadow-2xl">
-                <img
-                  src={capturedImage!}
-                  alt="Preview"
-                  className="w-full h-full object-cover"
-                />
+              Share your streak
+            </button>
+          </div>
 
-                {/* Stamp & Badge */}
-                <motion.div
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.12 }}
-                  className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white drop-shadow-md"
-                >
-                  <span className="text-xs font-mono font-bold bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-lg">
-                    {capturedAt ? capturedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}
-                  </span>
-                  <span className="text-xs font-semibold bg-[#2DD4A7] text-[#00110C] px-2.5 py-1 rounded-lg flex items-center gap-1">
-                    <Check size={12} strokeWidth={2.5} />
-                    Verified capture
-                  </span>
-                </motion.div>
-              </div>
-
-              {/* Note Textarea */}
-              <textarea
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Add a note... (e.g. 5K morning pace, felt great)"
-                rows={2}
-                className="w-full p-3 rounded-xl bg-[#0E1013] border border-[#23272C] text-sm text-white placeholder:text-[#7E858C] focus:outline-none focus:border-[#2DD4A7] transition-colors resize-none"
-              />
-
-              {/* Action Buttons: Retake / Save */}
-              <div className="grid grid-cols-2 gap-3">
-                <motion.button
-                  whileTap={{ scale: 0.95 }}
-                  onClick={handleRetake}
-                  className="h-12 rounded-full border border-[#23272C] bg-[#16191D] text-sm font-semibold text-white hover:bg-[#23272C] flex items-center justify-center gap-2 transition-colors"
-                >
-                  <RotateCcw size={16} /> Retake
-                </motion.button>
-                <motion.button
-                  whileHover={{ scale: 1.015 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={handleSaveCapture}
-                  className="h-12 rounded-full bg-[#2DD4A7] text-[#00110C] text-sm font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity shadow-lg shadow-[#2DD4A7]/20"
-                >
-                  <Check size={16} /> Save proof
-                </motion.button>
-              </div>
-            </motion.div>
-          ) : cameraState === 'saving' ? (
-            /* ================= SAVING STATE ================= */
-            <motion.div
-              key="camera-saving"
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="py-24 text-center flex flex-col items-center justify-center gap-3"
+          <div className="flex gap-2.5 mt-3">
+            <button
+              type="button"
+              className="btn2 flex-1"
+              style={{ color: '#F3F0DD', background: '#262721' }}
+              onClick={handleRetake}
             >
-              <div className="w-9 h-9 border-2 border-[#2DD4A7] border-t-transparent rounded-full animate-spin" />
-              <span className="text-sm font-semibold text-white">Saving your daily proof...</span>
-            </motion.div>
-          ) : cameraState === 'done' ? (
-            /* ================= DONE SCREEN (STREAK POP) ================= */
-            <motion.div
-              key="camera-done"
-              initial={{ opacity: 0, scale: 0.9, y: 16 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-              className="w-full max-w-[360px] p-6 rounded-3xl bg-[#0E1013] border border-[#23272C] flex flex-col items-center text-center gap-5"
+              Snap another
+            </button>
+            <button
+              type="button"
+              className="btn2 flex-1"
+              style={{ color: '#F3F0DD', background: '#262721' }}
+              onClick={() =>
+                navigate(selectedTracker ? `/tracker/${selectedTracker._id}` : '/')
+              }
             >
-              {/* Flame Pop Animation */}
-              <motion.div
-                initial={{ scale: 0.4, rotate: -15 }}
-                animate={{ scale: 1, rotate: 0 }}
-                transition={{ type: 'spring', stiffness: 420, damping: 18, delay: 0.08 }}
-                className="w-20 h-20 rounded-full bg-[#0F2A24] border border-[#2DD4A7]/40 flex items-center justify-center text-[#FFB020] shadow-xl"
-              >
-                <Flame size={44} />
-              </motion.div>
+              View tracker
+            </button>
+          </div>
+        </div>
+      )}
 
-              <div className="flex flex-col gap-1">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#2DD4A7]">
-                  Proof Verified
-                </span>
-                <h2 className="font-bold text-3xl text-white">
-                  {newStreak}-day streak!
-                </h2>
-                <p className="text-xs text-[#7E858C] mt-1">
-                  Your daily progress was captured and added to your personal journal.
-                </p>
-              </div>
-
-              <div className="flex flex-col w-full gap-2.5 pt-2">
-                {selectedTracker && (
-                  <motion.div whileTap={{ scale: 0.96 }}>
-                    <Link
-                      to={`/tracker/${selectedTracker._id}/share`}
-                      className="h-12 rounded-full bg-[#2DD4A7] text-[#00110C] text-sm font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity shadow-md"
-                    >
-                      <Share2 size={16} /> Share your streak
-                    </Link>
-                  </motion.div>
-                )}
-
-                <motion.button
-                  whileTap={{ scale: 0.96 }}
-                  onClick={() => {
-                    setCameraState('idle');
-                    setCapturedImage(null);
-                    setNote('');
-                  }}
-                  className="h-12 rounded-full bg-white text-black text-sm font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
-                >
-                  Capture another
-                </motion.button>
-
-                <motion.button
-                  whileTap={{ scale: 0.96 }}
-                  onClick={() => navigate(selectedTracker ? `/tracker/${selectedTracker._id}` : '/')}
-                  className="h-11 rounded-full border border-[#23272C] text-xs font-semibold text-[#7E858C] hover:text-white transition-colors"
-                >
-                  View tracker
-                </motion.button>
-              </div>
-            </motion.div>
-          ) : (
-            /* ================= DIRECT CAMERA TRIGGER SCREEN ================= */
-            <motion.div
-              key="camera-trigger"
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-              className="w-full max-w-[380px] p-8 rounded-3xl bg-[#0E1013] border border-[#23272C] flex flex-col items-center text-center gap-6 shadow-2xl"
-            >
-              <motion.div
-                animate={{ scale: [1, 1.06, 1] }}
-                transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
-                className="w-20 h-20 rounded-full bg-[#16191D] border border-[#23272C] flex items-center justify-center text-[#2DD4A7]"
-              >
-                <Camera size={36} />
-              </motion.div>
-
-              <div className="flex flex-col gap-1.5">
-                <h3 className="font-bold text-xl text-white">Open Camera</h3>
-                <p className="text-xs text-[#7E858C] leading-relaxed max-w-xs">
-                  {cameraState === 'starting'
-                    ? 'Connecting to live camera...'
-                    : cameraState === 'denied' || cameraState === 'unavailable'
-                    ? 'Tap below to launch your phone camera directly.'
-                    : 'Take today’s daily photograph to document your proof.'}
-                </p>
-              </div>
-
-              {/* Direct Camera Shutter Button */}
-              <div className="flex flex-col w-full gap-2.5">
-                <motion.button
-                  type="button"
-                  whileHover={{ scale: 1.015 }}
-                  whileTap={{ scale: 0.96 }}
-                  onClick={() => phoneCameraInputRef.current?.click()}
-                  className="w-full h-12 rounded-full bg-[#2DD4A7] text-[#00110C] font-bold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-opacity shadow-lg shadow-[#2DD4A7]/20"
-                >
-                  <Camera size={18} />
-                  Open phone camera
-                </motion.button>
-
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.96 }}
-                  onClick={() => startCamera()}
-                  disabled={cameraState === 'starting'}
-                  className="w-full h-11 rounded-full border border-[#23272C] bg-[#16191D] text-xs font-semibold text-white hover:bg-[#23272C] flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
-                >
-                  {cameraState === 'starting' ? 'Starting in-app camera...' : 'Use in-app camera stream'}
-                </motion.button>
-              </div>
-
-              <span className="text-[11px] text-[#7E858C]">
-                The time is saved when you tap
-              </span>
-            </motion.div>
-          )}
-          </AnimatePresence>
-        </main>
-      </div>
+      {toastMsg && (
+        <div
+          className="fixed left-0 right-0 z-50 max-w-[480px] mx-auto px-5 pointer-events-none"
+          style={{ bottom: 'calc(32px + env(safe-area-inset-bottom, 0px))' }}
+        >
+          <div className="toast-pill px-[18px] py-3.5 rounded-[22px] bg-[#F3F0DD] text-[#1E2019] text-[14.5px] font-semibold text-center shadow-xl">
+            {toastMsg}
+          </div>
+        </div>
+      )}
+    </div>
   );
 };

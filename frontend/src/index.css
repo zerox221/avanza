@@ -2,66 +2,85 @@
 
 @layer base {
   :root {
-    --bg: #FFFFFF;
-    --card: #F7F8F9;
-    --tx: #0F1419;
-    --tx2: #5B6670;
-    --bd: #E6E9EC;
-    --chip: #F0F2F4;
-    --pr: #0B8F72;
-    --pt: #0B8F72;
+    --bg: #F3F0DD;
+    --card: #E8E5CE;
+    --tx: #1E2019;
+    --tx2: #5E6052;
+    --bd: #D5D2B8;
+    --chip: #E3E0C8;
+    --pr: #2F8F45;
+    --pt: #25793A;
     --on: #FFFFFF;
-    --vt: #B45F00;
-    --er: #D9363E;
-    --miss: #EEF1F3;
-    --pre: #F6F7F8;
-    --done: #8FD8C3;
-    --ph: #0B8F72;
+    --miss: #DDDAC1;
+    --pre: #EDEAD6;
+    --done: #9CD3A4;
+    --ph: #2F8F45;
     --phtx: #FFFFFF;
-    --cal: #CFEFE5;
-    --tint: #E6F7F2;
-    --navbg: #FFFFFFE6;
+    --cal: #C5E4C8;
+    --tint: #D6EBD3;
+    --vt: #B4540E;
+    --er: #C0392B;
+    --navbg: rgba(243, 240, 221, 0.85);
   }
 
   .dark {
-    --bg: #000000;
-    --card: #0E1013;
-    --tx: #E8EAEB;
-    --tx2: #7E858C;
-    --bd: #23272C;
-    --chip: #16191D;
-    --pr: #2DD4A7;
-    --pt: #2DD4A7;
-    --on: #00110C;
-    --vt: #FFB020;
-    --er: #FF6B6B;
-    --miss: #181B1F;
-    --pre: #0E1013;
-    --done: #1E6F5C;
-    --ph: #2DD4A7;
-    --phtx: #00110C;
-    --cal: #14463B;
-    --tint: #0F2A24;
-    --navbg: #000000E6;
+    color-scheme: dark;
+    --bg: #1E1F1B;
+    --card: #2A2B26;
+    --tx: #F3F0DD;
+    --tx2: #A8A895;
+    --bd: #3A3B34;
+    --chip: #33342D;
+    --pr: #4CBB5F;
+    --pt: #6FD680;
+    --on: #10200F;
+    --miss: #33342D;
+    --pre: #262721;
+    --done: #2F7A3E;
+    --ph: #6FD680;
+    --phtx: #10200F;
+    --cal: #2A5A33;
+    --tint: #2B3A2A;
+    --vt: #FFB36B;
+    --er: #FF8A7A;
+    --navbg: rgba(30, 31, 27, 0.85);
+  }
+
+  body, button, input, textarea, label, select {
+    font-family: 'Archivo', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   }
 
   body {
     background-color: var(--bg);
     color: var(--tx);
-    font-family: 'Geist', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
     min-height: 100vh;
     overflow-x: hidden;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
-  .font-mono {
-    font-family: 'Geist Mono', monospace;
-    font-variant-numeric: tabular-nums;
+  button {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.15s ease, background-color 0.15s ease;
   }
 
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
+  button:active {
+    transform: scale(0.94);
   }
+}
+
+/* Display typography */
+.font-display, .d {
+  font-family: 'Archivo', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+}
+
+.num, .tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Outer desktop wrapper background */
@@ -70,32 +89,44 @@
   background-color: var(--bg);
 }
 
-/* App container (Single column up to 480 px; on wider screens center a 480 px column on a neutral background) */
+/* App container (Single column up to 480px) */
 .app-container {
   width: 100%;
   max-width: 480px;
   margin-left: auto;
   margin-right: auto;
   min-height: 100vh;
+  min-height: 100dvh;
   position: relative;
   background-color: var(--bg);
+  color: var(--tx);
 }
 
 @media (min-width: 768px) {
   .proofly-shell {
-    background-color: #07080A;
+    background-color: #E3DFC7;
   }
-  html:not(.dark) .proofly-shell {
-    background-color: #EDF0F2;
+  html.dark .proofly-shell {
+    background-color: #141512;
   }
   .app-container {
     max-width: 480px;
-    border-left: 1px solid var(--bd);
-    border-right: 1px solid var(--bd);
+    box-shadow: 0 0 60px rgba(30, 32, 25, 0.08);
+  }
+  html.dark .app-container {
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.45);
   }
 }
 
-/* Custom scrollbars */
+/* Scrollbars hidden for horizontal strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 ::-webkit-scrollbar {
   width: 4px;
   height: 4px;
@@ -107,36 +138,319 @@
   background: var(--bd);
   border-radius: 9999px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: var(--tx2);
+
+/* =========================================================
+   Proofly Design System Components (from Proofly.dc.html)
+   ========================================================= */
+.cb {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--card);
+  color: var(--tx);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  flex: none;
+}
+
+.btn {
+  height: 56px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--pr);
+  color: var(--on);
+  font-size: 17px;
+  font-weight: 800;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn:disabled {
+  opacity: 0.55;
+}
+
+.btn2 {
+  height: 56px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--card);
+  color: var(--tx);
+  font-size: 16.5px;
+  font-weight: 700;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.chip {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--card);
+  color: var(--tx);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.chip.on {
+  background: var(--tx);
+  color: var(--bg);
+}
+
+.inp {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 15px 18px;
+  background: var(--card);
+  border: 2px solid transparent;
+  border-radius: 20px;
+  font-size: 16px;
+  color: var(--tx);
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+.inp::placeholder {
+  color: var(--tx2);
+  opacity: 0.7;
+}
+.inp:focus {
+  border-color: var(--pr);
+}
+
+.lbl {
+  font-size: 13.5px;
+  color: var(--tx2);
+  font-weight: 700;
+}
+
+.ptabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--card);
+  border-radius: 999px;
+}
+.tab {
+  flex: 1;
+  height: 42px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--tx2);
+  font-size: 15px;
+  font-weight: 700;
+}
+.tab.on {
+  background: var(--tx);
+  color: var(--bg);
+  font-weight: 800;
+}
+
+.seg {
+  display: flex;
+  gap: 4px;
+  background: var(--card);
+  border-radius: 999px;
+  padding: 4px;
+}
+.seg button {
+  border: 0;
+  background: none;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--tx2);
+  font-weight: 700;
+}
+.seg button.on {
+  background: var(--tx);
+  color: var(--bg);
+}
+
+/* Handwritten Caveat speech bubble */
+.bub {
+  position: relative;
+  background: #F6F3CF;
+  color: #1E2019;
+  border-radius: 26px;
+  padding: 12px 18px;
+  font-family: 'Caveat', cursive;
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.05;
+  text-transform: uppercase;
+  display: inline-block;
+  box-shadow: 0 6px 18px rgba(30, 32, 25, 0.08);
+}
+.bub::after {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  left: 26px;
+  width: 18px;
+  height: 18px;
+  background: #F6F3CF;
+  border-radius: 0 0 18px 0;
+  transform: rotate(45deg);
+}
+.bub.r::after {
+  left: auto;
+  right: 30px;
+}
+
+/* Floating Dark Pill Dock Navigation */
+.dock {
+  height: 66px;
+  border-radius: 33px;
+  background: #1E2019;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  box-shadow: 0 12px 30px rgba(30, 32, 25, 0.3);
+}
+.nv {
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #A8A895;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.nv.on {
+  background: rgba(255, 255, 255, 0.14);
+  color: #F3F0DD;
+}
+.snapd {
+  height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 24px;
+  background: #4CBB5F;
+  color: #10200F;
+  font-weight: 800;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.snapb {
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pr);
+  color: var(--on);
+  font-weight: 800;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.shut {
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  border: 4px solid #fff;
+  background: #fff;
+  box-shadow: inset 0 0 0 5px #1B1C18;
+}
+.shut:active {
+  transform: scale(0.88);
 }
 
 /* =========================================================
-   Proofly Pro Animation Spec - Screen Entrances & Gestures
+   Ultra-Fast GPU CSS Keyframes & Stagger Animations
    ========================================================= */
-@keyframes screenFadeIn {
+.cfl {
+  position: absolute;
+  opacity: 0.9;
+  animation: cfl 5s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes cfl {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-8px) rotate(12deg); }
+}
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.bob {
+  animation: bob 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+.bob2 {
+  animation: bob 3.8s ease-in-out -1.2s infinite;
+  will-change: transform;
+}
+
+@keyframes wig {
+  0%, 100% { transform: rotate(-3deg) translateY(0); }
+  50% { transform: rotate(3deg) translateY(-6px); }
+}
+.wig {
+  animation: wig 1.6s ease-in-out infinite;
+  transform-origin: 50% 90%;
+  will-change: transform;
+}
+
+@keyframes pop {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px) scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
+.fd {
+  animation: pop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.stg > * {
+  animation: pop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.stg > *:nth-child(2) { animation-delay: 0.04s; }
+.stg > *:nth-child(3) { animation-delay: 0.08s; }
+.stg > *:nth-child(4) { animation-delay: 0.12s; }
+.stg > *:nth-child(5) { animation-delay: 0.16s; }
+.stg > *:nth-child(6) { animation-delay: 0.2s; }
 
-.animate-screen-in {
-  animation: screenFadeIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+@keyframes sheet {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+.sheet {
+  animation: sheet 0.3s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
-@keyframes flamePop {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.18); }
-  100% { transform: scale(1); }
+@keyframes toastAnim {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: none; }
 }
-
-.animate-flame-pop {
-  animation: flamePop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+.toast-pill {
+  animation: toastAnim 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 @keyframes errorShake {
@@ -144,28 +458,55 @@
   20%, 60% { transform: translateX(-4px); }
   40%, 80% { transform: translateX(4px); }
 }
-
 .animate-error-shake {
-  animation: errorShake 0.28s ease-in-out forwards;
+  animation: errorShake 0.26s ease-in-out forwards;
 }
 
-/* Underline indicator 56x4 */
-.tab-underline-indicator {
-  width: 56px;
-  height: 4px;
-  border-radius: 2px;
-  background-color: var(--pr);
+/* Shutter curtain + flash */
+.shw {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+}
+.sht, .shb {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: #000;
+  height: 0;
+  animation: bar 0.36s ease-in-out;
+}
+.sht { top: 0; }
+.shb { bottom: 0; }
+@keyframes bar {
+  0% { height: 0; }
+  45% { height: 50%; }
+  100% { height: 0; }
+}
+.shf {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  animation: fl 0.36s ease-out;
+}
+@keyframes fl {
+  0%, 40% { opacity: 0; }
+  55% { opacity: 0.9; }
+  100% { opacity: 0; }
 }
 
-/* Quiet chrome styles */
-.hairline-b {
-  border-bottom: 1px solid var(--bd);
+/* Smooth scrolling & reduced motion */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 320px;
 }
 
-.hairline-t {
-  border-top: 1px solid var(--bd);
-}
-
-.hairline {
-  border: 1px solid var(--bd);
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

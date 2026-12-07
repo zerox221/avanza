@@ -1,11 +1,9 @@
 /**
- * Proofly Pro - Notifications Bottom Sheet
- * Section 1, 3, 5: Bell opens a bottom sheet over a dark scrim
+ * Proofly - Notifications Bottom Sheet
+ * Fast CSS GPU-animated sheet matching Proofly.dc.html
  */
 
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Bell, Flame, CheckCircle2, Clock, X } from 'lucide-react';
 
 interface NotificationsBottomSheetProps {
   isOpen: boolean;
@@ -16,104 +14,58 @@ export const NotificationsBottomSheet: React.FC<NotificationsBottomSheetProps> =
   isOpen,
   onClose,
 }) => {
+  if (!isOpen) return null;
+
   const notifications = [
     {
       id: '1',
-      title: 'Time for your daily proof.',
-      subtitle: 'Snap a live photo to keep your streak going.',
-      time: 'Just now',
-      icon: Bell,
-      iconColor: 'text-[var(--pr)]',
-      bgTint: 'bg-[var(--tint)]',
+      t: 'Time for your daily proof. Take today’s photo.',
+      w: 'Just now',
     },
     {
       id: '2',
-      title: 'You reached a 12-day streak!',
-      subtitle: 'Great discipline. Your consistency is paying off.',
-      time: 'Today',
-      icon: Flame,
-      iconColor: 'text-[var(--vt)]',
-      bgTint: 'bg-[var(--vt)]/10',
+      t: 'You reached a 12-day streak on your routine.',
+      w: 'Today',
     },
     {
       id: '3',
-      title: 'Eating Amla: two days in.',
-      subtitle: 'Verified capture recorded at 11:12 AM.',
-      time: 'Yesterday',
-      icon: CheckCircle2,
-      iconColor: 'text-[var(--pr)]',
-      bgTint: 'bg-[var(--tint)]',
+      t: 'Eating Amla: two days in. Keep going.',
+      w: 'Yesterday',
     },
   ];
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center pointer-events-auto">
-          {/* Dark Scrim rgba(0,0,0,0.55) */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="fixed inset-0 bg-black/55 backdrop-blur-sm"
-          />
+    <div className="fixed inset-0 z-50 flex items-end justify-center max-w-[480px] mx-auto">
+      <div
+        onClick={onClose}
+        className="fixed inset-0 bg-[#1B1C18]/60"
+      />
 
-          {/* Bottom Sheet max-w-[480px] with radius 24 top corners */}
-          <motion.div
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%' }}
-            transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-            className="relative z-10 w-full max-w-[480px] bg-[var(--bg)] border-t border-[var(--bd)] rounded-t-[24px] p-5 pb-8 flex flex-col gap-4 shadow-2xl max-h-[85vh] overflow-y-auto"
-          >
-            {/* Grab Handle */}
-            <div className="w-10 h-1 rounded-full bg-[var(--bd)] mx-auto mb-1 opacity-70" />
-
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-lg text-[var(--tx)]">Notifications</span>
-                <span className="px-2 py-0.5 rounded-full bg-[var(--chip)] text-xs text-[var(--tx2)] font-medium">
-                  {notifications.length}
-                </span>
-              </div>
-              <button
-                onClick={onClose}
-                aria-label="Close"
-                className="w-8 h-8 rounded-full bg-[var(--chip)] flex items-center justify-center text-[var(--tx2)] hover:text-[var(--tx)] transition-colors"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="flex flex-col divide-y divide-[var(--bd)]">
-              {notifications.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div key={item.id} className="py-3.5 flex items-start gap-3.5 first:pt-1">
-                    <div className={`w-9 h-9 rounded-full ${item.bgTint} flex items-center justify-center shrink-0 mt-0.5`}>
-                      <Icon size={18} className={item.iconColor} />
-                    </div>
-                    <div className="flex flex-col flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold text-[var(--tx)] truncate">
-                          {item.title}
-                        </span>
-                        <span className="text-[11px] text-[var(--tx2)] shrink-0 font-medium">
-                          {item.time}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[var(--tx2)] mt-0.5 leading-relaxed">
-                        {item.subtitle}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </motion.div>
+      <div
+        className="sheet relative z-10 w-full bg-[var(--bg)] text-[var(--tx)] rounded-t-[36px] px-[18px] pt-5 shadow-2xl max-h-[82vh] overflow-y-auto"
+        style={{ paddingBottom: 'calc(26px + env(safe-area-inset-bottom, 0px))' }}
+      >
+        <div className="flex items-center justify-between mb-1">
+          <div className="d text-[28px]">Notifications</div>
+          <button type="button" className="cb" aria-label="Close" onClick={onClose}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
         </div>
-      )}
-    </AnimatePresence>
+
+        <div className="flex flex-col gap-2.5 mt-3">
+          {notifications.map((n) => (
+            <div
+              key={n.id}
+              className="bg-[var(--card)] rounded-[20px] px-4 py-3.5 text-[15px] leading-[1.4] font-medium"
+            >
+              <div>{n.t}</div>
+              <div className="text-[12.5px] text-[var(--tx2)] mt-1">{n.w}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 };

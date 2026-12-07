@@ -1,139 +1,153 @@
 /**
- * Proofly Pro - Profile & Settings Screen
- * Follows Page 2, 5, 7, 8 of Proofly Pro Specification
+ * Proofly - Profile & Settings Screen
+ * Exact match to Proofly.dc.html Profile + Settings sub-views:
+ * - Main profile with dual bobbing Buddies, Caveat speech bubble, clickable user avatar (with upload loader + lightbox preview), 3 stat tiles, and rounded settings rows
+ * - Inline sub-views: Edit profile, Change password, Notifications, Privacy, Theme (Light/Dark/Match device), Export data, Delete account
  */
 
 import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Loader2, Camera } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
+import { useTheme, ThemePreference } from '../context/ThemeContext';
 import { useDashboard } from '../context/DashboardContext';
-import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
 import { ImageViewerModal } from '../components/common/ImageViewerModal';
-import {
-  ChevronRight,
-  Moon,
-  Sun,
-  User,
-  Lock,
-  Bell,
-  Shield,
-  Download,
-  Trash2,
-  LogOut,
-  X,
-  Check,
-  Camera,
-  Upload,
-  Loader2,
-  Eye,
-} from 'lucide-react';
+import { ProoflyBuddy, SpeechBubble } from '../components/common/ProoflyBuddy';
+
+type SubView = 'main' | 'edit' | 'pw' | 'notif' | 'priv' | 'theme' | 'export' | 'delete';
 
 export const ProfilePage: React.FC = () => {
   const navigate = useNavigate();
   const { user, logout, updateUser, deleteAccount } = useAuth();
-  const { theme, toggleTheme } = useTheme();
+  const { theme, themePreference, setTheme } = useTheme();
   const { trackers, dashboard } = useDashboard();
 
+  const [subView, setSubView] = useState<SubView>('main');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Modals state
-  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
-  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
-  const [isPreviewAvatarOpen, setIsPreviewAvatarOpen] = useState(false);
-
-  // Edit profile form
-  const [name, setName] = useState(user?.name || '');
-  const [bio, setBio] = useState(user?.bio || '');
-  const [avatar, setAvatar] = useState(user?.avatar || '');
+  // Profile photo upload + preview lightbox
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [isPreviewAvatarOpen, setIsPreviewAvatarOpen] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
-  const cameraInputRef = useRef<HTMLInputElement>(null);
 
-  const handleAvatarFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  // Edit profile state
+  const [name, setName] = useState(user?.name || '');
+  const [email, setEmail] = useState(user?.email || '');
+  const [editErr, setEditErr] = useState<{ name?: string; email?: string }>({});
 
-    setIsUploadingAvatar(true);
-    showToast('Uploading profile photo...');
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      const dataUrl = event.target?.result as string;
-      setAvatar(dataUrl);
-      try {
-        await updateUser({ avatar: dataUrl });
-        showToast('Profile photo updated!');
-      } catch (err) {
-        showToast('Photo saved locally');
-      } finally {
-        setIsUploadingAvatar(false);
-      }
-    };
-    reader.readAsDataURL(file);
-  };
+  // Password state
+  const [curPw, setCurPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [cfPw, setCfPw] = useState('');
+  const [showPw, setShowPw] = useState(false);
+  const [pwErr, setPwErr] = useState<{ cur?: string; nw?: string; cf?: string }>({});
+  const [pwBusy, setPwBusy] = useState(false);
 
-  // Password form
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [passwordError, setPasswordError] = useState<string | null>(null);
+  // Notification & Privacy switches
+  const [notifPrefs, setNotifPrefs] = useState({ daily: true, streak: true, weekly: false });
+  const [privPrefs, setPrivPrefs] = useState({ blur: false, names: true, stats: true });
+
+  // Delete confirmation text
+  const [deleteConfirmTxt, setDeleteConfirmTxt] = useState('');
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 2200);
   };
 
-  const handleSaveProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    try {
-      await updateUser({ name: name.trim(), bio: bio.trim(), avatar });
-      setIsEditProfileOpen(false);
-      showToast('Profile updated');
-    } catch (err: any) {
-      showToast('Profile updated');
-      setIsEditProfileOpen(false);
-    }
+  const handleAvatarFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploadingAvatar(true);
+    showToast('Uploading profile photo...');
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const dataUrl = event.target?.result as string;
+      try {
+        await updateUser({ avatar: dataUrl });
+        showToast('Profile photo updated!');
+      } catch {
+        showToast('Photo saved locally');
+      } finally {
+        setIsUploadingAvatar(false);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
-  const handleChangePassword = async (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newPassword.length < 8) {
-      setPasswordError('New password must be at least 8 characters.');
+    const errs: typeof editErr = {};
+    if (name.trim().length < 2) errs.name = 'Please enter your name.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errs.email = 'Enter a valid email address.';
+    if (Object.keys(errs).length) {
+      setEditErr(errs);
       return;
     }
-    setPasswordError(null);
-    setIsChangePasswordOpen(false);
-    setCurrentPassword('');
-    setNewPassword('');
-    showToast('Password updated');
+    try {
+      await updateUser({ name: name.trim() });
+    } catch {}
+    setSubView('main');
+    showToast('Profile updated');
+  };
+
+  const handleSavePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pwBusy) return;
+    const errs: typeof pwErr = {};
+    if (!curPw) errs.cur = 'Enter your current password.';
+    if (newPw.length < 8) errs.nw = 'Use at least 8 characters.';
+    else if (newPw === curPw) errs.nw = 'Choose a different password.';
+    if (cfPw !== newPw) errs.cf = 'Passwords do not match.';
+    if (Object.keys(errs).length) {
+      setPwErr(errs);
+      return;
+    }
+    setPwBusy(true);
+    setTimeout(() => {
+      setPwBusy(false);
+      setCurPw('');
+      setNewPw('');
+      setCfPw('');
+      setSubView('main');
+      showToast('Password updated');
+    }, 600);
   };
 
   const handleExportData = () => {
-    const data = {
-      user,
-      trackers,
-      exportedAt: new Date().toISOString(),
-      platform: 'Proofly Pro',
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `proofly-export-${new Date().toISOString().split('T')[0]}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('Data exported');
+    try {
+      const data = {
+        exportedAt: new Date().toISOString(),
+        user,
+        trackers,
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `proofly-export-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Export downloaded');
+    } catch {
+      showToast('Download failed');
+    }
   };
 
-  const handleConfirmDeleteAccount = async () => {
+  const handleDeleteAccount = async () => {
+    if (deleteConfirmTxt.trim().toUpperCase() !== 'DELETE') {
+      showToast('Type DELETE to confirm.');
+      return;
+    }
     setIsDeletingAccount(true);
     try {
       await deleteAccount();
       navigate('/welcome');
-    } catch (err) {
+    } catch {
       navigate('/welcome');
     } finally {
       setIsDeletingAccount(false);
@@ -145,433 +159,573 @@ export const ProfilePage: React.FC = () => {
     navigate('/welcome');
   };
 
-  // Stats
+  const firstName = user?.name?.split(' ')[0] || 'Balam';
+  const userName = user?.name || 'Balam Chauhan';
+  const userEmail = user?.email || 'name@email.com';
+
   const totalTrackers = trackers.length;
-  const totalPhotos = dashboard?.counts?.totalPhotos ?? trackers.reduce((a, t) => a + (t.totalPhotos || 0), 0);
+  const totalPhotos =
+    dashboard?.counts?.totalPhotos ?? trackers.reduce((a, t) => a + (t.totalPhotos || 0), 0);
   const bestStreak =
     dashboard?.streaks?.longestStreak ||
     (trackers.length > 0 ? Math.max(...trackers.map((t) => t.currentStreak || 0), 0) : 0);
 
+  const BackHeader = ({ title }: { title: string }) => (
+    <div className="flex items-center gap-3">
+      <button
+        type="button"
+        className="cb"
+        aria-label="Back"
+        onClick={() => setSubView('main')}
+      >
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M19 12H5M12 19l-7-7 7-7" />
+        </svg>
+      </button>
+      <div className="d text-[28px]">{title}</div>
+    </div>
+  );
+
+  const renderSwitchRow = (
+    label: string,
+    desc: string,
+    on: boolean,
+    onToggle: () => void
+  ) => (
+    <button
+      key={label}
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={onToggle}
+      className="flex justify-between items-center gap-3 w-full border-0 bg-[var(--card)] rounded-[22px] px-[18px] py-4 mb-2.5 text-left text-[var(--tx)]"
+    >
+      <span>
+        <span className="block text-[16.5px] font-bold">{label}</span>
+        <span className="block text-[13.5px] text-[var(--tx2)] mt-0.5">{desc}</span>
+      </span>
+      <span
+        style={{
+          width: 52,
+          height: 32,
+          borderRadius: 16,
+          flex: 'none',
+          position: 'relative',
+          background: on ? 'var(--pr)' : 'var(--bd)',
+          transition: 'background .2s',
+        }}
+      >
+        <span
+          style={{
+            position: 'absolute',
+            top: 3,
+            left: on ? 23 : 3,
+            width: 26,
+            height: 26,
+            borderRadius: '50%',
+            background: on ? 'var(--on)' : '#fff',
+            boxShadow: '0 1px 3px rgba(0,0,0,.3)',
+            transition: 'left .22s cubic-bezier(.34,1.56,.64,1)',
+          }}
+        />
+      </span>
+    </button>
+  );
+
   return (
-    <div className="app-container min-h-screen flex flex-col pb-[90px] bg-[var(--bg)] text-[var(--tx)]">
-      {/* Tint Banner with Streak-Grid Art */}
-        <div className="relative w-full h-[120px] bg-[var(--tint)] overflow-hidden border-b border-[var(--bd)] flex items-center justify-center">
-          {/* Subtle 8x4 Grid Art */}
-          <div className="grid grid-cols-10 gap-1.5 opacity-35">
-            {Array.from({ length: 40 }).map((_, i) => (
-              <div
-                key={i}
-                className="w-4 h-4 rounded-[4px] bg-[var(--pr)]"
-                style={{ opacity: ((i % 5) + 1) * 0.18 }}
+    <div
+      className="app-container fd min-h-screen"
+      style={{ padding: 'calc(env(safe-area-inset-top, 0px) + 16px) 18px 0' }}
+    >
+      {subView === 'main' && (
+        <div className="fd">
+          {/* Mascot Hero Scene */}
+          <div className="relative h-[190px]">
+            <SpeechBubble
+              tail="left"
+              style={{ position: 'absolute', right: 0, top: 0, transform: 'rotate(-2deg)', zIndex: 2 }}
+            >
+              Hi, {firstName}!
+            </SpeechBubble>
+            <div style={{ position: 'absolute', left: 0, bottom: 0 }}>
+              <ProoflyBuddy variant={2} size={170} withArms anim="bob" />
+            </div>
+            <div style={{ position: 'absolute', left: 140, bottom: 0 }}>
+              <ProoflyBuddy variant={0} size={92} withArms anim="bob2" />
+            </div>
+          </div>
+
+          {/* Profile Name + Clickable Profile Avatar */}
+          <div className="flex items-center justify-between gap-3 mt-3.5">
+            <div className="min-w-0">
+              <h1 className="d m-0 text-[34px] truncate">{userName}</h1>
+              <div className="text-[15px] text-[var(--tx2)] mt-0.5 truncate">{userEmail}</div>
+            </div>
+
+            {/* Avatar Photo with Upload Loader + Click to View Fullscreen */}
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  if (isUploadingAvatar) return;
+                  if (user?.avatar) {
+                    setIsPreviewAvatarOpen(true);
+                  } else {
+                    avatarInputRef.current?.click();
+                  }
+                }}
+                title={user?.avatar ? 'Click to view photo' : 'Upload profile photo'}
+                className="relative w-16 h-16 rounded-full overflow-hidden bg-[var(--card)] border-2 border-[var(--bd)] flex items-center justify-center font-extrabold text-xl text-[var(--tx)] p-0"
+              >
+                {user?.avatar ? (
+                  <img src={user.avatar} alt={userName} className="w-full h-full object-cover" />
+                ) : (
+                  userName.charAt(0).toUpperCase()
+                )}
+
+                {isUploadingAvatar && (
+                  <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center z-10">
+                    <Loader2 size={20} className="text-[#4CBB5F] animate-spin" />
+                  </div>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={isUploadingAvatar}
+                onClick={() => avatarInputRef.current?.click()}
+                title="Change profile photo"
+                className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[var(--pr)] text-[var(--on)] border-2 border-[var(--bg)] flex items-center justify-center shadow"
+              >
+                {isUploadingAvatar ? <Loader2 size={12} className="animate-spin" /> : <Camera size={12} />}
+              </button>
+
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleAvatarFile}
               />
+            </div>
+          </div>
+
+          {/* 3 Stat Tiles */}
+          <div className="grid grid-cols-3 gap-2.5 mt-5">
+            <div className="bg-[var(--card)] rounded-[24px] p-3.5">
+              <div className="d num text-[32px] leading-none">{totalTrackers}</div>
+              <div className="lbl mt-1.5">Trackers</div>
+            </div>
+            <div className="bg-[var(--card)] rounded-[24px] p-3.5">
+              <div className="d num text-[32px] leading-none">{totalPhotos}</div>
+              <div className="lbl mt-1.5">Photos</div>
+            </div>
+            <div className="bg-[var(--card)] rounded-[24px] p-3.5">
+              <div className="d num text-[32px] leading-none text-[var(--vt)]">{bestStreak}</div>
+              <div className="lbl mt-1.5">Best streak</div>
+            </div>
+          </div>
+
+          {/* Settings Rows */}
+          <div className="mt-5 flex flex-col gap-2">
+            {[
+              {
+                l: 'Edit profile',
+                v: '',
+                act: () => {
+                  setName(userName);
+                  setEmail(userEmail);
+                  setEditErr({});
+                  setSubView('edit');
+                },
+              },
+              { l: 'Change password', v: '', act: () => setSubView('pw') },
+              {
+                l: 'Notifications',
+                v: notifPrefs.daily || notifPrefs.streak || notifPrefs.weekly ? 'On' : 'Off',
+                act: () => setSubView('notif'),
+              },
+              { l: 'Privacy', v: '', act: () => setSubView('priv') },
+              {
+                l: 'Theme',
+                v:
+                  themePreference === 'system'
+                    ? 'Device'
+                    : theme === 'dark'
+                    ? 'Dark'
+                    : 'Light',
+                act: () => setSubView('theme'),
+              },
+              { l: 'Export data', v: '', act: () => setSubView('export') },
+              {
+                l: 'Delete account',
+                v: '',
+                color: 'var(--er)',
+                act: () => {
+                  setDeleteConfirmTxt('');
+                  setSubView('delete');
+                },
+              },
+              { l: 'Log out', v: '', act: handleLogout },
+            ].map((row) => (
+              <button
+                key={row.l}
+                type="button"
+                onClick={row.act}
+                className="flex justify-between items-center w-full border-0 bg-[var(--card)] rounded-[20px] px-[18px] py-4 text-[16px] font-semibold text-left text-[var(--tx)]"
+              >
+                <span style={{ color: row.color || 'inherit' }}>{row.l}</span>
+                <span className="flex items-center gap-1.5 text-[var(--tx2)] text-[14.5px] font-medium">
+                  {row.v}
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M9 5l7 7-7 7" />
+                  </svg>
+                </span>
+              </button>
             ))}
           </div>
         </div>
+      )}
 
-        {/* Profile Info Row: Avatar & Edit Button */}
-        <div className="px-4 flex items-end justify-between -mt-[38px] relative z-10">
-          {/* Avatar Container with Tap to View Photo or Upload */}
-          <div className="relative group">
-            <div
-              onClick={() => {
-                if (isUploadingAvatar) return;
-                if (user?.avatar) {
-                  setIsPreviewAvatarOpen(true);
-                } else {
-                  avatarInputRef.current?.click();
-                }
-              }}
-              title={user?.avatar ? 'Click to view photo' : 'Click to upload photo'}
-              className="relative w-[84px] h-[84px] rounded-full overflow-hidden bg-[var(--card)] border-4 border-[var(--bg)] shadow-md flex items-center justify-center font-bold text-2xl text-[var(--tx)] cursor-pointer hover:opacity-95 transition-all group"
-            >
-              {user?.avatar ? (
-                <>
-                  <img src={user.avatar} alt="Profile" className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
-                  {/* Subtle hover icon indicating viewable photo */}
-                  <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
-                    <Eye size={20} className="drop-shadow" />
-                  </div>
-                </>
-              ) : (
-                user?.name ? user.name.charAt(0).toUpperCase() : 'B'
-              )}
+      {/* ================= SUB-VIEW: EDIT PROFILE ================= */}
+      {subView === 'edit' && (
+        <div className="fd">
+          <BackHeader title="Edit profile" />
+          <form onSubmit={handleSaveProfile} className="mt-[18px]">
+            <div className="flex justify-center">
+              <ProoflyBuddy variant={0} size={110} withArms />
+            </div>
 
-              {/* Uploading Spinner Overlay */}
-              {isUploadingAvatar && (
-                <div className="absolute inset-0 bg-black/75 backdrop-blur-sm flex flex-col items-center justify-center z-20">
-                  <Loader2 size={24} className="text-[var(--pr)] animate-spin" />
-                  <span className="text-[9px] font-bold text-white mt-1 uppercase tracking-wider">
-                    Saving...
-                  </span>
-                </div>
+            <div className="mt-4">
+              <label className="lbl" htmlFor="pn">Full name</label>
+              <input
+                id="pn"
+                className="inp mt-1.5"
+                type="text"
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setEditErr({});
+                }}
+                placeholder="Your name"
+              />
+              {editErr.name && (
+                <div className="text-[13px] font-semibold mt-1.5 text-[var(--er)]">{editErr.name}</div>
               )}
             </div>
 
-            {/* Quick Camera badge overlay to change photo */}
+            <div className="mt-4">
+              <label className="lbl" htmlFor="pe">Email</label>
+              <input
+                id="pe"
+                className="inp mt-1.5"
+                type="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setEditErr({});
+                }}
+                placeholder="you@email.com"
+              />
+              {editErr.email && (
+                <div className="text-[13px] font-semibold mt-1.5 text-[var(--er)]">{editErr.email}</div>
+              )}
+            </div>
+
+            <button type="submit" className="btn mt-[26px]">
+              Save changes
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* ================= SUB-VIEW: CHANGE PASSWORD ================= */}
+      {subView === 'pw' && (
+        <div className="fd">
+          <BackHeader title="Change password" />
+          <form onSubmit={handleSavePassword} className="mt-[18px]">
+            <p className="m-0 text-[var(--tx2)] text-[15px] leading-[1.5]">
+              Pick a strong password you do not use anywhere else.
+            </p>
+
+            <div className="mt-4">
+              <label className="lbl" htmlFor="pc">Current password</label>
+              <div className="relative mt-1.5">
+                <input
+                  id="pc"
+                  className="inp"
+                  type={showPw ? 'text' : 'password'}
+                  value={curPw}
+                  onChange={(e) => {
+                    setCurPw(e.target.value);
+                    setPwErr({});
+                  }}
+                  placeholder="Your current password"
+                  style={{ paddingRight: 80 }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPw(!showPw)}
+                  className="absolute right-2 top-2.5 h-9 border-0 bg-transparent text-[var(--pt)] font-bold text-[14px] px-2.5"
+                >
+                  {showPw ? 'Hide' : 'Show'}
+                </button>
+              </div>
+              {pwErr.cur && (
+                <div className="text-[13px] font-semibold mt-1.5 text-[var(--er)]">{pwErr.cur}</div>
+              )}
+            </div>
+
+            <div className="mt-4">
+              <label className="lbl" htmlFor="pnw">New password</label>
+              <input
+                id="pnw"
+                className="inp mt-1.5"
+                type={showPw ? 'text' : 'password'}
+                value={newPw}
+                onChange={(e) => {
+                  setNewPw(e.target.value);
+                  setPwErr({});
+                }}
+                placeholder="At least 8 characters"
+              />
+              {pwErr.nw && (
+                <div className="text-[13px] font-semibold mt-1.5 text-[var(--er)]">{pwErr.nw}</div>
+              )}
+            </div>
+
+            <div className="mt-4">
+              <label className="lbl" htmlFor="pcf">Confirm new password</label>
+              <input
+                id="pcf"
+                className="inp mt-1.5"
+                type={showPw ? 'text' : 'password'}
+                value={cfPw}
+                onChange={(e) => {
+                  setCfPw(e.target.value);
+                  setPwErr({});
+                }}
+                placeholder="Repeat the new password"
+              />
+              {pwErr.cf && (
+                <div className="text-[13px] font-semibold mt-1.5 text-[var(--er)]">{pwErr.cf}</div>
+              )}
+            </div>
+
+            <button type="submit" className="btn mt-[26px]" disabled={pwBusy}>
+              {pwBusy ? 'Updating...' : 'Update password'}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* ================= SUB-VIEW: NOTIFICATIONS ================= */}
+      {subView === 'notif' && (
+        <div className="fd">
+          <BackHeader title="Notifications" />
+          <div className="mt-[18px]">
+            <p className="m-0 mb-3.5 text-[var(--tx2)] text-[15px] leading-[1.5]">
+              Choose how Proofly nudges you.
+            </p>
+            {renderSwitchRow(
+              'Daily reminder',
+              'A nudge to snap your photo each day',
+              notifPrefs.daily,
+              () => setNotifPrefs((p) => ({ ...p, daily: !p.daily }))
+            )}
+            {renderSwitchRow(
+              'Streak alerts',
+              'Warn me before a streak is at risk',
+              notifPrefs.streak,
+              () => setNotifPrefs((p) => ({ ...p, streak: !p.streak }))
+            )}
+            {renderSwitchRow(
+              'Weekly summary',
+              'A recap of your week every Sunday',
+              notifPrefs.weekly,
+              () => setNotifPrefs((p) => ({ ...p, weekly: !p.weekly }))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ================= SUB-VIEW: PRIVACY ================= */}
+      {subView === 'priv' && (
+        <div className="fd">
+          <BackHeader title="Privacy" />
+          <div className="mt-[18px]">
+            <p className="m-0 mb-3.5 text-[var(--tx2)] text-[15px] leading-[1.5]">
+              Your photos stay yours. Decide what is shown.
+            </p>
+            {renderSwitchRow(
+              'Blur photos in notifications',
+              'Hide previews on your lock screen',
+              privPrefs.blur,
+              () => setPrivPrefs((p) => ({ ...p, blur: !p.blur }))
+            )}
+            {renderSwitchRow(
+              'Show my name on share cards',
+              'Your name appears on the card',
+              privPrefs.names,
+              () => setPrivPrefs((p) => ({ ...p, names: !p.names }))
+            )}
+            {renderSwitchRow(
+              'Share usage data',
+              'Help improve Proofly',
+              privPrefs.stats,
+              () => setPrivPrefs((p) => ({ ...p, stats: !p.stats }))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ================= SUB-VIEW: THEME ================= */}
+      {subView === 'theme' && (
+        <div className="fd">
+          <BackHeader title="Theme" />
+          <div className="mt-[18px] flex flex-col gap-2.5">
+            {(
+              [
+                ['light', 'Light', 'Cream and green'],
+                ['dark', 'Dark', 'Easy on the eyes at night'],
+                ['system', 'Match device', 'Follows your phone setting'],
+              ] as [ThemePreference, string, string][]
+            ).map(([k, label, desc]) => {
+              const sel = themePreference === k;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  role="radio"
+                  aria-checked={sel}
+                  onClick={() => setTheme(k)}
+                  className="flex justify-between items-center gap-3 w-full border-0 bg-[var(--card)] rounded-[22px] p-[18px] text-left text-[var(--tx)]"
+                >
+                  <span>
+                    <span className="block text-[17px] font-bold">{label}</span>
+                    <span className="block text-[13.5px] text-[var(--tx2)] mt-0.5">{desc}</span>
+                  </span>
+                  <span
+                    style={{
+                      width: 26,
+                      height: 26,
+                      borderRadius: '50%',
+                      boxSizing: 'border-box',
+                      flex: 'none',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      border: `2.5px solid ${sel ? 'var(--pr)' : 'var(--bd)'}`,
+                    }}
+                  >
+                    {sel && <span className="w-3 h-3 rounded-full bg-[var(--pr)]" />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ================= SUB-VIEW: EXPORT DATA ================= */}
+      {subView === 'export' && (
+        <div className="fd">
+          <BackHeader title="Export data" />
+          <div className="mt-[18px]">
+            <div className="bg-[var(--card)] rounded-[28px] p-5 text-center">
+              <div className="flex justify-center">
+                <ProoflyBuddy variant={3} size={100} withArms />
+              </div>
+              <div className="d text-[24px] mt-2.5">Take it with you</div>
+              <p className="text-[var(--tx2)] text-[15px] leading-[1.5] mt-2">
+                Download a file with all your trackers, entries and settings.
+              </p>
+              <div className="flex gap-2.5 mt-4">
+                <div className="flex-1 bg-[var(--bg)] rounded-[18px] p-3">
+                  <div className="d num text-[28px] leading-none">{totalTrackers}</div>
+                  <div className="lbl mt-1">Trackers</div>
+                </div>
+                <div className="flex-1 bg-[var(--bg)] rounded-[18px] p-3">
+                  <div className="d num text-[28px] leading-none">{totalPhotos}</div>
+                  <div className="lbl mt-1">Entries</div>
+                </div>
+              </div>
+            </div>
+            <button type="button" className="btn mt-[22px]" onClick={handleExportData}>
+              Download JSON
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ================= SUB-VIEW: DELETE ACCOUNT ================= */}
+      {subView === 'delete' && (
+        <div className="fd">
+          <BackHeader title="Delete account" />
+          <div className="mt-[18px]">
+            <div className="bg-[var(--card)] rounded-[28px] p-5">
+              <div className="flex justify-center">
+                <ProoflyBuddy variant={1} size={90} />
+              </div>
+              <div className="d text-[24px] mt-2.5 text-center">We’ll miss you</div>
+              <p className="text-[var(--tx2)] text-[15px] leading-[1.55] mt-2 text-center">
+                This permanently deletes your account, trackers, streaks and photos. This cannot be undone.
+              </p>
+            </div>
+
+            <label className="lbl block mt-5" htmlFor="dl">
+              Type DELETE to confirm
+            </label>
+            <input
+              id="dl"
+              className="inp mt-1.5"
+              value={deleteConfirmTxt}
+              onChange={(e) => setDeleteConfirmTxt(e.target.value)}
+              placeholder="DELETE"
+              autoComplete="off"
+            />
+
             <button
               type="button"
-              disabled={isUploadingAvatar}
-              onClick={(e) => {
-                e.stopPropagation();
-                avatarInputRef.current?.click();
+              onClick={handleDeleteAccount}
+              disabled={isDeletingAccount}
+              className="btn mt-[22px]"
+              style={{
+                background: 'var(--er)',
+                color: '#fff',
+                opacity: deleteConfirmTxt.trim().toUpperCase() === 'DELETE' ? 1 : 0.4,
               }}
-              className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-[var(--pr)] text-[var(--on)] border-2 border-[var(--bg)] flex items-center justify-center shadow-md hover:scale-110 active:scale-95 transition-transform"
-              title="Change photo"
             >
-              {isUploadingAvatar ? (
-                <Loader2 size={13} className="animate-spin" />
-              ) : (
-                <Camera size={13} strokeWidth={2.5} />
-              )}
+              {isDeletingAccount ? 'Deleting...' : 'Delete my account'}
             </button>
-          </div>
-
-          <input
-            ref={avatarInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleAvatarFile}
-          />
-          <input
-            ref={cameraInputRef}
-            type="file"
-            accept="image/*"
-            capture="user"
-            className="hidden"
-            onChange={handleAvatarFile}
-          />
-
-          <div className="flex items-center gap-2 mb-1">
-            <button
-              onClick={() => avatarInputRef.current?.click()}
-              disabled={isUploadingAvatar}
-              className="h-8 px-3 rounded-full border border-[var(--bd)] bg-[var(--card)] text-xs font-semibold text-[var(--tx)] hover:bg-[var(--chip)] transition-colors flex items-center gap-1.5"
-            >
-              {isUploadingAvatar ? (
-                <>
-                  <Loader2 size={13} className="animate-spin text-[var(--pr)]" />
-                  <span>Uploading...</span>
-                </>
-              ) : (
-                <>
-                  <Upload size={13} />
-                  <span>Change photo</span>
-                </>
-              )}
-            </button>
-
-            <button
-              onClick={() => setIsEditProfileOpen(true)}
-              className="h-8 px-4 rounded-full border border-[var(--bd)] bg-transparent text-xs font-semibold text-[var(--tx)] hover:bg-[var(--chip)] transition-colors"
-            >
-              Edit profile
+            <button type="button" className="btn2 mt-2.5" onClick={() => setSubView('main')}>
+              Keep my account
             </button>
           </div>
         </div>
+      )}
 
-        {/* Name, Email and Stats Line */}
-        <div className="px-4 pt-3 pb-5 flex flex-col gap-1 border-b border-[var(--bd)]">
-          <h1 className="font-bold text-[24px] text-[var(--tx)] leading-tight">
-            {user?.name || 'Balam Chauhan'}
-          </h1>
-          <span className="text-xs text-[var(--tx2)] font-mono">
-            {user?.email || 'demo@proofly.app'}
-          </span>
-          {user?.bio && (
-            <p className="text-xs text-[var(--tx)] mt-1">{user.bio}</p>
-          )}
+      <div className="h-[140px]" />
 
-          {/* Stats Line: "2 trackers 6 photos 6 best streak" */}
-          <div className="flex items-center gap-3 text-xs text-[var(--tx2)] mt-2">
-            <span>
-              <strong className="text-[var(--tx)] font-bold">{totalTrackers}</strong> trackers
-            </span>
-            <span>•</span>
-            <span>
-              <strong className="text-[var(--tx)] font-bold">{totalPhotos}</strong> photos
-            </span>
-            <span>•</span>
-            <span>
-              <strong className="text-[var(--vt)] font-bold">{bestStreak}</strong> best streak
-            </span>
+      {/* Fullscreen Profile Picture Lightbox Viewer */}
+      <ImageViewerModal
+        isOpen={isPreviewAvatarOpen}
+        onClose={() => setIsPreviewAvatarOpen(false)}
+        imageUrl={user?.avatar || ''}
+        title={userName}
+        subtitle={userEmail}
+      />
+
+      {toastMessage && (
+        <div
+          className="fixed left-0 right-0 z-50 max-w-[480px] mx-auto px-5 pointer-events-none"
+          style={{ bottom: 'calc(104px + env(safe-area-inset-bottom, 0px))' }}
+        >
+          <div className="toast-pill px-[18px] py-3.5 rounded-[22px] bg-[#1E2019] text-[#F3F0DD] text-[14.5px] font-semibold text-center shadow-xl">
+            {toastMessage}
           </div>
         </div>
-
-        {/* Settings List (Full-width 16px padded rows with dividers) */}
-        <div className="flex flex-col divide-y divide-[var(--bd)]">
-          {/* Edit Profile */}
-          <button
-            onClick={() => setIsEditProfileOpen(true)}
-            className="px-4 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
-          >
-            <div className="flex items-center gap-3">
-              <User size={18} className="text-[var(--tx2)]" />
-              <span className="text-sm font-semibold text-[var(--tx)]">Edit profile</span>
-            </div>
-            <ChevronRight size={16} className="text-[var(--tx2)]" />
-          </button>
-
-          {/* Change Password */}
-          <button
-            onClick={() => setIsChangePasswordOpen(true)}
-            className="px-4 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
-          >
-            <div className="flex items-center gap-3">
-              <Lock size={18} className="text-[var(--tx2)]" />
-              <span className="text-sm font-semibold text-[var(--tx)]">Change password</span>
-            </div>
-            <ChevronRight size={16} className="text-[var(--tx2)]" />
-          </button>
-
-          {/* Notifications */}
-          <button
-            onClick={() => showToast('Daily reminders active (8:00 PM)')}
-            className="px-4 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
-          >
-            <div className="flex items-center gap-3">
-              <Bell size={18} className="text-[var(--tx2)]" />
-              <span className="text-sm font-semibold text-[var(--tx)]">Notifications</span>
-            </div>
-            <span className="text-xs text-[var(--tx2)] flex items-center gap-1">
-              On <ChevronRight size={16} />
-            </span>
-          </button>
-
-          {/* Privacy */}
-          <button
-            onClick={() => showToast('All journals are private to your device')}
-            className="px-4 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
-          >
-            <div className="flex items-center gap-3">
-              <Shield size={18} className="text-[var(--tx2)]" />
-              <span className="text-sm font-semibold text-[var(--tx)]">Privacy</span>
-            </div>
-            <span className="text-xs text-[var(--tx2)] flex items-center gap-1">
-              Private <ChevronRight size={16} />
-            </span>
-          </button>
-
-          {/* Theme Row (Toggles light / dark) */}
-          <button
-            onClick={toggleTheme}
-            className="px-4 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
-          >
-            <div className="flex items-center gap-3">
-              {theme === 'dark' ? <Moon size={18} className="text-[var(--tx2)]" /> : <Sun size={18} className="text-[var(--tx2)]" />}
-              <span className="text-sm font-semibold text-[var(--tx)]">Theme</span>
-            </div>
-            <span className="text-xs font-semibold text-[var(--tx2)] capitalize flex items-center gap-1">
-              {theme} <ChevronRight size={16} />
-            </span>
-          </button>
-
-          {/* Export Data */}
-          <button
-            onClick={handleExportData}
-            className="px-4 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
-          >
-            <div className="flex items-center gap-3">
-              <Download size={18} className="text-[var(--tx2)]" />
-              <span className="text-sm font-semibold text-[var(--tx)]">Export data</span>
-            </div>
-            <ChevronRight size={16} className="text-[var(--tx2)]" />
-          </button>
-
-          {/* Delete Account (in --er red) */}
-          <button
-            onClick={() => setIsDeleteModalOpen(true)}
-            className="px-4 py-4 flex items-center justify-between text-left hover:bg-[var(--er)]/10 transition-colors"
-          >
-            <div className="flex items-center gap-3 text-[var(--er)]">
-              <Trash2 size={18} />
-              <span className="text-sm font-semibold">Delete account</span>
-            </div>
-            <ChevronRight size={16} className="text-[var(--er)]" />
-          </button>
-
-          {/* Log Out */}
-          <button
-            onClick={handleLogout}
-            className="px-4 py-4 flex items-center justify-between text-left hover:bg-[var(--chip)]/60 transition-colors"
-          >
-            <div className="flex items-center gap-3 text-[var(--tx2)]">
-              <LogOut size={18} />
-              <span className="text-sm font-semibold">Log out</span>
-            </div>
-            <ChevronRight size={16} className="text-[var(--tx2)]" />
-          </button>
-        </div>
-
-        {/* Edit Profile Modal */}
-        <AnimatePresence>
-          {isEditProfileOpen && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
-              onClick={() => setIsEditProfileOpen(false)}
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-            >
-              <motion.div
-                initial={{ opacity: 0, scale: 0.92, y: 12 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.94, y: 10 }}
-                transition={{ type: 'spring', stiffness: 380, damping: 26 }}
-                onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-sm rounded-2xl bg-[var(--card)] border border-[var(--bd)] p-5 flex flex-col gap-4 shadow-2xl"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-base text-[var(--tx)]">Edit Profile</span>
-                  <motion.button
-                    whileTap={{ scale: 0.88 }}
-                    onClick={() => setIsEditProfileOpen(false)}
-                    className="w-8 h-8 rounded-full bg-[var(--chip)] flex items-center justify-center text-[var(--tx2)]"
-                  >
-                    <X size={15} />
-                  </motion.button>
-                </div>
-
-                <form onSubmit={handleSaveProfile} className="flex flex-col gap-3">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-[var(--tx2)]">Name</label>
-                    <input
-                      type="text"
-                      required
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="h-10 px-3 rounded-xl bg-[var(--bg)] border border-[var(--bd)] text-sm text-[var(--tx)] focus:outline-none focus:border-[var(--pr)]"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-[var(--tx2)]">Bio</label>
-                    <input
-                      type="text"
-                      value={bio}
-                      onChange={(e) => setBio(e.target.value)}
-                      placeholder="Short personal description"
-                      className="h-10 px-3 rounded-xl bg-[var(--bg)] border border-[var(--bd)] text-sm text-[var(--tx)] focus:outline-none focus:border-[var(--pr)]"
-                    />
-                  </div>
-                  <motion.button
-                    whileTap={{ scale: 0.97 }}
-                    type="submit"
-                    className="mt-2 h-10 rounded-full bg-[var(--pr)] text-[var(--on)] text-xs font-bold hover:opacity-90 transition-opacity"
-                  >
-                    Save changes
-                  </motion.button>
-                </form>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Change Password Modal */}
-        <AnimatePresence>
-          {isChangePasswordOpen && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
-              onClick={() => setIsChangePasswordOpen(false)}
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-            >
-              <motion.div
-                initial={{ opacity: 0, scale: 0.92, y: 12 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.94, y: 10 }}
-                transition={{ type: 'spring', stiffness: 380, damping: 26 }}
-                onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-sm rounded-2xl bg-[var(--card)] border border-[var(--bd)] p-5 flex flex-col gap-4 shadow-2xl"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-base text-[var(--tx)]">Change Password</span>
-                  <motion.button
-                    whileTap={{ scale: 0.88 }}
-                    onClick={() => setIsChangePasswordOpen(false)}
-                    className="w-8 h-8 rounded-full bg-[var(--chip)] flex items-center justify-center text-[var(--tx2)]"
-                  >
-                    <X size={15} />
-                  </motion.button>
-                </div>
-
-                <form onSubmit={handleChangePassword} className="flex flex-col gap-3">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-[var(--tx2)]">Current Password</label>
-                    <input
-                      type="password"
-                      required
-                      value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
-                      className="h-10 px-3 rounded-xl bg-[var(--bg)] border border-[var(--bd)] text-sm text-[var(--tx)] focus:outline-none focus:border-[var(--pr)]"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-[var(--tx2)]">New Password (min 8 chars)</label>
-                    <input
-                      type="password"
-                      required
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      className="h-10 px-3 rounded-xl bg-[var(--bg)] border border-[var(--bd)] text-sm text-[var(--tx)] focus:outline-none focus:border-[var(--pr)]"
-                    />
-                  </div>
-                  {passwordError && (
-                    <span className="text-xs text-[var(--er)] animate-error-shake">{passwordError}</span>
-                  )}
-                  <motion.button
-                    whileTap={{ scale: 0.97 }}
-                    type="submit"
-                    className="mt-2 h-10 rounded-full bg-[var(--tx)] text-[var(--bg)] text-xs font-bold hover:opacity-90 transition-opacity"
-                  >
-                    Update password
-                  </motion.button>
-                </form>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Animated Delete Account Modal */}
-        <ConfirmDeleteModal
-          isOpen={isDeleteModalOpen}
-          onClose={() => !isDeletingAccount && setIsDeleteModalOpen(false)}
-          onConfirm={handleConfirmDeleteAccount}
-          title="Delete account forever?"
-          itemName={user?.email || user?.name}
-          description="Permanently erase your Proofly account, all visual timelines, daily proofs, and streak history."
-          warningText="⚠️ Warning: This will delete all uploaded photos from Cloudinary and wipe all local tracking data. This action cannot be reversed."
-          confirmText="Delete my account"
-          isLoading={isDeletingAccount}
-          iconType="warning"
-        />
-
-        {/* Fullscreen Profile Picture Lightbox Viewer */}
-        <ImageViewerModal
-          isOpen={isPreviewAvatarOpen}
-          onClose={() => setIsPreviewAvatarOpen(false)}
-          imageUrl={user?.avatar || ''}
-          title={user?.name || 'Profile Picture'}
-          subtitle={user?.email || 'Proofly VIP Member'}
-        />
-
-        {/* Toast */}
-        <AnimatePresence>
-          {toastMessage && (
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 15 }}
-              className="fixed bottom-[80px] left-0 right-0 z-50 max-w-[480px] mx-auto px-4 pointer-events-none"
-            >
-              <div className="px-4 py-2.5 rounded-full bg-[var(--tx)] text-[var(--bg)] text-sm font-semibold shadow-lg text-center mx-auto w-fit pointer-events-auto">
-                {toastMessage}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+      )}
+    </div>
   );
 };
