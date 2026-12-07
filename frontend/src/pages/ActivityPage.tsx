@@ -8,11 +8,13 @@ import { useNavigate } from 'react-router-dom';
 import { useDashboard } from '../context/DashboardContext';
 import { getImageUrl } from '../services/api';
 import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
+import { ProoflyImage, HomeSkeleton } from '../components/common/ProoflyLoading';
+import { getBuddyIndex } from '../components/common/ProoflyBuddy';
 import { getCinematicPlaceholderUrl } from '../lib/prooflySeeds';
 
 export const ActivityPage: React.FC = () => {
   const navigate = useNavigate();
-  const { trackers, deletePhoto } = useDashboard();
+  const { trackers, loading, deletePhoto } = useDashboard();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTrackerId, setSelectedTrackerId] = useState<string>('all');
@@ -147,7 +149,9 @@ export const ActivityPage: React.FC = () => {
       </div>
 
       {/* Results */}
-      {filteredEntries.length === 0 ? (
+      {loading && trackers.length === 0 ? (
+        <HomeSkeleton />
+      ) : filteredEntries.length === 0 ? (
         <div className="py-12 px-2.5 text-center text-[var(--tx2)]">
           Nothing matches. Try another search or filter.
         </div>
@@ -174,11 +178,10 @@ export const ActivityPage: React.FC = () => {
                     onClick={() => navigate(`/tracker/${tracker._id}`)}
                     className="border-0 p-0 bg-transparent w-[38px] h-[38px] shrink-0 rounded-full overflow-hidden"
                   >
-                    <img
+                    <ProoflyImage
                       src={trackerAvatar}
                       alt={tracker.name}
-                      loading="lazy"
-                      decoding="async"
+                      fallbackVariant={getBuddyIndex(tracker, idx)}
                       className="w-full h-full object-cover"
                     />
                   </button>
@@ -236,11 +239,12 @@ export const ActivityPage: React.FC = () => {
                   aria-label="Open photo"
                   className="block w-full border-0 p-0 rounded-[22px] overflow-hidden h-[250px] bg-[var(--bg)]"
                 >
-                  <img
+                  <ProoflyImage
                     src={posterThumbnail}
                     alt={tracker.name}
-                    loading="lazy"
-                    decoding="async"
+                    showBuddyPlaceholder
+                    fallbackVariant={getBuddyIndex(tracker, idx)}
+                    loadingLabel="Loading memory..."
                     className="w-full h-full object-cover"
                   />
                 </button>

@@ -13,6 +13,7 @@ import { useTheme, ThemePreference } from '../context/ThemeContext';
 import { useDashboard } from '../context/DashboardContext';
 import { ImageViewerModal } from '../components/common/ImageViewerModal';
 import { ProoflyBuddy, SpeechBubble } from '../components/common/ProoflyBuddy';
+import { ProoflyImage, ProoflyLoadingScreen } from '../components/common/ProoflyLoading';
 
 type SubView = 'main' | 'edit' | 'pw' | 'notif' | 'priv' | 'theme' | 'export' | 'delete';
 
@@ -278,14 +279,14 @@ export const ProfilePage: React.FC = () => {
                 className="relative w-16 h-16 rounded-full overflow-hidden bg-[var(--card)] border-2 border-[var(--bd)] flex items-center justify-center font-extrabold text-xl text-[var(--tx)] p-0"
               >
                 {user?.avatar ? (
-                  <img src={user.avatar} alt={userName} className="w-full h-full object-cover" />
+                  <ProoflyImage src={user.avatar} alt={userName} className="w-full h-full object-cover" />
                 ) : (
                   userName.charAt(0).toUpperCase()
                 )}
 
                 {isUploadingAvatar && (
-                  <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center z-10">
-                    <Loader2 size={20} className="text-[#4CBB5F] animate-spin" />
+                  <div className="absolute inset-0 shimmer flex items-center justify-center z-10">
+                    <ProoflyBuddy variant={0} size={34} anim="bob" />
                   </div>
                 )}
               </button>
@@ -706,6 +707,16 @@ export const ProfilePage: React.FC = () => {
       )}
 
       <div className="h-[140px]" />
+
+      {/* Full-screen uploading screen while avatar uploads */}
+      {isUploadingAvatar && (
+        <div className="fixed inset-0 z-50 bg-[var(--bg)]/95 backdrop-blur-sm">
+          <ProoflyLoadingScreen
+            bubble="Updating your look!"
+            message="Uploading your profile photo..."
+          />
+        </div>
+      )}
 
       {/* Fullscreen Profile Picture Lightbox Viewer */}
       <ImageViewerModal

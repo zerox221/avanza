@@ -9,6 +9,7 @@ import { api } from '../services/api';
 import { useDashboard } from '../context/DashboardContext';
 import { searchUnsplashPhotos } from '../services/unsplash';
 import { ProoflyBuddy } from '../components/common/ProoflyBuddy';
+import { ProoflyImage, PosterGridSkeleton } from '../components/common/ProoflyLoading';
 
 const CATEGORIES = ['Health', 'Fitness', 'Learning', 'Coding', 'Personal growth', 'Lifestyle', 'Custom'];
 const FREQUENCIES = ['Every day', 'Selected weekdays', 'Custom'];
@@ -299,9 +300,7 @@ export const CreateTrackerPage: React.FC = () => {
 
         <div className="grid grid-cols-4 gap-2 mt-2.5">
           {isLoadingCovers ? (
-            <div className="col-span-4 py-4 text-center text-[13px] text-[var(--tx2)]">
-              Loading Unsplash posters...
-            </div>
+            <PosterGridSkeleton />
           ) : (
             unsplashCovers.map((imgUrl, i) => {
               const isPicked = coverImage === imgUrl;
@@ -315,11 +314,10 @@ export const CreateTrackerPage: React.FC = () => {
                   }}
                   className="relative aspect-[16/10] rounded-[14px] overflow-hidden bg-[var(--card)] p-0"
                 >
-                  <img
+                  <ProoflyImage
                     src={imgUrl}
                     alt="Cover poster"
-                    loading="lazy"
-                    decoding="async"
+                    fallbackVariant={i % 4}
                     className="w-full h-full object-cover"
                   />
                 </button>

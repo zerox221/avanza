@@ -8,6 +8,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useDashboard } from '../context/DashboardContext';
 import { api, getImageUrl } from '../services/api';
 import { getCinematicPlaceholderUrl } from '../lib/prooflySeeds';
+import { ProoflyImage, CompareSkeleton } from '../components/common/ProoflyLoading';
 import { Tracker, Photo } from '../types';
 
 export const ComparePage: React.FC = () => {
@@ -86,9 +87,7 @@ export const ComparePage: React.FC = () => {
 
       <div className="px-4 py-[18px]">
         {loading && photos.length === 0 ? (
-          <div className="py-12 text-center text-[var(--tx2)] font-semibold">
-            Loading photos...
-          </div>
+          <CompareSkeleton />
         ) : photos.length < 2 ? (
           <div className="py-12 px-2.5 text-center text-[var(--tx2)]">
             Add at least two photos to compare your progress.
@@ -97,18 +96,22 @@ export const ComparePage: React.FC = () => {
           <>
             {/* Interactive Clipped Before & After Stage */}
             <div className="relative h-[440px] rounded-[32px] overflow-hidden bg-[var(--card)]">
-              <img
+              <ProoflyImage
                 src={beforeUrl}
                 alt="Before"
+                showBuddyPlaceholder
+                loadingLabel="Loading photo..."
                 className="w-full h-full object-cover"
               />
               <div
-                className="absolute inset-0 overflow-hidden"
+                className="absolute inset-0 overflow-hidden z-[2]"
                 style={{ clipPath: `inset(0 0 0 ${sliderPos}%)` }}
               >
-                <img
+                <ProoflyImage
                   src={afterUrl}
                   alt="After"
+                  showBuddyPlaceholder
+                  loadingLabel="Loading photo..."
                   className="w-full h-full object-cover"
                 />
               </div>

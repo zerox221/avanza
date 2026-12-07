@@ -1,10 +1,11 @@
 /**
  * Proofly - Full-Screen Image Viewer Modal
- * Fast CSS GPU-animated lightbox modal
+ * Includes branded Buddy + shimmer image loading screen until photo finishes decoding
  */
 
 import React from 'react';
 import { X, Check, Trash2 } from 'lucide-react';
+import { ProoflyImage } from './ProoflyLoading';
 
 interface ImageViewerModalProps {
   isOpen: boolean;
@@ -75,15 +76,19 @@ export const ImageViewerModal: React.FC<ImageViewerModalProps> = ({
           </div>
         </div>
 
-        {/* Full Image */}
+        {/* Full Image with Loading Screen */}
         <div className="relative flex-1 bg-[#1B1C18] flex items-center justify-center overflow-hidden min-h-[320px] max-h-[65vh]">
-          <img
+          <ProoflyImage
             src={imageUrl}
             alt={title || 'Photograph'}
+            showBuddyPlaceholder
+            loadingLabel="Opening full photo..."
+            loading="eager"
+            wrapperClassName="w-full h-[360px] sm:h-[440px]"
             className="w-full h-full object-contain"
           />
 
-          <div className="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-[#4CBB5F] text-[#10200F] text-[12px] font-extrabold flex items-center gap-1 shadow-md">
+          <div className="absolute bottom-3 right-3 z-10 px-3 py-1 rounded-full bg-[#4CBB5F] text-[#10200F] text-[12px] font-extrabold flex items-center gap-1 shadow-md">
             <Check size={13} strokeWidth={2.5} />
             <span>Verified proof</span>
           </div>

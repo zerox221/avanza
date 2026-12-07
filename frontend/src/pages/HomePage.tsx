@@ -15,6 +15,7 @@ import { useDashboard } from '../context/DashboardContext';
 import { NotificationsBottomSheet } from '../components/common/NotificationsBottomSheet';
 import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
 import { ProoflyBuddy, SpeechBubble, getBuddyIndex } from '../components/common/ProoflyBuddy';
+import { ProoflyImage, HomeSkeleton } from '../components/common/ProoflyLoading';
 import { getImageUrl } from '../services/api';
 import { getCinematicPlaceholderUrl } from '../lib/prooflySeeds';
 import { Photo, Tracker } from '../types';
@@ -24,7 +25,7 @@ export const HomePage: React.FC = () => {
   const location = useLocation();
   const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { trackers, refreshDashboard, deletePhoto } = useDashboard();
+  const { trackers, loading, refreshDashboard, deletePhoto } = useDashboard();
 
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [hasUnread, setHasUnread] = useState(true);
@@ -251,6 +252,10 @@ export const HomePage: React.FC = () => {
         </Link>
       </div>
 
+      {loading && trackers.length === 0 ? (
+        <HomeSkeleton />
+      ) : (
+        <>
       <div className="flex flex-col gap-2.5 mt-2.5 stg">
         {activeTrackers.length === 0 ? (
           <div className="bg-[var(--card)] rounded-[24px] p-5 text-center flex flex-col items-center gap-3">
@@ -366,11 +371,10 @@ export const HomePage: React.FC = () => {
                     onClick={() => navigate(`/tracker/${tracker._id}`)}
                     className="border-0 p-0 bg-transparent w-[38px] h-[38px] shrink-0 rounded-full overflow-hidden"
                   >
-                    <img
+                    <ProoflyImage
                       src={trackerAvatar}
                       alt={tracker.name}
-                      loading="lazy"
-                      decoding="async"
+                      fallbackVariant={getBuddyIndex(tracker, idx)}
                       className="w-full h-full object-cover"
                     />
                   </button>
@@ -429,11 +433,12 @@ export const HomePage: React.FC = () => {
                   aria-label="Open photo"
                   className="block w-full border-0 p-0 rounded-[22px] overflow-hidden h-[250px] bg-[var(--bg)]"
                 >
-                  <img
+                  <ProoflyImage
                     src={posterThumbnail}
                     alt={tracker.name}
-                    loading="lazy"
-                    decoding="async"
+                    showBuddyPlaceholder
+                    fallbackVariant={getBuddyIndex(tracker, idx)}
+                    loadingLabel="Loading photo..."
                     className="w-full h-full object-cover"
                   />
                 </button>
@@ -467,6 +472,8 @@ export const HomePage: React.FC = () => {
             );
           })}
         </div>
+      )}
+        </>
       )}
 
       {/* Spacer for floating dock */}

@@ -13,6 +13,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useDashboard } from '../context/DashboardContext';
 import { api } from '../services/api';
 import { ProoflyBuddy, SpeechBubble, getBuddyIndex } from '../components/common/ProoflyBuddy';
+import { ProoflyLoadingScreen } from '../components/common/ProoflyLoading';
 import { Tracker } from '../types';
 
 export const CapturePage: React.FC = () => {
@@ -466,10 +467,11 @@ export const CapturePage: React.FC = () => {
 
       {/* ================= STAGE: SAVING ================= */}
       {stage === 'saving' && (
-        <div className="mt-[140px] text-center text-[16px] text-[#CFCBB4] flex flex-col items-center gap-3.5 fd">
-          <ProoflyBuddy variant={buddyVariant} size={90} anim="bob" />
-          Saving your proof...
-        </div>
+        <ProoflyLoadingScreen
+          dark
+          bubble="Looking good!"
+          message="Saving your proof..."
+        />
       )}
 
       {/* ================= STAGE: DONE ================= */}

@@ -9,6 +9,7 @@
 
 import React from 'react';
 import { Flame, Star, Sparkles, Check, Zap, Award } from 'lucide-react';
+import { ProoflyImage } from '../common/ProoflyLoading';
 
 export interface CardProps {
   cardRef: React.RefObject<HTMLDivElement | null>;
@@ -67,9 +68,11 @@ export const ScarletPassCard: React.FC<CardProps> = ({
       {/* Center Hero Artwork / Photo */}
       <div className="relative z-10 my-auto w-full flex flex-col items-center">
         <div className="relative w-full h-[270px] rounded-2xl overflow-hidden bg-black/80 shadow-2xl border border-white/10 group">
-          <img
+          <ProoflyImage
             src={posterImage}
             alt="Proof Capture"
+            showBuddyPlaceholder
+            loading="eager"
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
@@ -165,9 +168,11 @@ export const HapeCollectibleCard: React.FC<CardProps> = ({
 
         {/* Main Artwork Frame */}
         <div className="relative w-full h-[215px] rounded-2xl overflow-hidden bg-black/70 shadow-inner border border-white/10">
-          <img
+          <ProoflyImage
             src={posterImage}
             alt="Collectible Artwork"
+            showBuddyPlaceholder
+            loading="eager"
             className="w-full h-full object-cover"
           />
 
@@ -270,9 +275,11 @@ export const CyberpunkHoloCard: React.FC<CardProps> = ({
         {/* Center Artwork Frame with Scanlines */}
         <div className="relative z-10 my-auto w-full flex flex-col items-center">
           <div className="relative w-full h-[245px] rounded-2xl overflow-hidden bg-black border border-[#00F0FF]/40 shadow-[0_0_25px_rgba(0,240,255,0.25)]">
-            <img
+            <ProoflyImage
               src={posterImage}
               alt="Cyber Proof"
+              showBuddyPlaceholder
+              loading="eager"
               className="w-full h-full object-cover"
             />
             {/* Scanlines */}
@@ -367,9 +374,11 @@ export const EditorialAuraCard: React.FC<CardProps> = ({
       {/* Polaroid / Fine Art Photo Frame */}
       <div className="my-auto mx-auto w-full max-w-[270px] bg-white p-3 pb-5 shadow-xl rounded-sm border border-[#E5DFD3] flex flex-col">
         <div className="w-full h-[220px] bg-[#EAE5DC] overflow-hidden">
-          <img
+          <ProoflyImage
             src={posterImage}
             alt="Fine Art Proof"
+            showBuddyPlaceholder
+            loading="eager"
             className="w-full h-full object-cover grayscale-[10%] contrast-105"
           />
         </div>

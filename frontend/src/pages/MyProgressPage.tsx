@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { useDashboard } from '../context/DashboardContext';
 import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
 import { ProoflyBuddy, getBuddyIndex } from '../components/common/ProoflyBuddy';
+import { TrackersSkeleton } from '../components/common/ProoflyLoading';
 import { Tracker } from '../types';
 
 export const MyProgressPage: React.FC = () => {
@@ -71,9 +72,7 @@ export const MyProgressPage: React.FC = () => {
 
       {/* Trackers List */}
       {loading && trackers.length === 0 ? (
-        <div className="py-16 text-center text-[var(--tx2)] font-semibold">
-          Loading trackers...
-        </div>
+        <TrackersSkeleton />
       ) : trackers.length === 0 ? (
         <div className="bg-[var(--card)] rounded-[28px] p-6 mt-6 text-center flex flex-col items-center gap-3">
           <ProoflyBuddy variant={0} size={84} withArms anim="bob" />

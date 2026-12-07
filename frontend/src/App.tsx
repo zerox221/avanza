@@ -17,6 +17,7 @@ import { WelcomePage } from './pages/WelcomePage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { FloatingNav } from './components/layout/FloatingNav';
+import { ProoflyLoadingScreen } from './components/common/ProoflyLoading';
 
 // Lazy-load heavy/secondary pages so initial bundle & tab switches are instant
 const ComparePage = lazy(() => import('./pages/ComparePage').then((m) => ({ default: m.ComparePage })));
@@ -26,9 +27,7 @@ const CreateTrackerPage = lazy(() => import('./pages/CreateTrackerPage').then((m
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })));
 
 const RouteFallback: React.FC = () => (
-  <div className="app-container min-h-screen flex items-center justify-center bg-[var(--bg)] text-[var(--tx)]">
-    <div className="w-7 h-7 border-2 border-[var(--pr)] border-t-transparent rounded-full animate-spin" />
-  </div>
+  <ProoflyLoadingScreen message="Loading your streaks..." />
 );
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {

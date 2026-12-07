@@ -15,6 +15,7 @@ import { api, getImageUrl } from '../services/api';
 import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
 import { ImageViewerModal } from '../components/common/ImageViewerModal';
 import { ProoflyBuddy, SpeechBubble, getBuddyIndex } from '../components/common/ProoflyBuddy';
+import { ProoflyImage, TrackerDetailSkeleton } from '../components/common/ProoflyLoading';
 import { getCinematicPlaceholderUrl } from '../lib/prooflySeeds';
 import { Tracker, Photo } from '../types';
 
@@ -216,11 +217,7 @@ export const TrackerDetailPage: React.FC = () => {
   }, [calPhotoMap, calYear, calMonth, daysInCalMonth]);
 
   if (loading && !tracker) {
-    return (
-      <div className="app-container min-h-screen flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-[var(--pr)] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+    return <TrackerDetailSkeleton />;
   }
 
   if (!tracker) {
@@ -623,11 +620,10 @@ export const TrackerDetailPage: React.FC = () => {
                     }}
                   >
                     {photoUrl && (
-                      <img
+                      <ProoflyImage
                         src={photoUrl}
                         alt={`Day ${dayNum}`}
-                        loading="lazy"
-                        decoding="async"
+                        fallbackVariant={buddyVariant}
                         className="w-full h-full object-cover"
                       />
                     )}
@@ -678,9 +674,10 @@ export const TrackerDetailPage: React.FC = () => {
             >
               {calPhotoMap.has(selectedCalDay) && (
                 <div className="w-[52px] h-[64px] rounded-[14px] overflow-hidden shrink-0 bg-[var(--bg)]">
-                  <img
+                  <ProoflyImage
                     src={getImageUrl(calPhotoMap.get(selectedCalDay)!.imageUrl)}
                     alt="Capture"
+                    fallbackVariant={buddyVariant}
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -760,11 +757,11 @@ export const TrackerDetailPage: React.FC = () => {
                     }
                     className="relative aspect-square rounded-[22px] overflow-hidden bg-[var(--card)] cursor-pointer"
                   >
-                    <img
+                    <ProoflyImage
                       src={photoSrc}
                       alt={dateDisplay}
-                      loading="lazy"
-                      decoding="async"
+                      showBuddyPlaceholder
+                      fallbackVariant={buddyVariant}
                       className="w-full h-full object-cover"
                     />
                     <div
@@ -825,11 +822,11 @@ export const TrackerDetailPage: React.FC = () => {
                       }
                       className="w-[96px] h-[124px] rounded-[18px] overflow-hidden shrink-0 border-0 p-0 bg-[var(--bg)]"
                     >
-                      <img
+                      <ProoflyImage
                         src={photoSrc}
                         alt={dateDisplay}
-                        loading="lazy"
-                        decoding="async"
+                        showBuddyPlaceholder
+                        fallbackVariant={buddyVariant}
                         className="w-full h-full object-cover"
                       />
                     </button>
