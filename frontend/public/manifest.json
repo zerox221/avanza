@@ -1,14 +1,14 @@
 {
-  "name": "Proofly Pro — Proof of every small step",
+  "name": "Proofly — Proof of every small step",
   "short_name": "Proofly",
-  "description": "One photo a day. One streak. Social-style visual progress tracking.",
+  "description": "One photo a day. One streak. Visual progress tracking.",
   "start_url": "/",
   "id": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#F3F0DD",
+  "theme_color": "#2F8F45",
   "icons": [
     {
       "src": "/pwa-192x192.png",

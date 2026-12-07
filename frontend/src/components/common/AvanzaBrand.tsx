@@ -28,12 +28,12 @@ export const AvanzaBrand: React.FC<AvanzaBrandProps> = ({
       {showSymbol && (
         <img
           src="/pwa-192x192.png"
-          alt="Avanza"
+          alt="Proofly"
           className={`${symbolSizes[size]} rounded-xl object-contain shadow-sm shrink-0`}
         />
       )}
       <span className={`${textSizes[size]} font-sora font-bold text-[var(--tx)] flex items-baseline leading-none`}>
-        avanza<span className="text-[var(--pr)]">.</span>
+        proofly<span className="text-[var(--pr)]">.</span>
       </span>
     </div>
   );
