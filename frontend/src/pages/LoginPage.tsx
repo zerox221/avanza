@@ -46,13 +46,6 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const fillDemoAccount = () => {
-    setEmail('demo@proofly.app');
-    setPassword('proofly123');
-    setEmailErr('');
-    setPwErr('');
-  };
-
   return (
     <div
       className="app-container fd min-h-screen box-border"
@@ -143,15 +136,7 @@ export const LoginPage: React.FC = () => {
           )}
         </div>
 
-        <div className="flex justify-between items-center mt-2.5">
-          <button
-            type="button"
-            className="chip"
-            style={{ height: 32, fontSize: 13 }}
-            onClick={fillDemoAccount}
-          >
-            Use demo account
-          </button>
+        <div className="flex justify-end items-center mt-2.5">
           <Link
             to="/forgot-password"
             className="text-[var(--pt)] font-bold text-[14px] py-2 px-0.5"

@@ -5,7 +5,8 @@
  * - Inline sub-views: Edit profile, Change password, Notifications, Privacy, Theme (Light/Dark/Match device), Export data, Delete account
  */
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Loader2, Camera } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -30,6 +31,18 @@ export const ProfilePage: React.FC = () => {
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isPreviewAvatarOpen, setIsPreviewAvatarOpen] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isUploadingAvatar) return;
+    const prevHtml = document.documentElement.style.overflow;
+    const prevBody = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = prevHtml;
+      document.body.style.overflow = prevBody;
+    };
+  }, [isUploadingAvatar]);
 
   // Edit profile state
   const [name, setName] = useState(user?.name || '');
@@ -267,7 +280,8 @@ export const ProfilePage: React.FC = () => {
             <div className="relative shrink-0">
               <button
                 type="button"
-                onClick={() => {
+                onClick={(e) => {
+                  e.currentTarget.blur();
                   if (isUploadingAvatar) return;
                   if (user?.avatar) {
                     setIsPreviewAvatarOpen(true);
@@ -294,7 +308,10 @@ export const ProfilePage: React.FC = () => {
               <button
                 type="button"
                 disabled={isUploadingAvatar}
-                onClick={() => avatarInputRef.current?.click()}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  avatarInputRef.current?.click();
+                }}
                 title="Change profile photo"
                 className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[var(--pr)] text-[var(--on)] border-2 border-[var(--bg)] flex items-center justify-center shadow"
               >
@@ -305,7 +322,8 @@ export const ProfilePage: React.FC = () => {
                 ref={avatarInputRef}
                 type="file"
                 accept="image/*"
-                className="hidden"
+                tabIndex={-1}
+                style={{ display: 'none' }}
                 onChange={handleAvatarFile}
               />
             </div>
@@ -708,15 +726,18 @@ export const ProfilePage: React.FC = () => {
 
       <div className="h-[140px]" />
 
-      {/* Full-screen uploading screen while avatar uploads */}
-      {isUploadingAvatar && (
-        <div className="fixed inset-0 z-50 bg-[var(--bg)]/95 backdrop-blur-sm">
-          <ProoflyLoadingScreen
-            bubble="Updating your look!"
-            message="Uploading your profile photo..."
-          />
-        </div>
-      )}
+      {/* Full-screen uploading screen while avatar uploads (portal-mounted & scroll-locked) */}
+      {isUploadingAvatar &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed inset-0 z-[100] h-[100dvh] w-screen overflow-hidden overscroll-none bg-[var(--bg)]/95 backdrop-blur-sm flex items-center justify-center">
+            <ProoflyLoadingScreen
+              bubble="Updating your look!"
+              message="Uploading your profile photo..."
+            />
+          </div>,
+          document.body
+        )}
 
       {/* Fullscreen Profile Picture Lightbox Viewer */}
       <ImageViewerModal

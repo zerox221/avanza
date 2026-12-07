@@ -22,7 +22,7 @@ export const ProoflyLoadingScreen: React.FC<ProoflyLoadingScreenProps> = ({
 }) => {
   return (
     <div
-      className="app-container min-h-screen flex flex-col items-center justify-center p-6 text-center fd"
+      className="app-container h-[100dvh] max-h-[100dvh] overflow-hidden flex flex-col items-center justify-center p-6 text-center fd"
       style={dark ? { background: '#1B1C18', color: '#F3F0DD' } : undefined}
     >
       <div className="relative flex flex-col items-center">

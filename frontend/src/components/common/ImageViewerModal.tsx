@@ -1,9 +1,10 @@
 /**
  * Proofly - Full-Screen Image Viewer Modal
- * Includes branded Buddy + shimmer image loading screen until photo finishes decoding
+ * Portal-mounted to document.body with body scroll lock so it ALWAYS opens centered in the viewport.
  */
 
-import React from 'react';
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Check, Trash2 } from 'lucide-react';
 import { ProoflyImage } from './ProoflyLoading';
 
@@ -26,19 +27,38 @@ export const ImageViewerModal: React.FC<ImageViewerModalProps> = ({
   note,
   onDelete,
 }) => {
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
 
-  return (
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen || typeof document === 'undefined') return null;
+
+  return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1B1C18]/90 backdrop-blur-md p-3 sm:p-5"
+      className="fixed inset-0 z-[100] h-[100dvh] w-screen flex items-center justify-center bg-[#1B1C18]/90 backdrop-blur-md p-4 overflow-hidden overscroll-none"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="fd relative w-full max-w-lg bg-[var(--bg)] text-[var(--tx)] rounded-[32px] overflow-hidden shadow-2xl flex flex-col max-h-[92vh]"
+        className="fd relative w-full max-w-[440px] bg-[var(--bg)] text-[var(--tx)] rounded-[32px] overflow-hidden shadow-2xl flex flex-col max-h-[88dvh]"
       >
         {/* Header */}
-        <div className="px-4 py-3.5 flex items-center justify-between bg-[var(--card)]">
+        <div className="px-4 py-3.5 flex items-center justify-between bg-[var(--card)] shrink-0">
           <div className="flex flex-col min-w-0">
             {title && (
               <span className="d text-[18px] truncate">
@@ -77,14 +97,14 @@ export const ImageViewerModal: React.FC<ImageViewerModalProps> = ({
         </div>
 
         {/* Full Image with Loading Screen */}
-        <div className="relative flex-1 bg-[#1B1C18] flex items-center justify-center overflow-hidden min-h-[320px] max-h-[65vh]">
+        <div className="relative bg-[#1B1C18] flex items-center justify-center overflow-hidden">
           <ProoflyImage
             src={imageUrl}
             alt={title || 'Photograph'}
             showBuddyPlaceholder
             loadingLabel="Opening full photo..."
             loading="eager"
-            wrapperClassName="w-full h-[360px] sm:h-[440px]"
+            wrapperClassName="w-full h-[52dvh] max-h-[460px] min-h-[260px]"
             className="w-full h-full object-contain"
           />
 
@@ -96,13 +116,14 @@ export const ImageViewerModal: React.FC<ImageViewerModalProps> = ({
 
         {/* Note footer */}
         {note && (
-          <div className="p-4 bg-[var(--card)]">
+          <div className="p-4 bg-[var(--card)] shrink-0">
             <p className="text-[14.5px] text-[var(--tx)] leading-relaxed m-0">
               {note}
             </p>
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

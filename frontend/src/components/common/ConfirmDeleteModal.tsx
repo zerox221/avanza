@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Trash2, AlertTriangle, X, Loader2 } from 'lucide-react';
 
 export interface ConfirmDeleteModalProps {
@@ -35,11 +36,23 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
   isDeleting = false,
   iconType = 'trash',
 }) => {
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevHtml = document.documentElement.style.overflow;
+    const prevBody = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = prevHtml;
+      document.body.style.overflow = prevBody;
+    };
+  }, [isOpen]);
+
+  if (!isOpen || typeof document === 'undefined') return null;
   const loading = isLoading || isDeleting;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] h-[100dvh] w-screen flex items-center justify-center p-4 overflow-hidden overscroll-none">
       <div
         onClick={loading ? undefined : onClose}
         className="fixed inset-0 bg-[#1B1C18]/70 backdrop-blur-sm"
@@ -134,6 +147,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

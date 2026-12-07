@@ -1,23 +1,35 @@
 /**
- * Proofly - Welcome Screen
- * Exact match to Proofly.dc.html Welcome screen (#1B1C18, Archivo uppercase, wavy green stroke, bobbing green pill buddy + Caveat speech bubble)
+ * Proofly - Welcome Screen (Getting Started)
+ * Locked to 100dvh with zero vertical scroll on mobile & desktop.
  */
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ProoflyBuddy, SpeechBubble } from '../components/common/ProoflyBuddy';
 
 export const WelcomePage: React.FC = () => {
+  useEffect(() => {
+    const prevHtml = document.documentElement.style.overflow;
+    const prevBody = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = prevHtml;
+      document.body.style.overflow = prevBody;
+    };
+  }, []);
+
   return (
     <div
-      className="app-container fd min-h-screen flex flex-col justify-between relative overflow-hidden"
+      className="app-container fd h-[100dvh] max-h-[100dvh] min-h-0 flex flex-col justify-between relative overflow-hidden overscroll-none box-border"
       style={{
         background: '#1B1C18',
         color: '#F3F0DD',
-        padding: 'calc(env(safe-area-inset-top, 0px) + 22px) 24px calc(env(safe-area-inset-bottom, 0px) + 26px)',
+        padding:
+          'calc(env(safe-area-inset-top, 0px) + 18px) 24px calc(env(safe-area-inset-bottom, 0px) + 18px)',
       }}
     >
-      <div>
+      <div className="shrink-0">
         <div
           style={{
             fontFamily: 'Archivo, sans-serif',
@@ -32,8 +44,8 @@ export const WelcomePage: React.FC = () => {
         <h1
           className="d"
           style={{
-            fontSize: 56,
-            margin: '26px 0 0',
+            fontSize: 'clamp(38px, 11vw, 54px)',
+            margin: '18px 0 0',
             color: '#F3F0DD',
             textTransform: 'uppercase',
           }}
@@ -47,10 +59,10 @@ export const WelcomePage: React.FC = () => {
 
         <svg
           aria-hidden="true"
-          width="150"
+          width="140"
           height="14"
           viewBox="0 0 150 14"
-          style={{ marginTop: 10, display: 'block' }}
+          style={{ marginTop: 8, display: 'block' }}
         >
           <path
             d="M2 8 Q12 0 22 8 T42 8 T62 8 T82 8 T102 8 T122 8 T142 8"
@@ -62,18 +74,18 @@ export const WelcomePage: React.FC = () => {
         </svg>
       </div>
 
-      {/* Playful Mascot + Handwritten Speech Bubble */}
-      <div className="flex-1 relative min-h-[250px]">
-        <div style={{ position: 'absolute', left: -60, bottom: -30 }}>
-          <ProoflyBuddy variant={2} size={330} anim="bob" />
+      {/* Playful Mascot + Handwritten Speech Bubble (flexibly fills remaining viewport height) */}
+      <div className="flex-1 min-h-0 relative overflow-visible">
+        <div style={{ position: 'absolute', left: -54, bottom: -26 }}>
+          <ProoflyBuddy variant={2} size={290} anim="bob" />
         </div>
         <SpeechBubble
           tail="left"
           style={{
             position: 'absolute',
-            left: 12,
-            bottom: 26,
-            maxWidth: 195,
+            left: 10,
+            bottom: 20,
+            maxWidth: 190,
             transform: 'rotate(-3deg)',
           }}
         >
@@ -81,14 +93,14 @@ export const WelcomePage: React.FC = () => {
         </SpeechBubble>
       </div>
 
-      <div className="relative z-10 flex flex-col">
+      <div className="relative z-10 flex flex-col shrink-0 pt-2">
         <Link to="/signup" className="btn" style={{ background: '#4CBB5F', color: '#10200F' }}>
           Get started
         </Link>
-        <div className="text-center mt-2">
+        <div className="text-center mt-1">
           <Link
             to="/login"
-            className="inline-block text-[16px] font-semibold py-3.5 px-3 text-[#F3F0DD] hover:opacity-80 transition-opacity"
+            className="inline-block text-[15.5px] font-semibold py-2.5 px-3 text-[#F3F0DD] hover:opacity-80 transition-opacity"
           >
             I’ve already an account
           </Link>
