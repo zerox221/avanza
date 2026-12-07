@@ -9,6 +9,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useDashboard } from '../context/DashboardContext';
@@ -16,6 +17,15 @@ import { NotificationsBottomSheet } from '../components/common/NotificationsBott
 import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
 import { ProoflyBuddy, SpeechBubble, getBuddyIndex } from '../components/common/ProoflyBuddy';
 import { ProoflyImage, HomeSkeleton } from '../components/common/ProoflyLoading';
+import {
+  X_SPRING,
+  X_SOFT_SPRING,
+  X_EASE,
+  xListVariants,
+  xItemVariants,
+  XFeedCard,
+  XToastPill,
+} from '../components/common/MotionPrimitives';
 import { getImageUrl } from '../services/api';
 import { getCinematicPlaceholderUrl } from '../lib/prooflySeeds';
 import { Photo, Tracker } from '../types';
@@ -126,13 +136,18 @@ export const HomePage: React.FC = () => {
 
   return (
     <div
-      className="app-container fd min-h-screen"
+      className="app-container min-h-screen"
       style={{
         padding: 'calc(env(safe-area-inset-top, 0px) + 16px) 18px 0',
       }}
     >
       {/* Top Header */}
-      <div className="flex justify-between items-start">
+      <motion.div
+        initial={{ opacity: 0, y: -6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, ease: X_EASE }}
+        className="flex justify-between items-start"
+      >
         <div>
           <div className="text-[14px] text-[var(--tx2)] font-semibold">{dateText}</div>
           <h1 className="d" style={{ fontSize: 42, margin: '4px 0 0' }}>
@@ -141,28 +156,66 @@ export const HomePage: React.FC = () => {
         </div>
 
         <div className="flex gap-2">
-          <button
+          <motion.button
             type="button"
             className="cb"
             aria-label="Toggle dark mode"
+            whileHover={{ scale: 1.06 }}
+            whileTap={{ scale: 0.88 }}
+            transition={X_SPRING}
             onClick={toggleTheme}
           >
-            {theme === 'dark' ? (
-              <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-              </svg>
-            ) : (
-              <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" />
-              </svg>
-            )}
-          </button>
+            <AnimatePresence mode="wait" initial={false}>
+              {theme === 'dark' ? (
+                <motion.svg
+                  key="sun"
+                  initial={{ rotate: -45, opacity: 0, scale: 0.7 }}
+                  animate={{ rotate: 0, opacity: 1, scale: 1 }}
+                  exit={{ rotate: 45, opacity: 0, scale: 0.7 }}
+                  transition={{ duration: 0.18, ease: X_EASE }}
+                  aria-hidden="true"
+                  width="19"
+                  height="19"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                </motion.svg>
+              ) : (
+                <motion.svg
+                  key="moon"
+                  initial={{ rotate: 45, opacity: 0, scale: 0.7 }}
+                  animate={{ rotate: 0, opacity: 1, scale: 1 }}
+                  exit={{ rotate: -45, opacity: 0, scale: 0.7 }}
+                  transition={{ duration: 0.18, ease: X_EASE }}
+                  aria-hidden="true"
+                  width="19"
+                  height="19"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" />
+                </motion.svg>
+              )}
+            </AnimatePresence>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
             className="cb relative"
             aria-label="Notifications"
+            whileHover={{ scale: 1.06 }}
+            whileTap={{ scale: 0.88, rotate: -10 }}
+            transition={X_SPRING}
             onClick={() => {
               setIsNotificationsOpen(true);
               setHasUnread(false);
@@ -173,7 +226,10 @@ export const HomePage: React.FC = () => {
               <path d="M10 21h4" />
             </svg>
             {hasUnread && (
-              <span
+              <motion.span
+                initial={{ scale: 0 }}
+                animate={{ scale: [1, 1.25, 1] }}
+                transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
                 style={{
                   position: 'absolute',
                   top: 9,
@@ -186,33 +242,52 @@ export const HomePage: React.FC = () => {
                 }}
               />
             )}
-          </button>
+          </motion.button>
         </div>
-      </div>
+      </motion.div>
 
       {/* Dual Bobbing Mascots + Speech Bubble Stage */}
-      <div className="relative mt-[18px] h-[200px]">
-        <SpeechBubble
-          tail="left"
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: X_EASE }}
+        className="relative mt-[18px] h-[200px]"
+      >
+        <motion.div
+          key={bubbleMsg}
+          initial={{ opacity: 0, scale: 0.9, rotate: -4 }}
+          animate={{ opacity: 1, scale: 1, rotate: -2 }}
+          transition={X_SOFT_SPRING}
           style={{
             position: 'absolute',
             right: 0,
             top: 0,
             maxWidth: 210,
-            transform: 'rotate(-2deg)',
             zIndex: 2,
           }}
         >
-          {bubbleMsg}
-        </SpeechBubble>
+          <SpeechBubble tail="left">
+            {bubbleMsg}
+          </SpeechBubble>
+        </motion.div>
 
-        <div style={{ position: 'absolute', left: 6, bottom: 18 }}>
+        <motion.div
+          whileHover={{ y: -4, scale: 1.03 }}
+          whileTap={{ scale: 0.91, rotate: -5 }}
+          transition={X_SPRING}
+          style={{ position: 'absolute', left: 6, bottom: 18, cursor: 'pointer' }}
+        >
           <ProoflyBuddy variant={0} size={128} withArms anim="bob" />
-        </div>
+        </motion.div>
 
-        <div style={{ position: 'absolute', left: 150, bottom: 14 }}>
+        <motion.div
+          whileHover={{ y: -4, scale: 1.04 }}
+          whileTap={{ scale: 0.91, rotate: 5 }}
+          transition={X_SPRING}
+          style={{ position: 'absolute', left: 150, bottom: 14, cursor: 'pointer' }}
+        >
           <ProoflyBuddy variant={3} size={104} withArms anim="bob2" />
-        </div>
+        </motion.div>
 
         {/* Soft ground shadows */}
         <div
@@ -239,14 +314,14 @@ export const HomePage: React.FC = () => {
             opacity: 0.12,
           }}
         />
-      </div>
+      </motion.div>
 
       {/* Today Section */}
       <div className="flex justify-between items-baseline mt-2">
         <div className="d text-[24px]">Today</div>
         <Link
           to="/trackers"
-          className="text-[var(--pt)] font-extrabold text-[15px] py-2"
+          className="text-[var(--pt)] font-extrabold text-[15px] py-2 transition-opacity hover:opacity-80"
         >
           All trackers
         </Link>
@@ -256,14 +331,22 @@ export const HomePage: React.FC = () => {
         <HomeSkeleton />
       ) : (
         <>
-      <div className="flex flex-col gap-2.5 mt-2.5 stg">
+      <motion.div
+        variants={xListVariants}
+        initial="hidden"
+        animate="visible"
+        className="flex flex-col gap-2.5 mt-2.5"
+      >
         {activeTrackers.length === 0 ? (
-          <div className="bg-[var(--card)] rounded-[24px] p-5 text-center flex flex-col items-center gap-3">
+          <motion.div
+            variants={xItemVariants}
+            className="bg-[var(--card)] rounded-[24px] p-5 text-center flex flex-col items-center gap-3"
+          >
             <div className="text-[15px] font-bold">No active trackers yet</div>
             <Link to="/new" className="btn" style={{ height: 46, fontSize: 15 }}>
               + New tracker
             </Link>
-          </div>
+          </motion.div>
         ) : (
           activeTrackers.map((t, idx) => {
             const isDone = isTrackerDoneToday(t);
@@ -271,8 +354,12 @@ export const HomePage: React.FC = () => {
             const buddyVariant = getBuddyIndex(t, idx);
 
             return (
-              <div
+              <motion.div
                 key={t._id}
+                layout
+                variants={xItemVariants}
+                whileTap={{ scale: 0.982 }}
+                transition={X_SOFT_SPRING}
                 className="flex items-center gap-3 bg-[var(--card)] rounded-[24px] p-3 pr-3.5"
               >
                 <button
@@ -306,18 +393,24 @@ export const HomePage: React.FC = () => {
                 </button>
 
                 {isDone ? (
-                  <span
+                  <motion.span
+                    initial={{ scale: 0.9 }}
+                    animate={{ scale: 1 }}
+                    transition={X_SPRING}
                     className="px-3.5 py-2 rounded-full bg-[var(--bg)] font-extrabold text-[14px] text-[var(--vt)] flex items-center gap-1.5 shrink-0"
                   >
                     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none">
                       <path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z" />
                     </svg>
                     {streak} {streak === 1 ? 'day' : 'days'}
-                  </span>
+                  </motion.span>
                 ) : (
-                  <button
+                  <motion.button
                     type="button"
                     className="snapb"
+                    whileHover={{ scale: 1.04 }}
+                    whileTap={{ scale: 0.91 }}
+                    transition={X_SPRING}
                     onClick={() => navigate('/capture', { state: { trackerId: t._id } })}
                   >
                     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -325,13 +418,13 @@ export const HomePage: React.FC = () => {
                       <circle cx="12" cy="13" r="3.5" />
                     </svg>
                     Snap
-                  </button>
+                  </motion.button>
                 )}
-              </div>
+              </motion.div>
             );
           })
         )}
-      </div>
+      </motion.div>
 
       {/* Feed Section */}
       <div className="d text-[24px] mt-[30px]">Your feed</div>
@@ -361,15 +454,18 @@ export const HomePage: React.FC = () => {
                 : photo.captureDateStr;
 
             return (
-              <article
+              <XFeedCard
                 key={photo._id || `${tracker._id}-${idx}`}
+                index={idx}
                 className="bg-[var(--card)] rounded-[28px] p-3 pb-3.5 mb-3.5 cv-auto"
               >
                 {/* Card Header */}
                 <div className="flex items-center gap-2.5 px-1 pt-0.5 pb-2.5">
-                  <button
+                  <motion.button
                     type="button"
                     aria-label="Open tracker"
+                    whileTap={{ scale: 0.9 }}
+                    transition={X_SPRING}
                     onClick={() => navigate(`/tracker/${tracker._id}`)}
                     className="border-0 p-0 bg-transparent w-[38px] h-[38px] shrink-0 rounded-full overflow-hidden"
                   >
@@ -379,7 +475,7 @@ export const HomePage: React.FC = () => {
                       fallbackVariant={getBuddyIndex(tracker, idx)}
                       className="w-full h-full object-cover"
                     />
-                  </button>
+                  </motion.button>
 
                   <div className="flex-1 min-w-0">
                     <button
@@ -395,9 +491,12 @@ export const HomePage: React.FC = () => {
                     </div>
                   </div>
 
-                  <button
+                  <motion.button
                     type="button"
                     aria-label="Share streak"
+                    whileHover={{ scale: 1.08 }}
+                    whileTap={{ scale: 0.86 }}
+                    transition={X_SPRING}
                     onClick={() => navigate(`/tracker/${tracker._id}/share`)}
                     className="cb"
                     style={{ width: 38, height: 38, background: 'var(--bg)' }}
@@ -405,11 +504,14 @@ export const HomePage: React.FC = () => {
                     <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" />
                     </svg>
-                  </button>
+                  </motion.button>
 
-                  <button
+                  <motion.button
                     type="button"
                     aria-label="Delete entry"
+                    whileHover={{ scale: 1.08 }}
+                    whileTap={{ scale: 0.86 }}
+                    transition={X_SPRING}
                     onClick={() =>
                       setPhotoToDelete({
                         trackerId: tracker._id,
@@ -425,12 +527,14 @@ export const HomePage: React.FC = () => {
                     <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
                     </svg>
-                  </button>
+                  </motion.button>
                 </div>
 
                 {/* Feed Thumbnail Photo -> Opens Tracker Photos tab (does not lightbox thumbnail) */}
-                <button
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.985 }}
+                  transition={X_SPRING}
                   onClick={() => navigate(`/tracker/${tracker._id}?tab=photos`)}
                   aria-label="Open photo"
                   className="block w-full border-0 p-0 rounded-[22px] overflow-hidden h-[250px] bg-[var(--bg)]"
@@ -441,9 +545,9 @@ export const HomePage: React.FC = () => {
                     showBuddyPlaceholder
                     fallbackVariant={getBuddyIndex(tracker, idx)}
                     loadingLabel="Loading photo..."
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover transition-transform duration-300 hover:scale-[1.02]"
                   />
-                </button>
+                </motion.button>
 
                 {/* Note */}
                 {photo.note && (
@@ -470,7 +574,7 @@ export const HomePage: React.FC = () => {
                     {photo.source === 'gallery' ? 'Gallery upload' : 'Verified capture'}
                   </span>
                 </div>
-              </article>
+              </XFeedCard>
             );
           })}
         </div>
@@ -482,16 +586,7 @@ export const HomePage: React.FC = () => {
       <div className="h-[140px]" />
 
       {/* Toast */}
-      {toastMessage && (
-        <div
-          className="fixed left-0 right-0 z-50 max-w-[480px] mx-auto px-5 pointer-events-none"
-          style={{ bottom: 'calc(104px + env(safe-area-inset-bottom, 0px))' }}
-        >
-          <div className="toast-pill px-[18px] py-3.5 rounded-[22px] bg-[#1E2019] text-[#F3F0DD] text-[14.5px] font-semibold text-center shadow-xl">
-            {toastMessage}
-          </div>
-        </div>
-      )}
+      <XToastPill message={toastMessage} bottom={104} />
 
       <ConfirmDeleteModal
         isOpen={!!photoToDelete}

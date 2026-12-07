@@ -5,11 +5,13 @@
 
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion, LayoutGroup } from 'framer-motion';
 import { useDashboard } from '../context/DashboardContext';
 import { getImageUrl } from '../services/api';
 import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
 import { ProoflyImage, HomeSkeleton } from '../components/common/ProoflyLoading';
 import { getBuddyIndex } from '../components/common/ProoflyBuddy';
+import { X_SPRING, XFeedCard, XToastPill } from '../components/common/MotionPrimitives';
 import { getCinematicPlaceholderUrl } from '../lib/prooflySeeds';
 
 export const ActivityPage: React.FC = () => {
@@ -111,42 +113,74 @@ export const ActivityPage: React.FC = () => {
       />
 
       {/* Tracker Filter Chips */}
-      <div className="flex gap-2 overflow-x-auto no-scrollbar mt-3 pb-0.5">
-        <button
-          type="button"
-          className={`chip ${selectedTrackerId === 'all' ? 'on' : ''}`}
-          onClick={() => setSelectedTrackerId('all')}
-        >
-          All trackers
-        </button>
-        {trackers.map((t) => (
+      <LayoutGroup id="activity-tracker-filters">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar mt-3 pb-0.5">
           <button
-            key={t._id}
             type="button"
-            className={`chip ${selectedTrackerId === t._id ? 'on' : ''}`}
-            onClick={() => setSelectedTrackerId(t._id)}
+            className={`chip relative overflow-hidden ${selectedTrackerId === 'all' ? 'on' : ''}`}
+            style={{ background: selectedTrackerId === 'all' ? 'transparent' : undefined }}
+            onClick={() => setSelectedTrackerId('all')}
           >
-            {t.name}
+            {selectedTrackerId === 'all' && (
+              <motion.span
+                layoutId="activity-tracker-chip"
+                transition={X_SPRING}
+                className="absolute inset-0 rounded-full bg-[var(--tx)]"
+              />
+            )}
+            <span className="relative z-10">All trackers</span>
           </button>
-        ))}
-      </div>
+          {trackers.map((t) => {
+            const on = selectedTrackerId === t._id;
+            return (
+              <button
+                key={t._id}
+                type="button"
+                className={`chip relative overflow-hidden ${on ? 'on' : ''}`}
+                style={{ background: on ? 'transparent' : undefined }}
+                onClick={() => setSelectedTrackerId(t._id)}
+              >
+                {on && (
+                  <motion.span
+                    layoutId="activity-tracker-chip"
+                    transition={X_SPRING}
+                    className="absolute inset-0 rounded-full bg-[var(--tx)]"
+                  />
+                )}
+                <span className="relative z-10">{t.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      </LayoutGroup>
 
       {/* Range Filter Chips */}
-      <div className="flex gap-2 overflow-x-auto no-scrollbar mt-2 pb-0.5">
-        {(['today', '7days', 'all'] as const).map((r) => {
-          const label = r === 'today' ? 'Today' : r === '7days' ? 'Last 7 days' : 'All time';
-          return (
-            <button
-              key={r}
-              type="button"
-              className={`chip ${selectedRange === r ? 'on' : ''}`}
-              onClick={() => setSelectedRange(r)}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
+      <LayoutGroup id="activity-range-filters">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar mt-2 pb-0.5">
+          {(['today', '7days', 'all'] as const).map((r) => {
+            const label = r === 'today' ? 'Today' : r === '7days' ? 'Last 7 days' : 'All time';
+            const on = selectedRange === r;
+            return (
+              <button
+                key={r}
+                type="button"
+                className={`chip relative overflow-hidden ${on ? 'on' : ''}`}
+                style={{ background: on ? 'transparent' : undefined }}
+                onClick={() => setSelectedRange(r)}
+              >
+                {on && (
+                  <motion.span
+                    layoutId="activity-range-chip"
+                    transition={X_SPRING}
+                    className="absolute inset-0 rounded-full bg-[var(--tx)]"
+                  />
+                )}
+                <span className="relative z-10">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </LayoutGroup>
 
       {/* Results */}
       {allEntries.length === 0 && (loading || isRefreshing || trackers.some((t) => (t.totalPhotos || 0) > 0)) ? (
@@ -167,14 +201,17 @@ export const ActivityPage: React.FC = () => {
               photo.captureDateStr === localTodayStr ? 'Today' : photo.captureDateStr;
 
             return (
-              <article
+              <XFeedCard
                 key={photo._id || `${tracker._id}-${idx}`}
+                index={idx}
                 className="bg-[var(--card)] rounded-[28px] p-3 pb-3.5 mb-3.5 cv-auto"
               >
                 <div className="flex items-center gap-2.5 px-1 pt-0.5 pb-2.5">
-                  <button
+                  <motion.button
                     type="button"
                     aria-label="Open tracker"
+                    whileTap={{ scale: 0.9 }}
+                    transition={X_SPRING}
                     onClick={() => navigate(`/tracker/${tracker._id}`)}
                     className="border-0 p-0 bg-transparent w-[38px] h-[38px] shrink-0 rounded-full overflow-hidden"
                   >
@@ -184,7 +221,7 @@ export const ActivityPage: React.FC = () => {
                       fallbackVariant={getBuddyIndex(tracker, idx)}
                       className="w-full h-full object-cover"
                     />
-                  </button>
+                  </motion.button>
 
                   <div className="flex-1 min-w-0">
                     <button
@@ -200,9 +237,12 @@ export const ActivityPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <button
+                  <motion.button
                     type="button"
                     aria-label="Share streak"
+                    whileHover={{ scale: 1.08 }}
+                    whileTap={{ scale: 0.86 }}
+                    transition={X_SPRING}
                     onClick={() => navigate(`/tracker/${tracker._id}/share`)}
                     className="cb"
                     style={{ width: 38, height: 38, background: 'var(--bg)' }}
@@ -210,11 +250,14 @@ export const ActivityPage: React.FC = () => {
                     <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" />
                     </svg>
-                  </button>
+                  </motion.button>
 
-                  <button
+                  <motion.button
                     type="button"
                     aria-label="Delete entry"
+                    whileHover={{ scale: 1.08 }}
+                    whileTap={{ scale: 0.86 }}
+                    transition={X_SPRING}
                     onClick={() =>
                       setPhotoToDelete({
                         trackerId: tracker._id,
@@ -230,11 +273,13 @@ export const ActivityPage: React.FC = () => {
                     <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
                     </svg>
-                  </button>
+                  </motion.button>
                 </div>
 
-                <button
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.985 }}
+                  transition={X_SPRING}
                   onClick={() => navigate(`/tracker/${tracker._id}?tab=photos`)}
                   aria-label="Open photo"
                   className="block w-full border-0 p-0 rounded-[22px] overflow-hidden h-[250px] bg-[var(--bg)]"
@@ -245,9 +290,9 @@ export const ActivityPage: React.FC = () => {
                     showBuddyPlaceholder
                     fallbackVariant={getBuddyIndex(tracker, idx)}
                     loadingLabel="Loading memory..."
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover transition-transform duration-300 hover:scale-[1.02]"
                   />
-                </button>
+                </motion.button>
 
                 {photo.note && (
                   <div className="text-[15.5px] leading-[1.45] mt-2.5 mx-1 text-[var(--tx)]">
@@ -272,7 +317,7 @@ export const ActivityPage: React.FC = () => {
                     {photo.source === 'gallery' ? 'Gallery upload' : 'Verified capture'}
                   </span>
                 </div>
-              </article>
+              </XFeedCard>
             );
           })}
         </div>
@@ -280,16 +325,7 @@ export const ActivityPage: React.FC = () => {
 
       <div className="h-[140px]" />
 
-      {toastMessage && (
-        <div
-          className="fixed left-0 right-0 z-50 max-w-[480px] mx-auto px-5 pointer-events-none"
-          style={{ bottom: 'calc(104px + env(safe-area-inset-bottom, 0px))' }}
-        >
-          <div className="toast-pill px-[18px] py-3.5 rounded-[22px] bg-[#1E2019] text-[#F3F0DD] text-[14.5px] font-semibold text-center shadow-xl">
-            {toastMessage}
-          </div>
-        </div>
-      )}
+      <XToastPill message={toastMessage} bottom={104} />
 
       <ConfirmDeleteModal
         isOpen={!!photoToDelete}

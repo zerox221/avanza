@@ -10,10 +10,12 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useDashboard } from '../context/DashboardContext';
 import { api, getImageUrl } from '../services/api';
 import { ProoflyBuddy, SpeechBubble, getBuddyIndex } from '../components/common/ProoflyBuddy';
 import { ProoflyLoadingScreen, ProoflyImage } from '../components/common/ProoflyLoading';
+import { X_SPRING, X_SOFT_SPRING, X_EASE, XToastPill } from '../components/common/MotionPrimitives';
 import { Tracker, Photo } from '../types';
 
 export const CapturePage: React.FC = () => {
@@ -370,8 +372,15 @@ export const CapturePage: React.FC = () => {
       </header>
 
       {/* ================= STAGE: LIVE ================= */}
+      <AnimatePresence mode="wait" initial={false}>
       {stage === 'live' && (
-        <div className="fd">
+        <motion.div
+          key="stage-live"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.2, ease: X_EASE }}
+        >
           <div className="mt-1.5 h-[430px] rounded-[36px] bg-[#262721] relative overflow-hidden">
             <video
               ref={setVideoRef}
@@ -469,10 +478,13 @@ export const CapturePage: React.FC = () => {
               />
             </label>
 
-            <button
+            <motion.button
               type="button"
               className="shut"
               aria-label="Take photo"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.85 }}
+              transition={X_SPRING}
               onClick={takeSnapshot}
             />
 
@@ -493,12 +505,18 @@ export const CapturePage: React.FC = () => {
           <div className="text-center mt-4 text-[13px] text-[#A8A895]">
             The time is saved the moment you tap the shutter.
           </div>
-        </div>
+        </motion.div>
       )}
 
       {/* ================= STAGE: PREVIEW ================= */}
       {stage === 'preview' && (
-        <div className="fd">
+        <motion.div
+          key="stage-preview"
+          initial={{ opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.97 }}
+          transition={X_SOFT_SPRING}
+        >
           <div className="mt-1.5 h-[360px] rounded-[36px] overflow-hidden relative bg-[#262721]">
             <img
               src={capturedImage!}
@@ -541,21 +559,29 @@ export const CapturePage: React.FC = () => {
             >
               Retake
             </button>
-            <button
+            <motion.button
               type="button"
               className="btn flex-[2]"
+              whileTap={{ scale: 0.96 }}
+              transition={X_SPRING}
               style={{ background: '#4CBB5F', color: '#10200F' }}
               onClick={handleSaveCapture}
             >
               Save it
-            </button>
+            </motion.button>
           </div>
-        </div>
+        </motion.div>
       )}
 
       {/* ================= STAGE: ALREADY UPLOADED TODAY ================= */}
       {stage === 'already_uploaded' && (
-        <div className="fd">
+        <motion.div
+          key="stage-already"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={X_SOFT_SPRING}
+        >
           {/* Tracker Selection Chips so user can switch to a pending tracker */}
           {trackers.length > 1 && (
             <div className="flex gap-2 overflow-x-auto no-scrollbar mt-1 mb-3.5">
@@ -645,21 +671,30 @@ export const CapturePage: React.FC = () => {
               View tracker
             </button>
           </div>
-        </div>
+        </motion.div>
       )}
 
       {/* ================= STAGE: SAVING ================= */}
       {stage === 'saving' && (
-        <ProoflyLoadingScreen
-          dark
-          bubble="Looking good!"
-          message="Saving your proof..."
-        />
+        <motion.div key="stage-saving" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <ProoflyLoadingScreen
+            dark
+            bubble="Looking good!"
+            message="Saving your proof..."
+          />
+        </motion.div>
       )}
 
       {/* ================= STAGE: DONE ================= */}
       {stage === 'done' && (
-        <div className="fd relative">
+        <motion.div
+          key="stage-done"
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0 }}
+          transition={X_SOFT_SPRING}
+          className="relative"
+        >
           {/* Confetti overlay */}
           <div className="cf" aria-hidden="true">
             {Array.from({ length: 18 }).map((_, idx) => {
@@ -739,19 +774,11 @@ export const CapturePage: React.FC = () => {
               View tracker
             </button>
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
-      {toastMsg && (
-        <div
-          className="fixed left-0 right-0 z-50 max-w-[480px] mx-auto px-5 pointer-events-none"
-          style={{ bottom: 'calc(32px + env(safe-area-inset-bottom, 0px))' }}
-        >
-          <div className="toast-pill px-[18px] py-3.5 rounded-[22px] bg-[#F3F0DD] text-[#1E2019] text-[14.5px] font-semibold text-center shadow-xl">
-            {toastMsg}
-          </div>
-        </div>
-      )}
+      <XToastPill message={toastMsg} bottom={32} />
     </div>
   );
 };

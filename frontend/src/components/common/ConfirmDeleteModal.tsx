@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Trash2, AlertTriangle, X, Loader2 } from 'lucide-react';
+import { X_SOFT_SPRING } from './MotionPrimitives';
 
 export interface ConfirmDeleteModalProps {
   isOpen: boolean;
@@ -48,17 +50,29 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
     };
   }, [isOpen]);
 
-  if (!isOpen || typeof document === 'undefined') return null;
+  if (typeof document === 'undefined') return null;
   const loading = isLoading || isDeleting;
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] h-[100dvh] w-screen flex items-center justify-center p-4 overflow-hidden overscroll-none">
-      <div
-        onClick={loading ? undefined : onClose}
-        className="fixed inset-0 bg-[#1B1C18]/70 backdrop-blur-sm"
-      />
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-[100] h-[100dvh] w-screen flex items-center justify-center p-4 overflow-hidden overscroll-none">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={loading ? undefined : onClose}
+            className="fixed inset-0 bg-[#1B1C18]/70 backdrop-blur-sm"
+          />
 
-      <div className="fd relative w-full max-w-[400px] rounded-[28px] bg-[var(--bg)] border border-[var(--bd)] p-6 shadow-2xl flex flex-col gap-4 text-[var(--tx)] z-10 overflow-hidden">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.92, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.93, y: 10 }}
+            transition={X_SOFT_SPRING}
+            className="relative w-full max-w-[400px] rounded-[28px] bg-[var(--bg)] border border-[var(--bd)] p-6 shadow-2xl flex flex-col gap-4 text-[var(--tx)] z-10 overflow-hidden"
+          >
         {!loading && (
           <button
             type="button"
@@ -146,8 +160,10 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
             )}
           </button>
         </div>
-      </div>
-    </div>,
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>,
     document.body
   );
 };

@@ -10,12 +10,14 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
 import { useDashboard } from '../context/DashboardContext';
 import { api, getImageUrl } from '../services/api';
 import { ConfirmDeleteModal } from '../components/common/ConfirmDeleteModal';
 import { ImageViewerModal } from '../components/common/ImageViewerModal';
 import { ProoflyBuddy, SpeechBubble, getBuddyIndex } from '../components/common/ProoflyBuddy';
 import { ProoflyImage, TrackerDetailSkeleton, PhotosGridSkeleton } from '../components/common/ProoflyLoading';
+import { X_SPRING, X_SOFT_SPRING, X_EASE, XToastPill } from '../components/common/MotionPrimitives';
 import { getCinematicPlaceholderUrl } from '../lib/prooflySeeds';
 import { Tracker, Photo } from '../types';
 
@@ -300,53 +302,61 @@ export const TrackerDetailPage: React.FC = () => {
       </header>
 
       {/* Expandable Inline Options Menu */}
-      {menuOpen && (
-        <div className="mx-4 mt-1.5 bg-[var(--card)] rounded-[24px] p-2.5 flex flex-col gap-2 fd">
-          <button
-            type="button"
-            className="btn2"
-            style={{ height: 46, background: 'var(--bg)' }}
-            onClick={() => navigate(`/edit/${tracker._id}`)}
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0, scale: 0.97 }}
+            animate={{ opacity: 1, height: 'auto', scale: 1 }}
+            exit={{ opacity: 0, height: 0, scale: 0.97 }}
+            transition={X_SOFT_SPRING}
+            className="mx-4 mt-1.5 bg-[var(--card)] rounded-[24px] p-2.5 flex flex-col gap-2 overflow-hidden"
           >
-            Edit tracker
-          </button>
-          <button
-            type="button"
-            className="btn2"
-            style={{ height: 46, background: 'var(--bg)' }}
-            onClick={handleToggleStatus}
-          >
-            {tracker.status === 'paused' ? 'Resume tracker' : 'Pause tracker'}
-          </button>
-          <button
-            type="button"
-            className="btn2"
-            style={{ height: 46, background: 'var(--bg)' }}
-            onClick={() => navigate(`/tracker/${tracker._id}/share`)}
-          >
-            Share streak
-          </button>
-          {!confirmDelInline ? (
             <button
               type="button"
               className="btn2"
-              style={{ height: 46, background: 'var(--bg)', color: 'var(--er)' }}
-              onClick={() => setConfirmDelInline(true)}
+              style={{ height: 46, background: 'var(--bg)' }}
+              onClick={() => navigate(`/edit/${tracker._id}`)}
             >
-              Delete tracker
+              Edit tracker
             </button>
-          ) : (
             <button
               type="button"
-              className="btn"
-              style={{ height: 46, background: 'var(--er)', color: '#fff' }}
-              onClick={handleDeleteTrackerNow}
+              className="btn2"
+              style={{ height: 46, background: 'var(--bg)' }}
+              onClick={handleToggleStatus}
             >
-              Tap again to delete for good
+              {tracker.status === 'paused' ? 'Resume tracker' : 'Pause tracker'}
             </button>
-          )}
-        </div>
-      )}
+            <button
+              type="button"
+              className="btn2"
+              style={{ height: 46, background: 'var(--bg)' }}
+              onClick={() => navigate(`/tracker/${tracker._id}/share`)}
+            >
+              Share streak
+            </button>
+            {!confirmDelInline ? (
+              <button
+                type="button"
+                className="btn2"
+                style={{ height: 46, background: 'var(--bg)', color: 'var(--er)' }}
+                onClick={() => setConfirmDelInline(true)}
+              >
+                Delete tracker
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn"
+                style={{ height: 46, background: 'var(--er)', color: '#fff' }}
+                onClick={handleDeleteTrackerNow}
+              >
+                Tap again to delete for good
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Confetti + Wiggling Mascot Hero */}
       <div className="relative h-[250px] mt-1 overflow-hidden">
@@ -403,41 +413,59 @@ export const TrackerDetailPage: React.FC = () => {
         </div>
 
         <div className="h-[10px] rounded-[5px] bg-[var(--miss)] mx-1 mt-2.5 overflow-hidden">
-          <div
-            className="h-full rounded-[4px] bg-[var(--pr)] transition-all duration-500"
-            style={{ width: `${msPercent}%` }}
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${msPercent}%` }}
+            transition={{ duration: 0.55, ease: X_EASE }}
+            className="h-full rounded-[4px] bg-[var(--pr)]"
           />
         </div>
       </div>
 
       {/* Pill Tabs */}
-      <div className="ptabs mx-4 my-[18px]">
-        <button
-          type="button"
-          className={`tab ${activeTab === 'overview' ? 'on' : ''}`}
-          onClick={() => setActiveTab('overview')}
-        >
-          Stats
-        </button>
-        <button
-          type="button"
-          className={`tab ${activeTab === 'calendar' ? 'on' : ''}`}
-          onClick={() => setActiveTab('calendar')}
-        >
-          Calendar
-        </button>
-        <button
-          type="button"
-          className={`tab ${activeTab === 'photos' ? 'on' : ''}`}
-          onClick={() => setActiveTab('photos')}
-        >
-          Photos
-        </button>
-      </div>
+      <LayoutGroup id="tracker-detail-tabs">
+        <div className="ptabs mx-4 my-[18px]">
+          {(
+            [
+              ['overview', 'Stats'],
+              ['calendar', 'Calendar'],
+              ['photos', 'Photos'],
+            ] as const
+          ).map(([key, label]) => {
+            const on = activeTab === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                className={`tab relative ${on ? 'on' : ''}`}
+                style={{ background: 'transparent' }}
+                onClick={() => setActiveTab(key)}
+              >
+                {on && (
+                  <motion.span
+                    layoutId="detail-tab-pill"
+                    transition={X_SPRING}
+                    className="absolute inset-0 rounded-[14px] bg-[var(--bg)] shadow-sm"
+                  />
+                )}
+                <span className="relative z-10">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </LayoutGroup>
 
       {/* ================= STATS TAB ================= */}
+      <AnimatePresence mode="wait" initial={false}>
       {activeTab === 'overview' && (
-        <div className="px-4 fd">
+        <motion.div
+          key="tab-overview"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.18, ease: X_EASE }}
+          className="px-4"
+        >
           <div className="d text-[22px] mb-2.5">Helpful stats</div>
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-3 bg-[var(--card)] rounded-[20px] px-3.5 py-3">
@@ -495,13 +523,17 @@ export const TrackerDetailPage: React.FC = () => {
 
             <div className="grid grid-cols-8 gap-2 items-end mt-4 h-[96px]">
               {eightWeekBars.map((b, i) => (
-                <div
+                <motion.div
                   key={i}
+                  initial={{ scaleY: 0, opacity: 0.5 }}
+                  animate={{ scaleY: 1, opacity: 1 }}
+                  transition={{ duration: 0.35, delay: i * 0.035, ease: X_EASE }}
                   style={{
                     width: '100%',
                     borderRadius: 7,
                     height: Math.max(5, Math.round((b.count / 7) * 92)),
                     background: b.isCurrentWeek ? 'var(--pr)' : 'var(--done)',
+                    transformOrigin: 'bottom',
                   }}
                 />
               ))}
@@ -551,22 +583,31 @@ export const TrackerDetailPage: React.FC = () => {
             })}
           </div>
 
-          <button
+          <motion.button
             type="button"
             className="btn2 mt-6"
+            whileTap={{ scale: 0.96 }}
+            transition={X_SPRING}
             onClick={() => navigate(`/tracker/${tracker._id}/share`)}
           >
             <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" />
             </svg>
             Share your streak
-          </button>
-        </div>
+          </motion.button>
+        </motion.div>
       )}
 
       {/* ================= CALENDAR TAB ================= */}
       {activeTab === 'calendar' && (
-        <div className="px-4 fd">
+        <motion.div
+          key="tab-calendar"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.18, ease: X_EASE }}
+          className="px-4"
+        >
           <div className="bg-[var(--card)] rounded-[28px] p-[18px]">
             <div className="flex justify-between items-center">
               <div>
@@ -734,29 +775,45 @@ export const TrackerDetailPage: React.FC = () => {
               </div>
             </div>
           )}
-        </div>
+        </motion.div>
       )}
 
       {/* ================= PHOTOS TAB ================= */}
       {activeTab === 'photos' && (
-        <div className="px-4 fd">
+        <motion.div
+          key="tab-photos"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.18, ease: X_EASE }}
+          className="px-4"
+        >
           <div className="flex gap-2 items-center justify-between">
-            <div className="seg">
-              <button
-                type="button"
-                className={photosView === 'grid' ? 'on' : ''}
-                onClick={() => setPhotosView('grid')}
-              >
-                Grid
-              </button>
-              <button
-                type="button"
-                className={photosView === 'timeline' ? 'on' : ''}
-                onClick={() => setPhotosView('timeline')}
-              >
-                List
-              </button>
-            </div>
+            <LayoutGroup id="photos-view-seg">
+              <div className="seg">
+                {(['grid', 'timeline'] as const).map((v) => {
+                  const on = photosView === v;
+                  return (
+                    <button
+                      key={v}
+                      type="button"
+                      className={`relative ${on ? 'on' : ''}`}
+                      style={{ background: 'transparent' }}
+                      onClick={() => setPhotosView(v)}
+                    >
+                      {on && (
+                        <motion.span
+                          layoutId="photos-seg-pill"
+                          transition={X_SPRING}
+                          className="absolute inset-0 rounded-full bg-[var(--tx)]"
+                        />
+                      )}
+                      <span className="relative z-10">{v === 'grid' ? 'Grid' : 'List'}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </LayoutGroup>
 
             <button
               type="button"
@@ -779,8 +836,13 @@ export const TrackerDetailPage: React.FC = () => {
                 const photoSrc = p.imageUrl ? getImageUrl(p.imageUrl) : getCinematicPlaceholderUrl(idx);
                 const dateDisplay = p.captureDateStr?.split('T')[0] || `Day ${idx + 1}`;
                 return (
-                  <div
+                  <motion.div
                     key={p._id || idx}
+                    initial={{ opacity: 0, scale: 0.94 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.2, delay: Math.min(idx * 0.025, 0.18), ease: X_EASE }}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.95 }}
                     onClick={() =>
                       setPreviewModal({
                         imageUrl: photoSrc,
@@ -830,7 +892,7 @@ export const TrackerDetailPage: React.FC = () => {
                         <path d="M6 6l12 12M18 6 6 18" />
                       </svg>
                     </button>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>
@@ -894,36 +956,31 @@ export const TrackerDetailPage: React.FC = () => {
               })}
             </div>
           )}
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Sticky Bottom Snap CTA */}
       <div
         className="sticky px-4 pt-3.5 z-10"
         style={{ bottom: 'calc(92px + env(safe-area-inset-bottom, 0px))' }}
       >
-        <button
+        <motion.button
           type="button"
           className="btn shadow-lg"
+          whileHover={{ scale: 1.015 }}
+          whileTap={{ scale: 0.96 }}
+          transition={X_SPRING}
           onClick={() => navigate('/capture', { state: { trackerId: tracker._id } })}
         >
           Snap today’s photo
-        </button>
+        </motion.button>
       </div>
 
       <div className="h-[140px]" />
 
       {/* Toast */}
-      {toastMessage && (
-        <div
-          className="fixed left-0 right-0 z-50 max-w-[480px] mx-auto px-5 pointer-events-none"
-          style={{ bottom: 'calc(104px + env(safe-area-inset-bottom, 0px))' }}
-        >
-          <div className="toast-pill px-[18px] py-3.5 rounded-[22px] bg-[#1E2019] text-[#F3F0DD] text-[14.5px] font-semibold text-center shadow-xl">
-            {toastMessage}
-          </div>
-        </div>
-      )}
+      <XToastPill message={toastMessage} bottom={104} />
 
       <ConfirmDeleteModal
         isOpen={!!photoToDelete}

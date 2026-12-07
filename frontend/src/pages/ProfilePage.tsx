@@ -8,6 +8,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2, Camera } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme, ThemePreference } from '../context/ThemeContext';
@@ -15,6 +16,7 @@ import { useDashboard } from '../context/DashboardContext';
 import { ImageViewerModal } from '../components/common/ImageViewerModal';
 import { ProoflyBuddy, SpeechBubble } from '../components/common/ProoflyBuddy';
 import { ProoflyImage, ProoflyLoadingScreen } from '../components/common/ProoflyLoading';
+import { X_SPRING, X_EASE, XToastPill } from '../components/common/MotionPrimitives';
 
 type SubView = 'main' | 'edit' | 'pw' | 'notif' | 'priv' | 'theme' | 'export' | 'delete';
 
@@ -206,11 +208,13 @@ export const ProfilePage: React.FC = () => {
     on: boolean,
     onToggle: () => void
   ) => (
-    <button
+    <motion.button
       key={label}
       type="button"
       role="switch"
       aria-checked={on}
+      whileTap={{ scale: 0.985 }}
+      transition={X_SPRING}
       onClick={onToggle}
       className="flex justify-between items-center gap-3 w-full border-0 bg-[var(--card)] rounded-[22px] px-[18px] py-4 mb-2.5 text-left text-[var(--tx)]"
     >
@@ -219,40 +223,37 @@ export const ProfilePage: React.FC = () => {
         <span className="block text-[13.5px] text-[var(--tx2)] mt-0.5">{desc}</span>
       </span>
       <span
+        className="w-[52px] h-[32px] rounded-full p-[3px] flex items-center shrink-0 transition-colors duration-200"
         style={{
-          width: 52,
-          height: 32,
-          borderRadius: 16,
-          flex: 'none',
-          position: 'relative',
           background: on ? 'var(--pr)' : 'var(--bd)',
-          transition: 'background .2s',
+          justifyContent: on ? 'flex-end' : 'flex-start',
         }}
       >
-        <span
-          style={{
-            position: 'absolute',
-            top: 3,
-            left: on ? 23 : 3,
-            width: 26,
-            height: 26,
-            borderRadius: '50%',
-            background: on ? 'var(--on)' : '#fff',
-            boxShadow: '0 1px 3px rgba(0,0,0,.3)',
-            transition: 'left .22s cubic-bezier(.34,1.56,.64,1)',
-          }}
+        <motion.span
+          layout
+          transition={X_SPRING}
+          className="w-[26px] h-[26px] rounded-full shadow-sm block"
+          style={{ background: on ? 'var(--on)' : '#fff' }}
         />
       </span>
-    </button>
+    </motion.button>
   );
 
   return (
     <div
-      className="app-container fd min-h-screen"
+      className="app-container min-h-screen"
       style={{ padding: 'calc(env(safe-area-inset-top, 0px) + 16px) 18px 0' }}
     >
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={subView}
+          initial={{ opacity: 0, x: subView === 'main' ? -10 : 14 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: subView === 'main' ? 10 : -14 }}
+          transition={{ duration: 0.17, ease: X_EASE }}
+        >
       {subView === 'main' && (
-        <div className="fd">
+        <div>
           {/* Mascot Hero Scene */}
           <div className="relative h-[190px]">
             <SpeechBubble
@@ -278,8 +279,11 @@ export const ProfilePage: React.FC = () => {
 
             {/* Avatar Photo with Upload Loader + Click to View Fullscreen */}
             <div className="relative shrink-0">
-              <button
+              <motion.button
                 type="button"
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.92 }}
+                transition={X_SPRING}
                 onClick={(e) => {
                   e.currentTarget.blur();
                   if (isUploadingAvatar) return;
@@ -303,10 +307,13 @@ export const ProfilePage: React.FC = () => {
                     <ProoflyBuddy variant={0} size={34} anim="bob" />
                   </div>
                 )}
-              </button>
+              </motion.button>
 
-              <button
+              <motion.button
                 type="button"
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.85 }}
+                transition={X_SPRING}
                 disabled={isUploadingAvatar}
                 onClick={(e) => {
                   e.currentTarget.blur();
@@ -316,7 +323,7 @@ export const ProfilePage: React.FC = () => {
                 className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[var(--pr)] text-[var(--on)] border-2 border-[var(--bg)] flex items-center justify-center shadow"
               >
                 {isUploadingAvatar ? <Loader2 size={12} className="animate-spin" /> : <Camera size={12} />}
-              </button>
+              </motion.button>
 
               <input
                 ref={avatarInputRef}
@@ -387,9 +394,12 @@ export const ProfilePage: React.FC = () => {
               },
               { l: 'Log out', v: '', act: handleLogout },
             ].map((row) => (
-              <button
+              <motion.button
                 key={row.l}
                 type="button"
+                whileHover={{ x: 2 }}
+                whileTap={{ scale: 0.985 }}
+                transition={X_SPRING}
                 onClick={row.act}
                 className="flex justify-between items-center w-full border-0 bg-[var(--card)] rounded-[20px] px-[18px] py-4 text-[16px] font-semibold text-left text-[var(--tx)]"
               >
@@ -400,7 +410,7 @@ export const ProfilePage: React.FC = () => {
                     <path d="M9 5l7 7-7 7" />
                   </svg>
                 </span>
-              </button>
+              </motion.button>
             ))}
           </div>
         </div>
@@ -723,6 +733,8 @@ export const ProfilePage: React.FC = () => {
           </div>
         </div>
       )}
+        </motion.div>
+      </AnimatePresence>
 
       <div className="h-[140px]" />
 
@@ -748,16 +760,7 @@ export const ProfilePage: React.FC = () => {
         subtitle={userEmail}
       />
 
-      {toastMessage && (
-        <div
-          className="fixed left-0 right-0 z-50 max-w-[480px] mx-auto px-5 pointer-events-none"
-          style={{ bottom: 'calc(104px + env(safe-area-inset-bottom, 0px))' }}
-        >
-          <div className="toast-pill px-[18px] py-3.5 rounded-[22px] bg-[#1E2019] text-[#F3F0DD] text-[14.5px] font-semibold text-center shadow-xl">
-            {toastMessage}
-          </div>
-        </div>
-      )}
+      <XToastPill message={toastMessage} bottom={104} />
     </div>
   );
 };

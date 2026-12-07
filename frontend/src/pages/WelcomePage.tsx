@@ -5,7 +5,9 @@
 
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { ProoflyBuddy, SpeechBubble } from '../components/common/ProoflyBuddy';
+import { X_SPRING, X_SOFT_SPRING, X_EASE } from '../components/common/MotionPrimitives';
 
 export const WelcomePage: React.FC = () => {
   useEffect(() => {
@@ -29,7 +31,12 @@ export const WelcomePage: React.FC = () => {
           'calc(env(safe-area-inset-top, 0px) + 18px) 24px calc(env(safe-area-inset-bottom, 0px) + 18px)',
       }}
     >
-      <div className="shrink-0">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: X_EASE }}
+        className="shrink-0"
+      >
         <div
           style={{
             fontFamily: 'Archivo, sans-serif',
@@ -57,7 +64,10 @@ export const WelcomePage: React.FC = () => {
           step.
         </h1>
 
-        <svg
+        <motion.svg
+          initial={{ scaleX: 0, originX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ duration: 0.45, delay: 0.16, ease: X_EASE }}
           aria-hidden="true"
           width="140"
           height="14"
@@ -71,32 +81,48 @@ export const WelcomePage: React.FC = () => {
             fill="none"
             strokeLinecap="round"
           />
-        </svg>
-      </div>
+        </motion.svg>
+      </motion.div>
 
       {/* Playful Mascot + Handwritten Speech Bubble (flexibly fills remaining viewport height) */}
       <div className="flex-1 min-h-0 relative overflow-visible">
-        <div style={{ position: 'absolute', left: -54, bottom: -26 }}>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.88, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ ...X_SOFT_SPRING, delay: 0.08 }}
+          whileTap={{ scale: 0.94, rotate: -3 }}
+          style={{ position: 'absolute', left: -54, bottom: -26, cursor: 'pointer' }}
+        >
           <ProoflyBuddy variant={2} size={290} anim="bob" />
-        </div>
-        <SpeechBubble
-          tail="left"
+        </motion.div>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.85, rotate: -6 }}
+          animate={{ opacity: 1, scale: 1, rotate: -3 }}
+          transition={{ ...X_SOFT_SPRING, delay: 0.18 }}
           style={{
             position: 'absolute',
             left: 10,
             bottom: 20,
             maxWidth: 190,
-            transform: 'rotate(-3deg)',
           }}
         >
-          One photo a day. One streak!
-        </SpeechBubble>
+          <SpeechBubble tail="left">
+            One photo a day. One streak!
+          </SpeechBubble>
+        </motion.div>
       </div>
 
-      <div className="relative z-10 flex flex-col shrink-0 pt-2">
-        <Link to="/signup" className="btn" style={{ background: '#4CBB5F', color: '#10200F' }}>
-          Get started
-        </Link>
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, delay: 0.15, ease: X_EASE }}
+        className="relative z-10 flex flex-col shrink-0 pt-2"
+      >
+        <motion.div whileHover={{ scale: 1.015 }} whileTap={{ scale: 0.96 }} transition={X_SPRING}>
+          <Link to="/signup" className="btn" style={{ background: '#4CBB5F', color: '#10200F' }}>
+            Get started
+          </Link>
+        </motion.div>
         <div className="text-center mt-1">
           <Link
             to="/login"
@@ -105,7 +131,7 @@ export const WelcomePage: React.FC = () => {
             I’ve already an account
           </Link>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };

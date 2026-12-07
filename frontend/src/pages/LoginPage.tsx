@@ -5,8 +5,10 @@
 
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { ProoflyBuddy, SpeechBubble } from '../components/common/ProoflyBuddy';
+import { X_SPRING } from '../components/common/MotionPrimitives';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -146,9 +148,16 @@ export const LoginPage: React.FC = () => {
         </div>
 
         <div className="mt-[22px]">
-          <button type="submit" className="btn" disabled={isSubmitting}>
+          <motion.button
+            type="submit"
+            className="btn"
+            whileHover={{ scale: 1.015 }}
+            whileTap={{ scale: 0.96 }}
+            transition={X_SPRING}
+            disabled={isSubmitting}
+          >
             {isSubmitting ? 'Logging in...' : 'Log in'}
-          </button>
+          </motion.button>
         </div>
       </form>
 

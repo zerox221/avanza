@@ -4,7 +4,8 @@
  */
 
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { MotionConfig, AnimatePresence, motion } from 'framer-motion';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { DashboardProvider } from './context/DashboardContext';
@@ -18,6 +19,7 @@ import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { FloatingNav } from './components/layout/FloatingNav';
 import { ProoflyLoadingScreen } from './components/common/ProoflyLoading';
+import { X_EASE } from './components/common/MotionPrimitives';
 
 // Lazy-load heavy/secondary pages so initial bundle & tab switches are instant
 const ComparePage = lazy(() => import('./pages/ComparePage').then((m) => ({ default: m.ComparePage })));
@@ -66,15 +68,23 @@ const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return <>{children}</>;
 };
 
-export const App: React.FC = () => {
+const AnimatedRoutes: React.FC = () => {
+  const location = useLocation();
+  // Group tracker detail sub-tabs under base route key so tab params stay instant without remounting
+  const routeKey = location.pathname;
+
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <DashboardProvider>
-          <BrowserRouter>
-            <div className="proofly-shell min-h-screen">
-              <Suspense fallback={<RouteFallback />}>
-                <Routes>
+    <Suspense fallback={<RouteFallback />}>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={routeKey}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.16, ease: X_EASE }}
+          className="min-h-screen"
+        >
+          <Routes location={location}>
                   <Route
                     path="/"
                     element={
@@ -205,14 +215,28 @@ export const App: React.FC = () => {
 
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
-              </Suspense>
+        </motion.div>
+      </AnimatePresence>
+    </Suspense>
+  );
+};
 
-              <FloatingNav />
-            </div>
-          </BrowserRouter>
-        </DashboardProvider>
-      </AuthProvider>
-    </ThemeProvider>
+export const App: React.FC = () => {
+  return (
+    <MotionConfig reducedMotion="user">
+      <ThemeProvider>
+        <AuthProvider>
+          <DashboardProvider>
+            <BrowserRouter>
+              <div className="proofly-shell min-h-screen">
+                <AnimatedRoutes />
+                <FloatingNav />
+              </div>
+            </BrowserRouter>
+          </DashboardProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </MotionConfig>
   );
 };
 

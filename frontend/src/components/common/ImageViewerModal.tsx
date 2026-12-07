@@ -5,8 +5,10 @@
 
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { X, Check, Trash2 } from 'lucide-react';
 import { ProoflyImage } from './ProoflyLoading';
+import { X_SPRING, X_SOFT_SPRING } from './MotionPrimitives';
 
 interface ImageViewerModalProps {
   isOpen: boolean;
@@ -46,17 +48,28 @@ export const ImageViewerModal: React.FC<ImageViewerModalProps> = ({
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen || typeof document === 'undefined') return null;
+  if (typeof document === 'undefined') return null;
 
   return createPortal(
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-[100] h-[100dvh] w-screen flex items-center justify-center bg-[#1B1C18]/90 backdrop-blur-md p-4 overflow-hidden overscroll-none"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="fd relative w-full max-w-[440px] bg-[var(--bg)] text-[var(--tx)] rounded-[32px] overflow-hidden shadow-2xl flex flex-col max-h-[88dvh]"
-      >
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          key="image-viewer-overlay"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          onClick={onClose}
+          className="fixed inset-0 z-[100] h-[100dvh] w-screen flex items-center justify-center bg-[#1B1C18]/90 backdrop-blur-md p-4 overflow-hidden overscroll-none"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.92, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.93, y: 10 }}
+            transition={X_SOFT_SPRING}
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-[440px] bg-[var(--bg)] text-[var(--tx)] rounded-[32px] overflow-hidden shadow-2xl flex flex-col max-h-[88dvh]"
+          >
         {/* Header */}
         <div className="px-4 py-3.5 flex items-center justify-between bg-[var(--card)] shrink-0">
           <div className="flex flex-col min-w-0">
@@ -74,25 +87,29 @@ export const ImageViewerModal: React.FC<ImageViewerModalProps> = ({
 
           <div className="flex items-center gap-1.5">
             {onDelete && (
-              <button
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.86 }}
+                transition={X_SPRING}
                 onClick={onDelete}
                 title="Delete Photo"
                 className="cb"
                 style={{ width: 36, height: 36, background: 'var(--bg)', color: 'var(--er)' }}
               >
                 <Trash2 size={16} />
-              </button>
+              </motion.button>
             )}
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.86 }}
+              transition={X_SPRING}
               onClick={onClose}
               aria-label="Close image"
               className="cb"
               style={{ width: 36, height: 36, background: 'var(--bg)' }}
             >
               <X size={18} />
-            </button>
+            </motion.button>
           </div>
         </div>
 
@@ -122,8 +139,10 @@ export const ImageViewerModal: React.FC<ImageViewerModalProps> = ({
             </p>
           </div>
         )}
-      </div>
-    </div>,
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
     document.body
   );
 };

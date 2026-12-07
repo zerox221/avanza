@@ -5,10 +5,12 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { motion, LayoutGroup } from 'framer-motion';
 import { useDashboard } from '../context/DashboardContext';
 import { api, getImageUrl } from '../services/api';
 import { getCinematicPlaceholderUrl } from '../lib/prooflySeeds';
 import { ProoflyImage, CompareSkeleton } from '../components/common/ProoflyLoading';
+import { X_SPRING } from '../components/common/MotionPrimitives';
 import { Tracker, Photo } from '../types';
 
 export const ComparePage: React.FC = () => {
@@ -155,36 +157,73 @@ export const ComparePage: React.FC = () => {
             />
 
             <div className="lbl">Before</div>
-            <div className="flex gap-2 overflow-x-auto no-scrollbar mt-2 mb-4">
-              {photos.map((p, idx) => (
-                <button
-                  key={p._id || idx}
-                  type="button"
-                  onClick={() => setBeforeIndex(idx)}
-                  className={`chip ${idx === beforeIndex ? 'on' : ''}`}
-                >
-                  {p.captureDateStr?.split('-').slice(1).join('/') || `Day ${idx + 1}`}
-                </button>
-              ))}
-            </div>
+            <LayoutGroup id="compare-before">
+              <div className="flex gap-2 overflow-x-auto no-scrollbar mt-2 mb-4">
+                {photos.map((p, idx) => {
+                  const on = idx === beforeIndex;
+                  return (
+                    <button
+                      key={p._id || idx}
+                      type="button"
+                      onClick={() => setBeforeIndex(idx)}
+                      className={`chip relative overflow-hidden ${on ? 'on' : ''}`}
+                      style={{ background: on ? 'transparent' : undefined }}
+                    >
+                      {on && (
+                        <motion.span
+                          layoutId="compare-before-chip"
+                          transition={X_SPRING}
+                          className="absolute inset-0 rounded-full bg-[var(--tx)]"
+                        />
+                      )}
+                      <span className="relative z-10">
+                        {p.captureDateStr?.split('-').slice(1).join('/') || `Day ${idx + 1}`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </LayoutGroup>
 
             <div className="lbl">After</div>
-            <div className="flex gap-2 overflow-x-auto no-scrollbar mt-2 mb-[18px]">
-              {photos.map((p, idx) => (
-                <button
-                  key={p._id || idx}
-                  type="button"
-                  onClick={() => setAfterIndex(idx)}
-                  className={`chip ${idx === afterIndex ? 'on' : ''}`}
-                >
-                  {p.captureDateStr?.split('-').slice(1).join('/') || `Day ${idx + 1}`}
-                </button>
-              ))}
-            </div>
+            <LayoutGroup id="compare-after">
+              <div className="flex gap-2 overflow-x-auto no-scrollbar mt-2 mb-[18px]">
+                {photos.map((p, idx) => {
+                  const on = idx === afterIndex;
+                  return (
+                    <button
+                      key={p._id || idx}
+                      type="button"
+                      onClick={() => setAfterIndex(idx)}
+                      className={`chip relative overflow-hidden ${on ? 'on' : ''}`}
+                      style={{ background: on ? 'transparent' : undefined }}
+                    >
+                      {on && (
+                        <motion.span
+                          layoutId="compare-after-chip"
+                          transition={X_SPRING}
+                          className="absolute inset-0 rounded-full bg-[var(--tx)]"
+                        />
+                      )}
+                      <span className="relative z-10">
+                        {p.captureDateStr?.split('-').slice(1).join('/') || `Day ${idx + 1}`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </LayoutGroup>
 
-            <button type="button" className="btn2" onClick={handleSwap}>
+            <motion.button
+              type="button"
+              className="btn2"
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.96 }}
+              transition={X_SPRING}
+              onClick={handleSwap}
+            >
               Swap photos
-            </button>
+            </motion.button>
           </>
         )}
       </div>

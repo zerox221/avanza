@@ -6,11 +6,13 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
 import { toPng } from 'html-to-image';
 import { useDashboard } from '../context/DashboardContext';
 import { api, getImageUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { getCinematicPlaceholderUrl } from '../lib/prooflySeeds';
+import { X_SPRING, X_SOFT_SPRING, XToastPill } from '../components/common/MotionPrimitives';
 import { Tracker, Photo } from '../types';
 import {
   ScarletPassCard,
@@ -262,6 +264,14 @@ export const ShareStreakPage: React.FC = () => {
 
       <div className="px-4 py-[18px] flex flex-col items-center">
         {/* Card Preview */}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={selectedStyle}
+            initial={{ opacity: 0, y: 10, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.96 }}
+            transition={X_SOFT_SPRING}
+          >
         {isHillsCard ? (
           <div
             ref={cardRef}
@@ -365,74 +375,118 @@ export const ShareStreakPage: React.FC = () => {
             {selectedStyle === 'luxe' && <EditorialAuraCard {...cardProps} />}
           </div>
         )}
+          </motion.div>
+        </AnimatePresence>
 
         {/* Style Selector Chips */}
-        <div className="flex gap-2 overflow-x-auto no-scrollbar max-w-full my-[18px]">
-          {(
-            [
-              ['cream', 'Cream'],
-              ['green', 'Green'],
-              ['night', 'Night'],
-              ['red', 'Scarlet'],
-              ['blue', '3D Hape'],
-              ['cyber', 'Cyber'],
-              ['luxe', 'Editorial'],
-            ] as [CardStyle, string][]
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              className={`chip ${selectedStyle === key ? 'on' : ''}`}
-              onClick={() => setSelectedStyle(key)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <LayoutGroup id="share-style-group">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar max-w-full my-[18px]">
+            {(
+              [
+                ['cream', 'Cream'],
+                ['green', 'Green'],
+                ['night', 'Night'],
+                ['red', 'Scarlet'],
+                ['blue', '3D Hape'],
+                ['cyber', 'Cyber'],
+                ['luxe', 'Editorial'],
+              ] as [CardStyle, string][]
+            ).map(([key, label]) => {
+              const on = selectedStyle === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  className={`chip relative overflow-hidden ${on ? 'on' : ''}`}
+                  style={{ background: on ? 'transparent' : undefined }}
+                  onClick={() => setSelectedStyle(key)}
+                >
+                  {on && (
+                    <motion.span
+                      layoutId="share-style-chip"
+                      transition={X_SPRING}
+                      className="absolute inset-0 rounded-full bg-[var(--tx)]"
+                    />
+                  )}
+                  <span className="relative z-10">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </LayoutGroup>
 
         {/* Photo Source Switcher for Photo Cards */}
         {!isHillsCard && (
-          <div className="flex gap-2 mb-4">
-            <button
-              type="button"
-              className={`chip ${photoSource === 'avatar' && userAvatar ? 'on' : ''}`}
-              onClick={() => {
-                if (!userAvatar) navigate('/profile');
-                else setPhotoSource('avatar');
-              }}
-            >
-              {userAvatar ? 'My profile' : '+ Add profile'}
-            </button>
-            <button
-              type="button"
-              className={`chip ${photoSource === 'poster' || !userAvatar ? 'on' : ''}`}
-              onClick={() => setPhotoSource('poster')}
-            >
-              Tracker poster
-            </button>
-          </div>
+          <LayoutGroup id="share-source-group">
+            <div className="flex gap-2 mb-4">
+              <button
+                type="button"
+                className={`chip relative overflow-hidden ${photoSource === 'avatar' && userAvatar ? 'on' : ''}`}
+                style={{ background: photoSource === 'avatar' && userAvatar ? 'transparent' : undefined }}
+                onClick={() => {
+                  if (!userAvatar) navigate('/profile');
+                  else setPhotoSource('avatar');
+                }}
+              >
+                {photoSource === 'avatar' && userAvatar && (
+                  <motion.span
+                    layoutId="share-source-chip"
+                    transition={X_SPRING}
+                    className="absolute inset-0 rounded-full bg-[var(--tx)]"
+                  />
+                )}
+                <span className="relative z-10">{userAvatar ? 'My profile' : '+ Add profile'}</span>
+              </button>
+              <button
+                type="button"
+                className={`chip relative overflow-hidden ${photoSource === 'poster' || !userAvatar ? 'on' : ''}`}
+                style={{ background: photoSource === 'poster' || !userAvatar ? 'transparent' : undefined }}
+                onClick={() => setPhotoSource('poster')}
+              >
+                {(photoSource === 'poster' || !userAvatar) && (
+                  <motion.span
+                    layoutId="share-source-chip"
+                    transition={X_SPRING}
+                    className="absolute inset-0 rounded-full bg-[var(--tx)]"
+                  />
+                )}
+                <span className="relative z-10">Tracker poster</span>
+              </button>
+            </div>
+          </LayoutGroup>
         )}
 
         <div className="w-full flex flex-col gap-2.5">
-          <button
+          <motion.button
             type="button"
             className="btn"
+            whileHover={{ scale: 1.015 }}
+            whileTap={{ scale: 0.96 }}
+            transition={X_SPRING}
             disabled={isExporting}
             onClick={handleShare}
           >
             {isExporting ? 'Preparing card...' : 'Share streak'}
-          </button>
-          <button
+          </motion.button>
+          <motion.button
             type="button"
             className="btn2"
+            whileTap={{ scale: 0.96 }}
+            transition={X_SPRING}
             disabled={isExporting}
             onClick={handleDownloadPNG}
           >
             Save card image
-          </button>
-          <button type="button" className="btn2" onClick={handleCopyCaption}>
+          </motion.button>
+          <motion.button
+            type="button"
+            className="btn2"
+            whileTap={{ scale: 0.96 }}
+            transition={X_SPRING}
+            onClick={handleCopyCaption}
+          >
             Copy caption
-          </button>
+          </motion.button>
           <p className="text-[13px] text-[var(--tx2)] leading-[1.5] mt-2 text-center">
             Tip: save or screenshot the card to post it to your story.
           </p>
@@ -441,16 +495,7 @@ export const ShareStreakPage: React.FC = () => {
 
       <div className="h-[140px]" />
 
-      {toastMessage && (
-        <div
-          className="fixed left-0 right-0 z-50 max-w-[480px] mx-auto px-5 pointer-events-none"
-          style={{ bottom: 'calc(104px + env(safe-area-inset-bottom, 0px))' }}
-        >
-          <div className="toast-pill px-[18px] py-3.5 rounded-[22px] bg-[#1E2019] text-[#F3F0DD] text-[14.5px] font-semibold text-center shadow-xl">
-            {toastMessage}
-          </div>
-        </div>
-      )}
+      <XToastPill message={toastMessage} bottom={104} />
     </div>
   );
 };
