@@ -224,6 +224,21 @@ export const TrackerDetailPage: React.FC = () => {
     return count;
   }, [calPhotoMap, calYear, calMonth, daysInCalMonth]);
 
+  const isDoneToday = useMemo(() => {
+    if (!tracker) return false;
+    return Boolean(
+      tracker.todayCaptured ||
+        tracker.todayPhoto ||
+        calPhotoMap.has(localTodayStr) ||
+        (tracker.latestPhoto &&
+          (tracker.latestPhoto.captureDateStr?.split('T')[0] === localTodayStr ||
+            (tracker.latestPhoto.capturedAt &&
+              new Date(tracker.latestPhoto.capturedAt).toLocaleDateString('en-CA') === localTodayStr)))
+    );
+  }, [tracker, calPhotoMap, localTodayStr]);
+
+  const showSnapTodayCta = !isDoneToday && !(photosLoading && (tracker?.totalPhotos || 0) > 0 && photos.length === 0);
+
   if (loading && !tracker) {
     return <TrackerDetailSkeleton />;
   }
@@ -960,22 +975,29 @@ export const TrackerDetailPage: React.FC = () => {
       )}
       </AnimatePresence>
 
-      {/* Sticky Bottom Snap CTA */}
-      <div
-        className="sticky px-4 pt-3.5 z-10"
-        style={{ bottom: 'calc(92px + env(safe-area-inset-bottom, 0px))' }}
-      >
-        <motion.button
-          type="button"
-          className="btn shadow-lg"
-          whileHover={{ scale: 1.015 }}
-          whileTap={{ scale: 0.96 }}
-          transition={X_SPRING}
-          onClick={() => navigate('/capture', { state: { trackerId: tracker._id } })}
-        >
-          Snap today’s photo
-        </motion.button>
-      </div>
+      {/* Bottom Snap CTA (inline below content so it never floats over views, and hidden once today's photo is uploaded) */}
+      <AnimatePresence>
+        {showSnapTodayCta && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={X_SOFT_SPRING}
+            className="px-4 mt-5"
+          >
+            <motion.button
+              type="button"
+              className="btn shadow-lg"
+              whileHover={{ scale: 1.015 }}
+              whileTap={{ scale: 0.96 }}
+              transition={X_SPRING}
+              onClick={() => navigate('/capture', { state: { trackerId: tracker._id } })}
+            >
+              Snap today’s photo
+            </motion.button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="h-[140px]" />
 
