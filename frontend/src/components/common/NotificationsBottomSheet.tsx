@@ -1,12 +1,12 @@
 /**
  * Proofly - Notifications Bottom Sheet
- * Portal-mounted to document.body with body scroll lock & X-spring sheet motion
+ * Portal-mounted to document.body with silky GPU-composited slide & zero jitter
  */
 
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X_SHEET_SPRING, X_SPRING, xListVariants, xItemVariants } from './MotionPrimitives';
+import { X_SHEET_SPRING, X_SPRING } from './MotionPrimitives';
 
 interface NotificationsBottomSheetProps {
   isOpen: boolean;
@@ -57,9 +57,10 @@ export const NotificationsBottomSheet: React.FC<NotificationsBottomSheetProps> =
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#1B1C18]/60 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#1B1C18]/60"
+            style={{ willChange: 'opacity' }}
           />
 
           <motion.div
@@ -67,16 +68,23 @@ export const NotificationsBottomSheet: React.FC<NotificationsBottomSheetProps> =
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={X_SHEET_SPRING}
-            className="relative z-10 w-full max-w-[480px] bg-[var(--bg)] text-[var(--tx)] rounded-t-[36px] px-[18px] pt-5 shadow-2xl max-h-[82dvh] overflow-y-auto"
-            style={{ paddingBottom: 'calc(26px + env(safe-area-inset-bottom, 0px))' }}
+            className="relative z-10 w-full max-w-[480px] bg-[var(--bg)] text-[var(--tx)] rounded-t-[36px] px-[18px] pt-3 shadow-2xl max-h-[82dvh] overflow-y-auto"
+            style={{
+              paddingBottom: 'calc(26px + env(safe-area-inset-bottom, 0px))',
+              willChange: 'transform',
+              backfaceVisibility: 'hidden',
+            }}
           >
+            {/* Grab bar */}
+            <div className="w-10 h-1 rounded-full bg-[var(--bd)] mx-auto mb-3" />
+
             <div className="flex items-center justify-between mb-1">
               <div className="d text-[28px]">Notifications</div>
               <motion.button
                 type="button"
                 className="cb"
                 aria-label="Close"
-                whileTap={{ scale: 0.86 }}
+                whileTap={{ scale: 0.88 }}
                 transition={X_SPRING}
                 onClick={onClose}
               >
@@ -86,24 +94,19 @@ export const NotificationsBottomSheet: React.FC<NotificationsBottomSheetProps> =
               </motion.button>
             </div>
 
-            <motion.div
-              variants={xListVariants}
-              initial="hidden"
-              animate="visible"
-              className="flex flex-col gap-2.5 mt-3"
-            >
+            <div className="flex flex-col gap-2.5 mt-3">
               {notifications.map((n) => (
                 <motion.div
                   key={n.id}
-                  variants={xItemVariants}
                   whileTap={{ scale: 0.985 }}
+                  transition={X_SPRING}
                   className="bg-[var(--card)] rounded-[20px] px-4 py-3.5 text-[15px] leading-[1.4] font-medium"
                 >
                   <div>{n.t}</div>
                   <div className="text-[12.5px] text-[var(--tx2)] mt-1">{n.w}</div>
                 </motion.div>
               ))}
-            </motion.div>
+            </div>
           </motion.div>
         </div>
       )}

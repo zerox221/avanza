@@ -21,9 +21,9 @@ export const X_SOFT_SPRING: Transition = {
 };
 
 export const X_SHEET_SPRING: Transition = {
-  type: 'spring',
-  stiffness: 380,
-  damping: 34,
+  type: 'tween',
+  duration: 0.28,
+  ease: [0.16, 1, 0.3, 1],
 };
 
 export const X_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];

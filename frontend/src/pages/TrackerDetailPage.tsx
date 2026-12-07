@@ -437,7 +437,7 @@ export const TrackerDetailPage: React.FC = () => {
               <button
                 key={key}
                 type="button"
-                className={`tab relative ${on ? 'on' : ''}`}
+                className={`tab relative flex items-center justify-center ${on ? 'on' : ''}`}
                 style={{ background: 'transparent' }}
                 onClick={() => setActiveTab(key)}
               >
@@ -445,7 +445,7 @@ export const TrackerDetailPage: React.FC = () => {
                   <motion.span
                     layoutId="detail-tab-pill"
                     transition={X_SPRING}
-                    className="absolute inset-0 rounded-[14px] bg-[var(--bg)] shadow-sm"
+                    className="absolute inset-0 rounded-full bg-[var(--tx)] shadow-sm"
                   />
                 )}
                 <span className="relative z-10">{label}</span>
@@ -797,7 +797,7 @@ export const TrackerDetailPage: React.FC = () => {
                     <button
                       key={v}
                       type="button"
-                      className={`relative ${on ? 'on' : ''}`}
+                      className={`relative flex items-center justify-center ${on ? 'on' : ''}`}
                       style={{ background: 'transparent' }}
                       onClick={() => setPhotosView(v)}
                     >
