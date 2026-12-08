@@ -1,13 +1,15 @@
-// Avanza Progressive Web App (PWA) Service Worker
-const CACHE_NAME = 'avanza-pwa-v1';
+// Proofly Progressive Web App (PWA) Service Worker
+const CACHE_NAME = 'proofly-pwa-v3';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
-  '/manifest.json',
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
-  '/apple-touch-icon.png',
-  '/favicon.png'
+  '/manifest.json?v=3',
+  '/pwa-192x192.png?v=3',
+  '/pwa-512x512.png?v=3',
+  '/apple-touch-icon.png?v=3',
+  '/favicon.svg?v=3',
+  '/favicon.png?v=3',
+  '/favicon.ico?v=3'
 ];
 
 self.addEventListener('install', (event) => {
