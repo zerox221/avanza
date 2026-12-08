@@ -192,9 +192,11 @@ export const ActivityPage: React.FC = () => {
       ) : (
         <div className="mt-[18px]">
           {filteredEntries.map(({ photo, tracker }, idx) => {
-            const posterThumbnail =
-              tracker.coverImage ||
-              (photo.imageUrl ? getImageUrl(photo.imageUrl) : getCinematicPlaceholderUrl(idx));
+            const photoWaitingOnServer = isRefreshing && !photo.imageUrl && !tracker.coverImage;
+            const posterThumbnail = photoWaitingOnServer
+              ? ''
+              : tracker.coverImage ||
+                (photo.imageUrl ? getImageUrl(photo.imageUrl) : getCinematicPlaceholderUrl(idx));
             const trackerAvatar = tracker.coverImage || posterThumbnail;
             const streakNum = Math.max(tracker.currentStreak || 0, 1);
             const dateLabel =
@@ -287,6 +289,7 @@ export const ActivityPage: React.FC = () => {
                   <ProoflyImage
                     src={posterThumbnail}
                     alt={tracker.name}
+                    isPending={photoWaitingOnServer}
                     showBuddyPlaceholder
                     fallbackVariant={getBuddyIndex(tracker, idx)}
                     loadingLabel="Loading memory..."

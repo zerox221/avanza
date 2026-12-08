@@ -848,7 +848,12 @@ export const TrackerDetailPage: React.FC = () => {
           ) : photosView === 'grid' ? (
             <div className="grid grid-cols-3 gap-2 mt-3.5">
               {photos.map((p, idx) => {
-                const photoSrc = p.imageUrl ? getImageUrl(p.imageUrl) : getCinematicPlaceholderUrl(idx);
+                const photoWaiting = photosLoading && !p.imageUrl;
+                const photoSrc = photoWaiting
+                  ? ''
+                  : p.imageUrl
+                  ? getImageUrl(p.imageUrl)
+                  : getCinematicPlaceholderUrl(idx);
                 const dateDisplay = p.captureDateStr?.split('T')[0] || `Day ${idx + 1}`;
                 return (
                   <motion.div
@@ -858,19 +863,21 @@ export const TrackerDetailPage: React.FC = () => {
                     transition={{ duration: 0.2, delay: Math.min(idx * 0.025, 0.18), ease: X_EASE }}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.95 }}
-                    onClick={() =>
+                    onClick={() => {
+                      if (!photoSrc) return;
                       setPreviewModal({
                         imageUrl: photoSrc,
                         title: tracker.name,
                         subtitle: `${dateDisplay} ${p.captureTimeStr ? `· ${p.captureTimeStr}` : ''}`,
                         note: p.note,
-                      })
-                    }
+                      });
+                    }}
                     className="relative aspect-square rounded-[22px] overflow-hidden bg-[var(--card)] cursor-pointer"
                   >
                     <ProoflyImage
                       src={photoSrc}
                       alt={dateDisplay}
+                      isPending={photoWaiting}
                       showBuddyPlaceholder
                       fallbackVariant={buddyVariant}
                       className="w-full h-full object-cover"
@@ -914,7 +921,12 @@ export const TrackerDetailPage: React.FC = () => {
           ) : (
             <div className="mt-3.5 flex flex-col gap-2.5">
               {photos.map((p, idx) => {
-                const photoSrc = p.imageUrl ? getImageUrl(p.imageUrl) : getCinematicPlaceholderUrl(idx);
+                const photoWaiting = photosLoading && !p.imageUrl;
+                const photoSrc = photoWaiting
+                  ? ''
+                  : p.imageUrl
+                  ? getImageUrl(p.imageUrl)
+                  : getCinematicPlaceholderUrl(idx);
                 const dateDisplay = p.captureDateStr?.split('T')[0] || `Day ${idx + 1}`;
                 return (
                   <div
@@ -923,19 +935,21 @@ export const TrackerDetailPage: React.FC = () => {
                   >
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        if (!photoSrc) return;
                         setPreviewModal({
                           imageUrl: photoSrc,
                           title: tracker.name,
                           subtitle: `${dateDisplay} · ${p.captureTimeStr || 'Verified capture'}`,
                           note: p.note,
-                        })
-                      }
+                        });
+                      }}
                       className="w-[96px] h-[124px] rounded-[18px] overflow-hidden shrink-0 border-0 p-0 bg-[var(--bg)]"
                     >
                       <ProoflyImage
                         src={photoSrc}
                         alt={dateDisplay}
+                        isPending={photoWaiting}
                         showBuddyPlaceholder
                         fallbackVariant={buddyVariant}
                         className="w-full h-full object-cover"

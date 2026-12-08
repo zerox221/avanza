@@ -70,6 +70,7 @@ interface ProoflyImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   showBuddyPlaceholder?: boolean;
   fallbackVariant?: number;
   loadingLabel?: string;
+  isPending?: boolean;
 }
 
 export const ProoflyImage: React.FC<ProoflyImageProps> = ({
@@ -80,6 +81,7 @@ export const ProoflyImage: React.FC<ProoflyImageProps> = ({
   showBuddyPlaceholder = false,
   fallbackVariant = 2,
   loadingLabel,
+  isPending = false,
   loading = 'lazy',
   decoding = 'async',
   ...rest
@@ -97,6 +99,26 @@ export const ProoflyImage: React.FC<ProoflyImageProps> = ({
       setLoaded(false);
     }
   }, [src]);
+
+  // While waiting on server image URL (stripped from light cache), show shimmer loading state
+  if (!src && isPending) {
+    return (
+      <div className={`relative overflow-hidden ${wrapperClassName}`}>
+        <div className="absolute inset-0 shimmer flex flex-col items-center justify-center gap-2 z-[1]">
+          {showBuddyPlaceholder && (
+            <>
+              <ProoflyBuddy variant={fallbackVariant} size={46} anim="bob" />
+              {loadingLabel && (
+                <span className="text-[12px] font-bold text-[var(--tx2)]">
+                  {loadingLabel}
+                </span>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   if (!src || failed) {
     return (

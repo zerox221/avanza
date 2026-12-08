@@ -1,8 +1,15 @@
+/**
+ * Proofly - Dashboard & Trackers Context
+ * Synchronously hydrates UI from lightweight image-free localStorage on open,
+ * dispatches live server requests immediately in parallel, and swaps in full server data cleanly.
+ */
+
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../services/api';
 import { DashboardOverview, Tracker } from '../types';
 import { useAuth } from './AuthContext';
 import { SEED_TRACKERS } from '../lib/prooflySeeds';
+import { readLightDashboard, writeLightDashboard } from '../lib/lightCache';
 
 interface DashboardContextType {
   dashboard: DashboardOverview | null;
@@ -21,67 +28,49 @@ interface DashboardContextType {
 
 const DashboardContext = createContext<DashboardContextType | undefined>(undefined);
 
-const CACHE_KEY_PREFIX = 'proofly_dash_cache_v2_';
-
-function readCachedData(userId?: string): { dashboard: DashboardOverview | null; trackers: Tracker[] } {
-  if (!userId) return { dashboard: null, trackers: [] };
-  try {
-    const raw = localStorage.getItem(CACHE_KEY_PREFIX + userId);
-    if (!raw) return { dashboard: null, trackers: [] };
-    const parsed = JSON.parse(raw);
-    return {
-      dashboard: parsed?.dashboard || null,
-      trackers: Array.isArray(parsed?.trackers) ? parsed.trackers : [],
-    };
-  } catch {
-    return { dashboard: null, trackers: [] };
-  }
-}
-
-function writeCachedData(userId: string | undefined, dashboard: DashboardOverview | null, trackers: Tracker[]) {
-  if (!userId) return;
-  try {
-    localStorage.setItem(
-      CACHE_KEY_PREFIX + userId,
-      JSON.stringify({ dashboard, trackers, ts: Date.now() })
-    );
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
 export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
-  const initialCache = readCachedData(user?._id);
+  const userId = user?._id;
+
+  const initialCache = readLightDashboard(userId);
   const [dashboard, setDashboard] = useState<DashboardOverview | null>(initialCache.dashboard);
   const [trackers, setTrackers] = useState<Tracker[]>(initialCache.trackers);
-  const [loading, setLoading] = useState<boolean>(!initialCache.dashboard && initialCache.trackers.length === 0);
-  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(
+    Boolean(userId) && !initialCache.dashboard && initialCache.trackers.length === 0
+  );
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(Boolean(userId));
   const [error, setError] = useState<string | null>(null);
 
-  // Keep a ref to prevent overlapping fetches
   const fetchingRef = useRef(false);
+  const dashboardRef = useRef<DashboardOverview | null>(dashboard);
+  const trackersRef = useRef<Tracker[]>(trackers);
+  const lastFetchedUserRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    dashboardRef.current = dashboard;
+  }, [dashboard]);
+
+  useEffect(() => {
+    trackersRef.current = trackers;
+  }, [trackers]);
 
   const fetchAll = useCallback(async (silent = false) => {
-    if (!user) {
+    if (!userId) {
       setDashboard(null);
       setTrackers([]);
       setLoading(false);
+      setIsRefreshing(false);
       return;
     }
 
     if (fetchingRef.current) return;
     fetchingRef.current = true;
 
-    if (!silent) {
-      if (!dashboard && trackers.length === 0) {
-        setLoading(true);
-      } else {
-        setIsRefreshing(true);
-      }
-    } else {
-      setIsRefreshing(true);
+    const hasLocal = Boolean(dashboardRef.current) || trackersRef.current.length > 0;
+    if (!silent && !hasLocal) {
+      setLoading(true);
     }
+    setIsRefreshing(true);
 
     try {
       const [dashRes, trackerRes] = await Promise.all([
@@ -95,8 +84,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }),
       ]);
 
-      let nextDash = dashboard;
-      let nextTrackers = trackers;
+      let nextDash = dashboardRef.current;
+      let nextTrackers = trackersRef.current;
 
       if (dashRes?.success && dashRes.data) {
         nextDash = dashRes.data;
@@ -113,7 +102,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setTrackers(trackerRes.data);
       }
 
-      writeCachedData(user._id, nextDash, nextTrackers);
+      // Persist lightweight metadata only (no image blobs) for next 0ms open
+      writeLightDashboard(userId, nextDash, nextTrackers);
       setError(null);
     } catch (err: any) {
       console.error('Failed to sync dashboard context:', err);
@@ -123,38 +113,53 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setLoading(false);
       setIsRefreshing(false);
     }
-  }, [user, dashboard, trackers]);
+  }, [userId, user?.email]);
 
-  // Initial fetch on mount or user change (hydrate cache synchronously first!)
+  // Synchronous localStorage hydration + immediate parallel server request on launch / user change
   useEffect(() => {
-    if (user) {
-      const cached = readCachedData(user._id);
-      if (cached.trackers.length > 0 || cached.dashboard) {
-        setDashboard(cached.dashboard);
-        setTrackers(cached.trackers);
-        setLoading(false);
-        fetchAll(true);
-      } else {
-        fetchAll(false);
-      }
-    } else {
+    if (!userId) {
+      lastFetchedUserRef.current = null;
       setDashboard(null);
       setTrackers([]);
       setLoading(false);
+      setIsRefreshing(false);
+      return;
     }
-  }, [user]);
+
+    if (lastFetchedUserRef.current === userId) {
+      // Same user object refreshed from background getMe() (e.g. avatar loaded) — do not re-fetch or flash
+      return;
+    }
+    lastFetchedUserRef.current = userId;
+
+    const cached = readLightDashboard(userId);
+    if (cached.trackers.length > 0 || cached.dashboard) {
+      dashboardRef.current = cached.dashboard;
+      trackersRef.current = cached.trackers;
+      setDashboard(cached.dashboard);
+      setTrackers(cached.trackers);
+      setLoading(false);
+      fetchAll(true);
+    } else {
+      fetchAll(false);
+    }
+  }, [userId, fetchAll]);
 
   const refreshDashboard = useCallback(async (silent = true) => {
     await fetchAll(silent);
   }, [fetchAll]);
 
   const updateTrackerLocally = useCallback((updated: Tracker) => {
-    setTrackers((prev) => prev.map((t) => (t._id === updated._id ? updated : t)));
-  }, []);
+    setTrackers((prev) => {
+      const next = prev.map((t) => (t._id === updated._id ? updated : t));
+      writeLightDashboard(userId, dashboardRef.current, next);
+      return next;
+    });
+  }, [userId]);
 
   const markTrackerCapturedLocally = useCallback((trackerId: string, photoData: any) => {
-    setTrackers((prev) =>
-      prev.map((t) => {
+    setTrackers((prev) => {
+      const next = prev.map((t) => {
         if (t._id === trackerId) {
           const newCurrentStreak = Math.max(1, (t.currentStreak || 0) + 1);
           return {
@@ -168,18 +173,20 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           };
         }
         return t;
-      })
-    );
+      });
+      writeLightDashboard(userId, dashboardRef.current, next);
+      return next;
+    });
 
     setDashboard((prev) => {
       if (!prev) return null;
       const newTotal = (prev.counts?.totalPhotos || 0) + 1;
       const newCaptured = (prev.counts?.todayCapturedCount || 0) + 1;
       const newRemaining = Math.max(0, (prev.counts?.todayRemainingCount || 1) - 1);
-      const newCurrentStreak = Math.max(1, (prev.streaks?.currentStreak || 0));
-      const newLongestStreak = Math.max(newCurrentStreak, (prev.streaks?.longestStreak || 0), 1);
+      const newCurrentStreak = Math.max(1, prev.streaks?.currentStreak || 0);
+      const newLongestStreak = Math.max(newCurrentStreak, prev.streaks?.longestStreak || 0, 1);
 
-      return {
+      const nextDash = {
         ...prev,
         counts: {
           ...prev.counts,
@@ -193,11 +200,17 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           longestStreak: newLongestStreak,
         },
       };
+      writeLightDashboard(userId, nextDash, trackersRef.current);
+      return nextDash;
     });
-  }, []);
+  }, [userId]);
 
   const removeTrackerLocally = useCallback((id: string) => {
-    setTrackers((prev) => prev.filter((t) => t._id !== id));
+    setTrackers((prev) => {
+      const next = prev.filter((t) => t._id !== id);
+      writeLightDashboard(userId, dashboardRef.current, next);
+      return next;
+    });
     setDashboard((prev) => {
       if (!prev) return null;
       return {
@@ -208,30 +221,28 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         },
       };
     });
-  }, []);
+  }, [userId]);
 
   const updateTrackerStatus = useCallback(async (id: string, status: 'active' | 'paused' | 'archived') => {
-    // Optimistic update
-    setTrackers((prev) =>
-      prev.map((t) => (t._id === id ? { ...t, status } : t))
-    );
+    setTrackers((prev) => {
+      const next = prev.map((t) => (t._id === id ? { ...t, status } : t));
+      writeLightDashboard(userId, dashboardRef.current, next);
+      return next;
+    });
     try {
       await api.updateTrackerStatus(id, status);
-      // Background revalidate
       fetchAll(true);
     } catch (err: any) {
       console.error('Failed to update tracker status:', err);
       fetchAll(true);
       throw err;
     }
-  }, [fetchAll]);
+  }, [userId, fetchAll]);
 
   const deleteTracker = useCallback(async (id: string): Promise<boolean> => {
-    // Optimistic remove
     removeTrackerLocally(id);
     try {
       await api.deleteTracker(id);
-      // Re-sync dashboard counters in background
       fetchAll(true);
       return true;
     } catch (err) {
@@ -242,9 +253,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, [removeTrackerLocally, fetchAll]);
 
   const deletePhoto = useCallback(async (trackerId: string, photoId: string): Promise<boolean> => {
-    // Optimistic removal for instant UI
-    setTrackers((prev) =>
-      prev.map((t) => {
+    setTrackers((prev) => {
+      const next = prev.map((t) => {
         if (t._id !== trackerId) return t;
         const filteredPhotos = t.photos ? t.photos.filter((p) => p._id !== photoId) : t.photos;
         const nextLatest =
@@ -259,8 +269,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           latestPhoto: nextLatest,
           totalPhotos: Math.max(0, (t.totalPhotos || 1) - 1),
         };
-      })
-    );
+      });
+      writeLightDashboard(userId, dashboardRef.current, next);
+      return next;
+    });
     try {
       await api.deletePhoto(trackerId, photoId);
       fetchAll(true);
@@ -270,7 +282,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       fetchAll(true);
       return false;
     }
-  }, [fetchAll]);
+  }, [userId, fetchAll]);
 
   return (
     <DashboardContext.Provider
@@ -297,7 +309,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 export const useDashboard = (): DashboardContextType => {
   const context = useContext(DashboardContext);
   if (!context) {
-    throw new Error('useDashboard must be used within a DashboardProvider');
+    throw new Error('useDashboard must be used within an AuthProvider');
   }
   return context;
 };

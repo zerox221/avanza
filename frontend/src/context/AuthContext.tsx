@@ -1,10 +1,13 @@
 /**
  * Proofly Pro - Auth Context
+ * Hydrates synchronously from lightweight image-free localStorage for 0ms startup,
+ * while refreshing full user data (including avatar) from the server in parallel.
  */
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User } from '../types';
 import { api } from '../services/api';
+import { readLightUser, writeLightUser, clearAllLightCaches } from '../lib/lightCache';
 
 interface AuthContextType {
   user: User | null;
@@ -18,43 +21,85 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+function getInitialCachedUser(): User | null {
+  try {
+    const hasToken = Boolean(
+      localStorage.getItem('proofly_token') || localStorage.getItem('avanza_token')
+    );
+    if (hasToken) {
+      const cached = readLightUser();
+      if (cached) return cached;
+    }
+    if (localStorage.getItem('proofly_demo_session') === 'true') {
+      return {
+        _id: 'proofly_demo_user',
+        name: 'Balam Chauhan',
+        email: 'demo@proofly.app',
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata',
+        createdAt: new Date().toISOString(),
+      };
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return null;
+}
 
-  // Initialize auth state
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [initialUser] = useState<User | null>(() => getInitialCachedUser());
+  const [user, setUser] = useState<User | null>(initialUser);
+  // 0ms boot: never block UI with a loading screen if light user data is cached
+  const [loading, setLoading] = useState<boolean>(() => {
+    if (initialUser) return false;
+    try {
+      const hasToken = Boolean(
+        localStorage.getItem('proofly_token') || localStorage.getItem('avanza_token')
+      );
+      return hasToken;
+    } catch {
+      return false;
+    }
+  });
+
+  // Validate & refresh full user profile (avatar, settings) from server in background
   useEffect(() => {
+    let active = true;
     async function loadUser() {
       try {
         const res = await api.getMe();
+        if (!active) return;
         if (res.success && res.user) {
           setUser(res.user);
-        } else if (localStorage.getItem('proofly_demo_session') === 'true') {
-          setUser({
-            _id: 'proofly_demo_user',
-            name: 'Balam Chauhan',
-            email: 'demo@proofly.app',
-            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata',
-            createdAt: new Date().toISOString(),
-          });
+          writeLightUser(res.user);
         }
-      } catch (err) {
-        if (localStorage.getItem('proofly_demo_session') === 'true') {
-          setUser({
-            _id: 'proofly_demo_user',
-            name: 'Balam Chauhan',
-            email: 'demo@proofly.app',
-            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata',
-            createdAt: new Date().toISOString(),
-          });
-        } else {
+      } catch (err: any) {
+        if (!active) return;
+        if (err?.status === 401 || err?.status === 403) {
+          localStorage.removeItem('proofly_token');
+          localStorage.removeItem('avanza_token');
+          localStorage.removeItem('proofly_demo_session');
+          clearAllLightCaches();
           setUser(null);
+        } else if (localStorage.getItem('proofly_demo_session') === 'true') {
+          setUser((prev) =>
+            prev || {
+              _id: 'proofly_demo_user',
+              name: 'Balam Chauhan',
+              email: 'demo@proofly.app',
+              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata',
+              createdAt: new Date().toISOString(),
+            }
+          );
         }
+        // On offline/network error with cached light user, keep cached session usable
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
     loadUser();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = async (email: string, password: string) => {
@@ -67,6 +112,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           localStorage.setItem('avanza_token', res.token);
         }
         localStorage.removeItem('proofly_demo_session');
+        writeLightUser(res.user);
         setUser(res.user);
         return;
       }
@@ -85,11 +131,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               localStorage.setItem('avanza_token', regRes.token);
             }
             localStorage.removeItem('proofly_demo_session');
+            writeLightUser(regRes.user);
             setUser(regRes.user);
             return;
           }
         } catch {
-          // Fallback to local demo session
           const mockUser: User = {
             _id: 'proofly_demo_user',
             name: 'Balam Chauhan',
@@ -98,6 +144,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             createdAt: new Date().toISOString(),
           };
           localStorage.setItem('proofly_demo_session', 'true');
+          writeLightUser(mockUser);
           setUser(mockUser);
           return;
         }
@@ -119,6 +166,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.setItem('avanza_token', res.token);
       }
       localStorage.removeItem('proofly_demo_session');
+      writeLightUser(res.user);
       setUser(res.user);
     }
   };
@@ -126,12 +174,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = async () => {
     try {
       await api.logout();
-    } catch (e) {
+    } catch {
       // Ignore
     } finally {
       localStorage.removeItem('proofly_token');
       localStorage.removeItem('avanza_token');
       localStorage.removeItem('proofly_demo_session');
+      clearAllLightCaches();
       setUser(null);
     }
   };
@@ -139,9 +188,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const updateUser = async (updates: Partial<User>) => {
     const res = await api.updateProfile(updates);
     if (res.success && res.user) {
+      writeLightUser(res.user);
       setUser(res.user);
     } else if (user) {
-      setUser({ ...user, ...updates });
+      const merged = { ...user, ...updates };
+      writeLightUser(merged);
+      setUser(merged);
     }
   };
 
@@ -154,6 +206,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.removeItem('proofly_token');
       localStorage.removeItem('avanza_token');
       localStorage.removeItem('proofly_demo_session');
+      clearAllLightCaches();
       setUser(null);
     }
   };
