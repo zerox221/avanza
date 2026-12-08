@@ -18,6 +18,7 @@ import { WelcomePage } from './pages/WelcomePage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { FloatingNav } from './components/layout/FloatingNav';
+import { PwaInstallPrompt } from './components/common/PwaInstallPrompt';
 import { ProoflyLoadingScreen } from './components/common/ProoflyLoading';
 import { X_EASE } from './components/common/MotionPrimitives';
 
@@ -229,6 +230,7 @@ export const App: React.FC = () => {
           <DashboardProvider>
             <BrowserRouter>
               <div className="proofly-shell min-h-screen">
+                <PwaInstallPrompt />
                 <AnimatedRoutes />
                 <FloatingNav />
               </div>
