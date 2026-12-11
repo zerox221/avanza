@@ -3,9 +3,10 @@
  * Fast-hydrating router with lazy-loaded secondary routes (Share, Compare, Capture, Create)
  */
 
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, Component, type ErrorInfo, type ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { MotionConfig, AnimatePresence, motion } from 'framer-motion';
+import { clearAllLightCaches } from './lib/lightCache';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { DashboardProvider } from './context/DashboardContext';
@@ -222,23 +223,66 @@ const AnimatedRoutes: React.FC = () => {
   );
 };
 
+class ProoflyErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean; message: string }
+> {
+  state = { hasError: false, message: '' };
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, message: error?.message || 'Unexpected render error' };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('Proofly UI boundary caught:', error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="proofly-shell min-h-screen flex items-center justify-center p-6">
+          <div className="app-container rounded-[28px] bg-[var(--card)] p-6 text-center flex flex-col items-center gap-3 max-w-[380px]">
+            <div className="d text-[24px]">Something went wrong</div>
+            <p className="text-[14px] text-[var(--tx2)] leading-relaxed">
+              {this.state.message}
+            </p>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                clearAllLightCaches();
+                window.location.reload();
+              }}
+            >
+              Reset cache &amp; reload
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export const App: React.FC = () => {
   return (
-    <MotionConfig reducedMotion="user">
-      <ThemeProvider>
-        <AuthProvider>
-          <DashboardProvider>
-            <BrowserRouter>
-              <div className="proofly-shell min-h-screen">
-                <PwaInstallPrompt />
-                <AnimatedRoutes />
-                <FloatingNav />
-              </div>
-            </BrowserRouter>
-          </DashboardProvider>
-        </AuthProvider>
-      </ThemeProvider>
-    </MotionConfig>
+    <ProoflyErrorBoundary>
+      <MotionConfig reducedMotion="user">
+        <ThemeProvider>
+          <AuthProvider>
+            <DashboardProvider>
+              <BrowserRouter>
+                <div className="proofly-shell min-h-screen">
+                  <PwaInstallPrompt />
+                  <AnimatedRoutes />
+                  <FloatingNav />
+                </div>
+              </BrowserRouter>
+            </DashboardProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </MotionConfig>
+    </ProoflyErrorBoundary>
   );
 };
 

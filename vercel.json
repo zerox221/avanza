@@ -3,7 +3,7 @@
   "outputDirectory": "frontend/dist",
   "rewrites": [
     {
-      "source": "/((?!sw\\.js|manifest\\.json|favicon\\.(?:svg|png|ico)|pwa-.*\\.png|apple-touch-icon\\.png|app-icon\\.png|assets/|api/|uploads/).*)",
+      "source": "/(.*)",
       "destination": "/index.html"
     }
   ],

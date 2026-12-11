@@ -26,12 +26,12 @@ export const PhotoDetailModal: React.FC<PhotoDetailModalProps> = ({
   onNoteUpdated,
   onDeletePhoto,
 }) => {
+  const [isEditingNote, setIsEditingNote] = useState<boolean>(false);
+  const [noteText, setNoteText] = useState<string>(photo?.note || '');
+  const [isSaving, setIsSaving] = useState<boolean>(false);
+
   if (!isOpen || !photo) return null;
   const effectiveTrackerId = trackerId || photo.trackerId;
-
-  const [isEditingNote, setIsEditingNote] = useState<boolean>(false);
-  const [noteText, setNoteText] = useState<string>(photo.note || '');
-  const [isSaving, setIsSaving] = useState<boolean>(false);
 
   const handleSaveNote = async () => {
     setIsSaving(true);

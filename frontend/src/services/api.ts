@@ -46,14 +46,27 @@ function getAuthHeader(): Record<string, string> {
   return headers;
 }
 
-async function safeFetch(url: string, options: RequestInit = {}): Promise<Response> {
+async function safeFetch(
+  url: string,
+  options: RequestInit = {},
+  timeoutMs = 45000
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, options);
+    return await fetch(url, {
+      ...options,
+      signal: options.signal || controller.signal,
+    });
   } catch (err: any) {
     console.error('Fetch network error:', err);
     throw new Error(
-      `Cannot connect to Avanza backend at ${url}. Please ensure the backend server is running on http://localhost:5000.`
+      err?.name === 'AbortError'
+        ? `Request timed out while contacting ${url}.`
+        : `Cannot connect to Proofly backend at ${url}.`
     );
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -101,10 +114,14 @@ export const api = {
   },
 
   async getMe() {
-    const res = await safeFetch(`${API_BASE}/auth/me`, {
-      headers: { ...getAuthHeader() },
-      credentials: 'include',
-    });
+    const res = await safeFetch(
+      `${API_BASE}/auth/me`,
+      {
+        headers: { ...getAuthHeader() },
+        credentials: 'include',
+      },
+      45000
+    );
     return handleResponse<{ success: boolean; user: User }>(res);
   },
 

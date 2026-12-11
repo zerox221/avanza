@@ -1,5 +1,5 @@
 // Proofly Progressive Web App (PWA) Service Worker
-const CACHE_NAME = 'proofly-pwa-v4';
+const CACHE_NAME = 'proofly-pwa-v5';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
@@ -54,7 +54,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first with cache fallback for navigation and static assets
+  // Network-first with valid Response fallback
   event.respondWith(
     fetch(event.request)
       .then((response) => {
@@ -66,13 +66,16 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => {
-        return caches.match(event.request).then((cachedResponse) => {
-          if (cachedResponse) return cachedResponse;
-          if (event.request.mode === 'navigate') {
-            return caches.match('/index.html') || caches.match('/');
-          }
-          return new Response('Offline', { status: 503 });
+      .catch(async () => {
+        const cached = await caches.match(event.request);
+        if (cached) return cached;
+        if (event.request.mode === 'navigate') {
+          const root = (await caches.match('/')) || (await caches.match('/index.html'));
+          if (root) return root;
+        }
+        return new Response('Offline', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain' },
         });
       })
   );

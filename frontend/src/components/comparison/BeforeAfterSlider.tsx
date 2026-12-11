@@ -28,6 +28,41 @@ export const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
   trackerName,
   onOpenShareCard,
 }) => {
+  // Chronologically sorted (hooks always run unconditionally before early return)
+  const sorted = photos && photos.length > 0
+    ? [...photos].sort((a, b) => a.captureDateStr.localeCompare(b.captureDateStr))
+    : [];
+
+  const [beforeIndex, setBeforeIndex] = useState<number>(0);
+  const [afterIndex, setAfterIndex] = useState<number>(Math.max(0, sorted.length - 1));
+  const [sliderPosition, setSliderPosition] = useState<number>(50); // percentage (0 to 100)
+  const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [viewMode, setViewMode] = useState<'slider' | 'side-by-side'>('slider');
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const handleMove = useCallback(
+    (clientX: number) => {
+      if (!containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const percentage = Math.max(0, Math.min(100, (x / rect.width) * 100));
+      setSliderPosition(percentage);
+    },
+    []
+  );
+
+  useEffect(() => {
+    const handleGlobalMouseUp = () => setIsDragging(false);
+    window.addEventListener('mouseup', handleGlobalMouseUp);
+    window.addEventListener('touchend', handleGlobalMouseUp);
+    return () => {
+      window.removeEventListener('mouseup', handleGlobalMouseUp);
+      window.removeEventListener('touchend', handleGlobalMouseUp);
+    };
+  }, []);
+
   if (!photos || photos.length < 2) {
     return (
       <div className="bg-[#16181D] border border-[#23262D] rounded-2xl p-8 text-center flex flex-col items-center justify-center">
@@ -47,18 +82,6 @@ export const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
     );
   }
 
-  // Chronologically sorted
-  const sorted = [...photos].sort((a, b) => a.captureDateStr.localeCompare(b.captureDateStr));
-
-  const [beforeIndex, setBeforeIndex] = useState<number>(0);
-  const [afterIndex, setAfterIndex] = useState<number>(sorted.length - 1);
-  const [sliderPosition, setSliderPosition] = useState<number>(50); // percentage (0 to 100)
-  const [isDragging, setIsDragging] = useState<boolean>(false);
-  const [viewMode, setViewMode] = useState<'slider' | 'side-by-side'>('slider');
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
-
-  const containerRef = useRef<HTMLDivElement>(null);
-
   const beforePhoto = sorted[beforeIndex] || sorted[0];
   const afterPhoto = sorted[afterIndex] || sorted[sorted.length - 1];
 
@@ -66,17 +89,6 @@ export const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
   const d1 = new Date(beforePhoto.captureDateStr + 'T00:00:00Z');
   const d2 = new Date(afterPhoto.captureDateStr + 'T00:00:00Z');
   const daysDifference = Math.abs(Math.round((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24)));
-
-  const handleMove = useCallback(
-    (clientX: number) => {
-      if (!containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const x = clientX - rect.left;
-      const percentage = Math.max(0, Math.min(100, (x / rect.width) * 100));
-      setSliderPosition(percentage);
-    },
-    []
-  );
 
   const handleTouchMove = (e: React.TouchEvent) => {
     if (isDragging) {
@@ -92,16 +104,6 @@ export const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
 
   const handlePointerDown = () => setIsDragging(true);
   const handlePointerUp = () => setIsDragging(false);
-
-  useEffect(() => {
-    const handleGlobalMouseUp = () => setIsDragging(false);
-    window.addEventListener('mouseup', handleGlobalMouseUp);
-    window.addEventListener('touchend', handleGlobalMouseUp);
-    return () => {
-      window.removeEventListener('mouseup', handleGlobalMouseUp);
-      window.removeEventListener('touchend', handleGlobalMouseUp);
-    };
-  }, []);
 
   return (
     <div

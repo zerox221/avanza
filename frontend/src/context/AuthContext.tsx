@@ -21,14 +21,39 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function decodeTokenUserFallback(token: string | null): User | null {
+  if (!token) return null;
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const json = JSON.parse(atob(base64));
+    if (json?.exp && typeof json.exp === 'number' && json.exp * 1000 < Date.now()) {
+      return null;
+    }
+    const uid = json?.id || json?._id || json?.userId;
+    if (!uid) return null;
+    return {
+      _id: String(uid),
+      name: 'Friend',
+      email: '',
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    };
+  } catch {
+    return null;
+  }
+}
+
 function getInitialCachedUser(): User | null {
   try {
-    const hasToken = Boolean(
-      localStorage.getItem('proofly_token') || localStorage.getItem('avanza_token')
-    );
-    if (hasToken) {
+    const token =
+      localStorage.getItem('proofly_token') || localStorage.getItem('avanza_token');
+    if (token) {
       const cached = readLightUser();
       if (cached) return cached;
+      // Instant 0ms fallback for returning users whose lightCache hasn't populated yet
+      const decoded = decodeTokenUserFallback(token);
+      if (decoded) return decoded;
     }
     if (localStorage.getItem('proofly_demo_session') === 'true') {
       return {
@@ -48,18 +73,8 @@ function getInitialCachedUser(): User | null {
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [initialUser] = useState<User | null>(() => getInitialCachedUser());
   const [user, setUser] = useState<User | null>(initialUser);
-  // 0ms boot: never block UI with a loading screen if light user data is cached
-  const [loading, setLoading] = useState<boolean>(() => {
-    if (initialUser) return false;
-    try {
-      const hasToken = Boolean(
-        localStorage.getItem('proofly_token') || localStorage.getItem('avanza_token')
-      );
-      return hasToken;
-    } catch {
-      return false;
-    }
-  });
+  // 0ms boot: never block app behind a loading wall when token/cache is already present
+  const [loading, setLoading] = useState<boolean>(false);
 
   // Validate & refresh full user profile (avatar, settings) from server in background
   useEffect(() => {
